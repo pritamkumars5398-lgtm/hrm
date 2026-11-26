@@ -33,6 +33,10 @@ apiClient.interceptors.request.use((config) => {
   if (activeOrganizationId) {
     config.headers['X-Workspace-Id'] = activeOrganizationId
   }
+  const impersonationToken = typeof window !== 'undefined' ? sessionStorage.getItem('keystone_impersonation_token') : null
+  if (impersonationToken) {
+    config.headers['Authorization'] = `Bearer ${impersonationToken}`
+  }
   return config
 })
 
@@ -46,7 +50,7 @@ apiClient.interceptors.response.use(
   async (error) => {
     if (error.response?.status === 401) {
       const path = window.location.pathname
-      if (path !== '/login' && path !== '/signup' && path !== '/') {
+      if (path !== '/login' && path !== '/signup' && path !== '/' && !path.startsWith('/superadmin')) {
         try {
           const { useAuthStore } = await import('@/features/auth/store/authStore')
           useAuthStore.getState().clearSession()

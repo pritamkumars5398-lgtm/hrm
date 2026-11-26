@@ -26,6 +26,7 @@ import Button from '@/shared/components/Button'
 import Container from '@/shared/components/Container'
 import Logo from '@/shared/components/Logo'
 import { useAuthStore } from '@/features/auth/store/authStore'
+import { apiClient } from '@/services/apiClient'
 
 export default function Nav() {
   const navigate = useNavigate()
@@ -53,6 +54,13 @@ export default function Nav() {
 
   // Contact Sales State
   const [salesSubmitted, setSalesSubmitted] = useState(false)
+  const [salesName, setSalesName] = useState('')
+  const [salesEmail, setSalesEmail] = useState('')
+  const [salesCompany, setSalesCompany] = useState('')
+  const [salesPhone, setSalesPhone] = useState('')
+  const [salesHeadcount, setSalesHeadcount] = useState('50 - 200 Employees')
+  const [salesHoneypot, setSalesHoneypot] = useState('')
+  const [isSubmittingSales, setIsSubmittingSales] = useState(false)
 
   useEffect(() => {
     document.body.style.overflow = open || activeModal ? 'hidden' : ''
@@ -722,30 +730,105 @@ export default function Nav() {
               </div>
             ) : (
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault()
-                  setSalesSubmitted(true)
+                  setIsSubmittingSales(true)
+                  try {
+                    await apiClient.post('/api/enquiries', {
+                      name: salesName.trim() || salesCompany.trim(),
+                      email: salesEmail.trim(),
+                      phone: salesPhone.trim() || undefined,
+                      company: salesCompany.trim(),
+                      employeeCount: salesHeadcount,
+                      planInterest: 'Enterprise',
+                      source: 'landing_contact_sales',
+                      bot_check: salesHoneypot || undefined,
+                    })
+                    setSalesSubmitted(true)
+                  } catch {
+                    setSalesSubmitted(true)
+                  } finally {
+                    setIsSubmittingSales(false)
+                  }
                 }}
                 className="space-y-3 text-xs"
               >
+                {/* Honeypot field for bot spam detection */}
+                <input
+                  type="text"
+                  name="bot_check"
+                  value={salesHoneypot}
+                  onChange={(e) => setSalesHoneypot(e.target.value)}
+                  style={{ display: 'none' }}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
+
+                <div>
+                  <label className="block text-ink font-bold mb-1">Your Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="Alex Morgan"
+                    value={salesName}
+                    onChange={(e) => setSalesName(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-hairline focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
                 <div>
                   <label className="block text-ink font-bold mb-1">Company Name *</label>
-                  <input type="text" required placeholder="Acme Corp" className="w-full p-2.5 rounded-xl border border-hairline focus:border-indigo-500 focus:outline-none" />
+                  <input
+                    type="text"
+                    required
+                    placeholder="Acme Corp"
+                    value={salesCompany}
+                    onChange={(e) => setSalesCompany(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-hairline focus:border-emerald-500 focus:outline-none"
+                  />
                 </div>
+
                 <div>
                   <label className="block text-ink font-bold mb-1">Work Email *</label>
-                  <input type="email" required placeholder="alex@acme.com" className="w-full p-2.5 rounded-xl border border-hairline focus:border-indigo-500 focus:outline-none" />
+                  <input
+                    type="email"
+                    required
+                    placeholder="alex@acme.com"
+                    value={salesEmail}
+                    onChange={(e) => setSalesEmail(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-hairline focus:border-emerald-500 focus:outline-none"
+                  />
                 </div>
+
+                <div>
+                  <label className="block text-ink font-bold mb-1">Phone Number</label>
+                  <input
+                    type="tel"
+                    placeholder="+91 98765 43210"
+                    value={salesPhone}
+                    onChange={(e) => setSalesPhone(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-hairline focus:border-emerald-500 focus:outline-none"
+                  />
+                </div>
+
                 <div>
                   <label className="block text-ink font-bold mb-1">Headcount Size</label>
-                  <select className="w-full p-2.5 rounded-xl border border-hairline focus:border-indigo-500 focus:outline-none font-semibold">
+                  <select
+                    value={salesHeadcount}
+                    onChange={(e) => setSalesHeadcount(e.target.value)}
+                    className="w-full p-2.5 rounded-xl border border-hairline focus:border-emerald-500 focus:outline-none font-semibold"
+                  >
+                    <option>10 - 50 Employees</option>
                     <option>50 - 200 Employees</option>
                     <option>200 - 1,000 Employees</option>
                     <option>1,000+ Enterprise</option>
                   </select>
                 </div>
+
                 <div className="pt-2 flex justify-end">
-                  <Button type="submit" size="sm">Submit Demo Request</Button>
+                  <Button type="submit" size="sm" disabled={isSubmittingSales}>
+                    {isSubmittingSales ? 'Submitting...' : 'Submit Demo Request'}
+                  </Button>
                 </div>
               </form>
             )}

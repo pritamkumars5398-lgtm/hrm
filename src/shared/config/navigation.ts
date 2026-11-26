@@ -59,6 +59,7 @@ export type ModuleKey =
   | 'ai-copilot'
   | 'superadmin'
   | 'billing'
+  | 'support'
   | 'team'
   | 'settings'
   | 'holidays'
@@ -109,6 +110,8 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'ai-copilot', label: 'AI HR Copilot', path: '/dashboard/ai-copilot', icon: Sparkles, group: 'ai_saas' },
 
   // Admin
+  { key: 'billing', label: 'Plan & Billing', path: '/dashboard/billing', icon: CreditCard, group: 'admin' },
+  { key: 'support', label: 'Help & Support', path: '/dashboard/support', icon: LifeBuoy, group: 'admin' },
   { key: 'team', label: 'Team Members', path: '/dashboard/team', icon: UserPlus, group: 'admin' },
   { key: 'settings', label: 'Settings', path: '/dashboard/settings', icon: Settings, group: 'admin' },
   { key: 'projects', label: 'Projects', path: '/dashboard/projects', icon: FolderKanban, group: 'operations' },
@@ -151,6 +154,7 @@ export const PERMISSION_MODULES: PermissionMatrix = {
   'ai-copilot': ['ai-copilot.view'],
   superadmin: ['settings.manage'],
   billing: ['settings.manage'],
+  support: [],
   team: ['team.view', 'team.invite', 'team.managePermissions'],
   settings: ['settings.manage'],
   holidays: [],
@@ -235,6 +239,7 @@ export function navItemsFor(permissions?: string[], role?: string): NavItem[] {
       { key: 'lms', labelOverride: 'Training', groupOverride: 'engagement' },
       { key: 'helpdesk', labelOverride: 'Complaints', groupOverride: 'engagement' },
       { key: 'reports', labelOverride: 'Reports', groupOverride: 'engagement' },
+      { key: 'announcements', labelOverride: 'Announcements', groupOverride: 'engagement' },
     ]
 
     return hrKeys.map(({ key, labelOverride, groupOverride }) => {
@@ -262,9 +267,8 @@ export function navItemsFor(permissions?: string[], role?: string): NavItem[] {
       { key: 'projects', labelOverride: '7. Projects', groupOverride: 'operations' },
       { key: 'reports', labelOverride: '8. Work Reports', groupOverride: 'operations' },
 
-      // Communication & Broadcasts
-      { key: 'announcements', labelOverride: '9. Announcements', groupOverride: 'engagement' },
-      { key: 'communication', labelOverride: '10. Messages', groupOverride: 'engagement' },
+      // Communication & Messages
+      { key: 'communication', labelOverride: '9. Messages', groupOverride: 'engagement' },
     ]
 
     return managerKeys.map(({ key, labelOverride, groupOverride }) => {

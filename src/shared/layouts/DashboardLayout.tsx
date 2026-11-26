@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { Variants } from 'framer-motion'
-import { X, Crown, Users, Target, CheckCircle2, Sparkles } from 'lucide-react'
+import { X, Crown, Users, Target, CheckCircle2, Sparkles, ShieldAlert } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { organizationService, type Organization } from '@/services/organizationService'
 import { getPageTitle } from '@/shared/config/navigation'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import CopilotSidebarDrawer from '@/features/ai/CopilotSidebarDrawer'
+import SubscriptionBanner from '@/features/dashboard/components/SubscriptionBanner'
 
 type RoleContent = {
   title: string
@@ -184,7 +185,43 @@ export default function DashboardLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [organization, setOrganization] = useState<Organization | null>(null)
   const [showWelcome, setShowWelcome] = useState(false)
+  const [impersonateInfo, setImpersonateInfo] = useState<{ companyName?: string; impersonatedBy?: string } | null>(null)
   const reduced = useReducedMotion()
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('token')
+    const isImp = params.get('impersonate') === 'true'
+
+    if (isImp && token) {
+      sessionStorage.setItem('keystone_impersonation_token', token)
+      const info = {
+        companyName: params.get('company') || 'Company Workspace',
+        impersonatedBy: 'Platform Owner',
+      }
+      sessionStorage.setItem('keystone_impersonation_info', JSON.stringify(info))
+      setImpersonateInfo(info)
+
+      const cleanUrl = window.location.pathname
+      window.history.replaceState({}, document.title, cleanUrl)
+    } else {
+      const stored = sessionStorage.getItem('keystone_impersonation_info')
+      if (stored) {
+        try {
+          setImpersonateInfo(JSON.parse(stored))
+        } catch {}
+      }
+    }
+  }, [])
+
+  const handleExitImpersonation = () => {
+    sessionStorage.removeItem('keystone_impersonation_token')
+    sessionStorage.removeItem('keystone_impersonation_info')
+    window.close()
+    setTimeout(() => {
+      window.location.href = '/superadmin/companies'
+    }, 200)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -434,6 +471,26 @@ export default function DashboardLayout() {
           </AnimatePresence>
 
           <div className="flex min-w-0 flex-1 flex-col">
+            {impersonateInfo && (
+              <div className="sticky top-0 z-40 bg-[#C9A24B] text-[#0F2D2A] px-4 py-2 text-xs font-semibold flex items-center justify-between shadow-md border-b border-[#0F2D2A]/10">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-[#0F2D2A]" />
+                  <span>
+                    You are viewing as Platform Owner (Read-Only)
+                    {impersonateInfo.companyName && (
+                      <span className="font-bold ml-1">• {impersonateInfo.companyName}</span>
+                    )}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExitImpersonation}
+                  className="bg-[#0F2D2A] text-white hover:bg-[#16403A] px-3 py-1 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer"
+                >
+                  Exit View
+                </button>
+              </div>
+            )}
             <Topbar
               user={user}
               onOpenSidebar={() => setDrawerOpen(true)}
@@ -443,6 +500,7 @@ export default function DashboardLayout() {
 
             <main className="flex-1 bg-wash">
               <div className="p-4 sm:p-6">
+                <SubscriptionBanner />
                 <Outlet />
               </div>
             </main>

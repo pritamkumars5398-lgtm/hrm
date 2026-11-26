@@ -1,4 +1,4 @@
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import LandingPage from '@/features/landing/LandingPage'
 import LoginPage from '@/features/auth/LoginPage'
 import SignupPage from '@/features/auth/SignupPage'
@@ -24,6 +24,8 @@ import PerformancePage from '@/features/performance/PerformancePage'
 import DocumentsPage from '@/features/documents/DocumentsPage'
 import ReportsPage from '@/features/reports/ReportsPage'
 import SettingsPage from '@/features/settings/SettingsPage'
+import PlanAndBillingPage from '@/features/billing/PlanAndBillingPage'
+import HelpAndSupportPage from '@/features/support/HelpAndSupportPage'
 import RecruitmentPage from '@/features/recruitment/RecruitmentPage'
 import TimesheetsPage from '@/features/timesheets/TimesheetsPage'
 import AssetsPage from '@/features/assets/AssetsPage'
@@ -48,6 +50,28 @@ import FillFormPage from '@/features/forms/FillFormPage'
 import HolidayCalendarPage from '@/features/leave/HolidayCalendarPage'
 import NotificationsPage from '@/features/notifications/NotificationsPage'
 import ComingSoon from '@/shared/components/ComingSoon'
+import SuperAdminLoginPage from '@/features/superadmin/auth/SuperAdminLoginPage'
+import SuperAdminProtectedRoute from '@/features/superadmin/auth/SuperAdminProtectedRoute'
+import SuperAdminLayout from '@/features/superadmin/layout/SuperAdminLayout'
+import ComponentGalleryPage from '@/features/superadmin/pages/ComponentGalleryPage'
+import SuperAdminDashboard from '@/features/superadmin/pages/SuperAdminDashboard'
+import CompaniesListPage from '@/features/superadmin/pages/CompaniesListPage'
+import CompanyWizardPage from '@/features/superadmin/pages/CompanyWizardPage'
+import CompanyDetailPage from '@/features/superadmin/pages/CompanyDetailPage'
+import ArchivedCompaniesPage from '@/features/superadmin/pages/ArchivedCompaniesPage'
+import SubscriptionsListPage from '@/features/superadmin/pages/SubscriptionsListPage'
+import ExpiringSubscriptionsPage from '@/features/superadmin/pages/ExpiringSubscriptionsPage'
+import PlansPage from '@/features/superadmin/pages/PlansPage'
+import RemindersPage from '@/features/superadmin/pages/RemindersPage'
+import MessageLogsPage from '@/features/superadmin/pages/MessageLogsPage'
+import SupportTicketsPage from '@/features/superadmin/pages/SupportTicketsPage'
+import EnquiriesPage from '@/features/superadmin/pages/EnquiriesPage'
+import InvoicesPage from '@/features/superadmin/pages/InvoicesPage'
+import SuperAdminAnnouncementsPage from '@/features/superadmin/pages/AnnouncementsPage'
+import AnalyticsPage from '@/features/superadmin/pages/AnalyticsPage'
+import SuperAdminAuditLogsPage from '@/features/superadmin/pages/AuditLogsPage'
+import TeamPage from '@/features/superadmin/pages/TeamPage'
+import SuperAdminSettingsPage from '@/features/superadmin/pages/SettingsPage'
 import { useEffect } from 'react'
 import { registerWorkspaceGetter } from '@/services/apiClient'
 import { useAuthStore } from '@/features/auth/store/authStore'
@@ -130,6 +154,8 @@ export default function App() {
         <Route path="documents" element={<DocumentsPage />} />
         <Route path="reports" element={<ReportsPage />} />
         <Route path="settings" element={<RequireModule module="settings" ownerOnly><SettingsPage /></RequireModule>} />
+        <Route path="billing" element={<RequireModule module="billing"><PlanAndBillingPage /></RequireModule>} />
+        <Route path="support" element={<HelpAndSupportPage />} />
 
         {/* Enterprise Modules */}
         <Route path="recruitment" element={<RequireModule module="recruitment"><RecruitmentPage /></RequireModule>} />
@@ -150,7 +176,7 @@ export default function App() {
         <Route path="holiday-calendar" element={<HolidayCalendarPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="projects" element={<ProjectsPage />} />
-        <Route path="announcements" element={<AnnouncementsPage />} />
+        <Route path="announcements" element={<RequireModule allowedRoles={['OWNER', 'HR']}><AnnouncementsPage /></RequireModule>} />
 
         {/* Custom Forms */}
         <Route path="forms" element={<FormsListPage />} />
@@ -159,6 +185,7 @@ export default function App() {
         <Route path="forms/fill/:formId" element={<FillFormPage />} />
       </Route>
 
+      <Route path="/announcements" element={<Navigate to="/dashboard/announcements" replace />} />
       <Route
         path="/reset-password"
         element={
@@ -167,6 +194,55 @@ export default function App() {
           </RequireAuth>
         }
       />
+
+      {/* ── SUPER ADMIN PLATFORM OWNER CONSOLE (PART 2) ── */}
+      <Route path="/superadmin/login" element={<SuperAdminLoginPage />} />
+      <Route
+        path="/superadmin"
+        element={
+          <SuperAdminProtectedRoute>
+            <SuperAdminLayout />
+          </SuperAdminProtectedRoute>
+        }
+      >
+        <Route index element={<SuperAdminDashboard />} />
+
+        {/* COMPANIES */}
+        <Route path="companies" element={<CompaniesListPage />} />
+        <Route path="companies/new" element={<CompanyWizardPage />} />
+        <Route path="companies/:id/edit" element={<CompanyWizardPage />} />
+        <Route path="companies/:id" element={<CompanyDetailPage />} />
+        <Route path="companies/archived" element={<ArchivedCompaniesPage />} />
+
+        {/* SUBSCRIPTIONS & BILLING */}
+        <Route path="subscriptions" element={<SubscriptionsListPage />} />
+        <Route path="subscriptions/expiring" element={<ExpiringSubscriptionsPage />} />
+        <Route path="plans" element={<PlansPage />} />
+        <Route path="invoices" element={<InvoicesPage />} />
+        <Route path="payments" element={<InvoicesPage />} />
+
+        {/* COMMUNICATION */}
+        <Route path="communication/templates" element={<RemindersPage />} />
+        <Route path="reminders" element={<RemindersPage />} />
+        <Route path="communication/logs" element={<MessageLogsPage />} />
+        <Route path="messages" element={<MessageLogsPage />} />
+        <Route path="communication/announcements" element={<SuperAdminAnnouncementsPage />} />
+        <Route path="announcements" element={<SuperAdminAnnouncementsPage />} />
+
+        {/* SUPPORT & GROWTH */}
+        <Route path="support" element={<SupportTicketsPage />} />
+        <Route path="enquiries" element={<EnquiriesPage />} />
+
+        {/* PLATFORM */}
+        <Route path="analytics" element={<AnalyticsPage />} />
+        <Route path="audit-logs" element={<SuperAdminAuditLogsPage />} />
+        <Route path="team" element={<TeamPage />} />
+        <Route path="settings" element={<SuperAdminSettingsPage />} />
+
+        {/* DESIGN SYSTEM GALLERY */}
+        <Route path="_components" element={<ComponentGalleryPage />} />
+      </Route>
+
       <Route path="*" element={<ComingSoon title="Page not found" />} />
     </Routes>
   )

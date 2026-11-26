@@ -8,7 +8,7 @@ export type InviteEmailPayload = {
   tempPassword: string
 }
 
-export async function sendInviteEmail(payload: InviteEmailPayload): Promise<{ ok: boolean; error?: string }> {
+export async function sendInviteEmail(_payload: InviteEmailPayload): Promise<{ ok: boolean; error?: string }> {
   if (hasBackend) {
     // When the backend is active, email dispatch is handled server-side directly
     // when creating/resending the invite. We bypass client-side dispatch to avoid duplicates.

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Sparkles, Bell, LogOut, Menu, Settings, User, Building, Check, CheckCheck, ChevronDown, Plus } from 'lucide-react'
+import { Sparkles, Bell, LogOut, Menu, Settings, User, Building, Check, CheckCheck, ChevronDown, Plus, Megaphone } from 'lucide-react'
 import Card from '@/shared/components/Card'
 import GlobalSearch from '@/shared/components/GlobalSearch'
 import { useAuthStore, type SessionUser } from '@/features/auth/store/authStore'
@@ -281,6 +281,17 @@ export default function Topbar({
                   })}
                 </ul>
               )}
+
+              <div className="border-t border-hairline p-2 text-center bg-slate-50/70">
+                <Link
+                  to="/dashboard/announcements"
+                  onClick={() => setOpenMenu(null)}
+                  className="text-[11px] font-bold text-pine hover:underline flex items-center justify-center gap-1.5"
+                >
+                  <Megaphone size={12} />
+                  <span>Manage Announcements & Broadcasts →</span>
+                </Link>
+              </div>
             </Card>
           )}
         </div>
