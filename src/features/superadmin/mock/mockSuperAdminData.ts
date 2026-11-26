@@ -16,6 +16,8 @@ import type { PlatformAnnouncement, AnnouncementListResponse } from '../services
 import type { PlatformEnquiry, EnquiryStatsResponse } from '../services/enquiriesService';
 import type { PlatformSettings } from '../services/settingsService';
 import type { PlanFeatureConfig } from '../services/plansService';
+import type { ReminderRule, MessageTemplate, MessageLogsResponse } from '../services/communicationService';
+import type { AnalyticsResponse } from '../services/analyticsService';
 
 export const SEEDED_SUPERADMIN_USERS = [
   {
@@ -635,6 +637,407 @@ export const MOCK_SETTINGS: PlatformSettings = {
   updatedAt: new Date().toISOString(),
 };
 
+export const MOCK_REMINDER_RULES: ReminderRule[] = [
+  {
+    id: 'rule-01',
+    name: '15 Days Before Expiry',
+    channel: 'email',
+    channels: ['email', 'whatsapp'],
+    daysBefore: 15,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'rule-02',
+    name: '7 Days Before Expiry',
+    channel: 'email',
+    channels: ['email', 'whatsapp'],
+    daysBefore: 7,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'rule-03',
+    name: '3 Days Before Expiry',
+    channel: 'email',
+    channels: ['email', 'whatsapp'],
+    daysBefore: 3,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'rule-04',
+    name: '1 Day Before Expiry',
+    channel: 'email',
+    channels: ['email', 'whatsapp'],
+    daysBefore: 1,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'rule-05',
+    name: 'On Expiry Day',
+    channel: 'email',
+    channels: ['email', 'whatsapp'],
+    daysBefore: 0,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'rule-06',
+    name: '3 Days After Expiry (Grace Period)',
+    channel: 'email',
+    channels: ['email', 'whatsapp'],
+    daysBefore: -3,
+    isActive: true,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+];
+
+export const MOCK_MESSAGE_TEMPLATES: MessageTemplate[] = [
+  {
+    id: 'tmpl-01',
+    name: 'expiring_soon',
+    channel: 'email',
+    subject: 'Action Required: Your Keystone HRM {{plan}} plan expires in {{days_left}} days',
+    body: 'Hi {{admin_name}},\n\nYour subscription for {{company_name}} is expiring on {{expiry_date}} ({{days_left}} days remaining). Renew now: {{renew_link}}',
+    variables: ['company_name', 'admin_name', 'plan', 'expiry_date', 'days_left', 'renew_link'],
+    whatsappTemplateName: null,
+    approvalStatus: 'APPROVED',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'tmpl-02',
+    name: 'expiring_soon',
+    channel: 'whatsapp',
+    subject: null,
+    body: 'Hello {{admin_name}}, your {{plan}} subscription for {{company_name}} expires in {{days_left}} days on {{expiry_date}}. Renew now: {{renew_link}}',
+    variables: ['company_name', 'admin_name', 'plan', 'expiry_date', 'days_left', 'renew_link'],
+    whatsappTemplateName: 'keystone_expiring_soon',
+    language: 'en',
+    approvalStatus: 'APPROVED',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'tmpl-03',
+    name: 'expiry_day',
+    channel: 'email',
+    subject: 'Urgent: Your Keystone HRM {{plan}} subscription expires today',
+    body: 'Hi {{admin_name}},\n\nYour subscription for {{company_name}} expires today. Your 7-day grace period has commenced. Renew now: {{renew_link}}',
+    variables: ['company_name', 'admin_name', 'plan', 'expiry_date', 'renew_link'],
+    whatsappTemplateName: null,
+    approvalStatus: 'APPROVED',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'tmpl-04',
+    name: 'expiry_day',
+    channel: 'whatsapp',
+    subject: null,
+    body: 'Notice: Hello {{admin_name}}, your {{plan}} plan for {{company_name}} expires today. Please renew now: {{renew_link}}',
+    variables: ['company_name', 'admin_name', 'plan', 'expiry_date', 'renew_link'],
+    whatsappTemplateName: 'keystone_expiry_day',
+    language: 'en',
+    approvalStatus: 'APPROVED',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'tmpl-05',
+    name: 'expired',
+    channel: 'email',
+    subject: 'Service Notice: Your Keystone HRM workspace subscription has expired',
+    body: 'Hi {{admin_name}},\n\nYour {{plan}} subscription has expired. Workspace access is now restricted to read-only. Renew now: {{renew_link}}',
+    variables: ['company_name', 'admin_name', 'plan', 'expiry_date', 'renew_link'],
+    whatsappTemplateName: null,
+    approvalStatus: 'APPROVED',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'tmpl-06',
+    name: 'expired',
+    channel: 'whatsapp',
+    subject: null,
+    body: 'Alert: Hello {{admin_name}}, workspace for {{company_name}} is now expired. Renew immediately: {{renew_link}}',
+    variables: ['company_name', 'admin_name', 'plan', 'expiry_date', 'renew_link'],
+    whatsappTemplateName: 'keystone_expired',
+    language: 'en',
+    approvalStatus: 'APPROVED',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'tmpl-07',
+    name: 'payment_received',
+    channel: 'email',
+    subject: 'Receipt: Payment confirmed for {{company_name}} - Keystone HRM',
+    body: 'Hi {{admin_name}},\n\nWe have received your payment of {{amount}} for the {{plan}} plan. Invoice copy is attached.',
+    variables: ['company_name', 'admin_name', 'plan', 'amount'],
+    whatsappTemplateName: null,
+    approvalStatus: 'APPROVED',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+  {
+    id: 'tmpl-08',
+    name: 'payment_received',
+    channel: 'whatsapp',
+    subject: null,
+    body: 'Payment confirmed: Hello {{admin_name}}, your payment of {{amount}} for {{company_name}} was processed successfully.',
+    variables: ['company_name', 'admin_name', 'plan', 'amount'],
+    whatsappTemplateName: 'keystone_payment_received',
+    language: 'en',
+    approvalStatus: 'APPROVED',
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  },
+];
+
+export const MOCK_MESSAGE_LOGS: MessageLogsResponse = {
+  items: [
+    {
+      id: 'log-01',
+      companyId: 'cmp-difmo-01',
+      companyName: 'DIFMO PRIVATE LIMITED',
+      companySlug: 'difmo',
+      channel: 'email',
+      template: 'payment_received',
+      recipient: 'info@difmo.com',
+      maskedRecipient: 'in***@difmo.com',
+      status: 'delivered',
+      retryCount: 0,
+      uniqueKey: 'difmo-inv-nov20',
+      createdAt: new Date(Date.now() - 3600000 * 3).toISOString(),
+    },
+    {
+      id: 'log-02',
+      companyId: 'cmp-purebite-03',
+      companyName: 'PureBite Dental Clinics',
+      companySlug: 'purebite',
+      channel: 'whatsapp',
+      template: 'expiring_soon',
+      recipient: '+919123456780',
+      maskedRecipient: '+91 912***780',
+      status: 'delivered',
+      retryCount: 0,
+      uniqueKey: 'purebite-exp-7d',
+      createdAt: new Date(Date.now() - 3600000 * 8).toISOString(),
+    },
+    {
+      id: 'log-03',
+      companyId: 'cmp-apex-09',
+      companyName: 'Apex Courier Express',
+      companySlug: 'apex',
+      channel: 'email',
+      template: 'expiring_soon',
+      recipient: 'kunal@apexexpress.com',
+      maskedRecipient: 'ku***@apexexpress.com',
+      status: 'sent',
+      retryCount: 0,
+      uniqueKey: 'apex-exp-3d',
+      createdAt: new Date(Date.now() - 3600000 * 12).toISOString(),
+    },
+  ],
+  total: 3,
+  page: 1,
+  limit: 15,
+  totalPages: 1,
+  stats: {
+    sentToday: 14,
+    delivered: 12,
+    failed: 1,
+    pending: 1,
+  },
+};
+
+export const MOCK_ANNOUNCEMENTS: AnnouncementListResponse = {
+  announcements: [
+    {
+      id: 'ann-01',
+      title: 'Scheduled System Maintenance: Cloud Infrastructure Migration',
+      body: 'Keystone HRM database and API clusters will undergo planned maintenance on Sunday, Dec 6 from 02:00 AM to 04:00 AM IST. Workspace services will be briefly read-only.',
+      audience: 'all',
+      targetPlans: ['silver', 'gold', 'platinum'],
+      targetCompanyIds: [],
+      delivery: 'both',
+      severity: 'maintenance',
+      status: 'live',
+      isActive: true,
+      publishedAt: '2026-11-20T00:00:00.000Z',
+      createdAt: '2026-11-20T00:00:00.000Z',
+      updatedAt: '2026-11-20T00:00:00.000Z',
+    },
+    {
+      id: 'ann-02',
+      title: 'New Feature: Automated WhatsApp Salary Slip Dispatches',
+      body: 'All Gold and Platinum workspaces can now enable 1-click WhatsApp payslip dispatches directly to employee mobile numbers from the Payroll review suite.',
+      audience: 'all',
+      targetPlans: ['gold', 'platinum'],
+      targetCompanyIds: [],
+      delivery: 'banner',
+      severity: 'new_feature',
+      status: 'live',
+      isActive: true,
+      publishedAt: '2026-11-24T00:00:00.000Z',
+      createdAt: '2026-11-24T00:00:00.000Z',
+      updatedAt: '2026-11-24T00:00:00.000Z',
+    },
+  ],
+  stats: {
+    total: 2,
+    live: 2,
+    scheduled: 0,
+    draft: 0,
+    ended: 0,
+  },
+};
+
+export const MOCK_AUDIT_LOGS: AuditLogsResponse = {
+  logs: [
+    {
+      id: 'log-aud-01',
+      actor: { id: 'pu-owner-01', name: 'Platform Owner', email: 'owner@keystonehrm.com', role: 'platform_owner' },
+      action: 'company.create',
+      companyId: 'cmp-difmo-01',
+      companyName: 'DIFMO PRIVATE LIMITED',
+      ip: '103.21.144.12',
+      createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
+    },
+    {
+      id: 'log-aud-02',
+      actor: { id: 'pu-billing-03', name: 'Rohan Mehra', email: 'billing@keystonehrm.com', role: 'billing' },
+      action: 'subscription.update',
+      companyId: 'cmp-alderway-02',
+      companyName: 'Alderway Design Studio',
+      ip: '103.21.144.15',
+      createdAt: new Date(Date.now() - 3600000 * 8).toISOString(),
+    },
+    {
+      id: 'log-aud-03',
+      actor: { id: 'pu-support-02', name: 'Pooja Sharma', email: 'support@keystonehrm.com', role: 'support' },
+      action: 'ticket.reply',
+      companyId: 'cmp-purebite-03',
+      companyName: 'PureBite Dental Clinics',
+      ip: '103.21.144.18',
+      createdAt: new Date(Date.now() - 3600000 * 14).toISOString(),
+    },
+  ],
+  total: 3,
+  page: 1,
+  limit: 20,
+  totalPages: 1,
+  availableActions: ['company.create', 'company.update', 'subscription.update', 'invoice.create', 'ticket.reply'],
+};
+
+export const MOCK_ENQUIRIES: {
+  items: PlatformEnquiry[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+} = {
+  items: [
+    {
+      id: 'enq-01',
+      name: 'Dr. Siddharth Verma',
+      email: 'siddharth@medcorp.in',
+      phone: '+91 98112 23344',
+      company: 'MedCorp Hospitals Group',
+      employeeCount: '250-500',
+      planInterest: 'platinum',
+      message: 'Looking to migrate from legacy biometric punch devices to Keystone mobile attendance across 4 hospital locations.',
+      source: 'Website Demo Request',
+      status: 'new',
+      createdAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+      updatedAt: new Date(Date.now() - 3600000 * 4).toISOString(),
+    },
+    {
+      id: 'enq-02',
+      name: 'Ananya Deshmukh',
+      email: 'ananya@fintechscale.io',
+      phone: '+91 97223 34455',
+      company: 'FintechScale Solutions',
+      employeeCount: '50-100',
+      planInterest: 'gold',
+      message: 'Need automated salary calculations and PF/ESI compliance reports for our Mumbai office.',
+      source: 'Google Search',
+      status: 'contacted',
+      createdAt: new Date(Date.now() - 3600000 * 20).toISOString(),
+      updatedAt: new Date(Date.now() - 3600000 * 5).toISOString(),
+    },
+  ],
+  pagination: {
+    page: 1,
+    limit: 15,
+    total: 2,
+    totalPages: 1,
+  },
+};
+
+export const MOCK_ENQUIRY_STATS: EnquiryStatsResponse = {
+  total: 2,
+  new: 1,
+  contacted: 1,
+  demoScheduled: 0,
+  converted: 0,
+  lost: 0,
+};
+
+export const MOCK_ANALYTICS: AnalyticsResponse = {
+  periodLabel: 'Last 30 Days (November 2026)',
+  summary: {
+    mrr: 3120000,
+    arr: 37440000,
+    activeCompanies: 48,
+    newCompanies: 6,
+    churnedCompanies: 0,
+    churnRate: 0,
+    totalLeads: 24,
+    convertedLeads: 6,
+    leadConversionRate: 25,
+  },
+  planMix: [
+    { planKey: 'silver', count: 14, mrr: 69986, share: 29.2 },
+    { planKey: 'gold', count: 22, mrr: 329978, share: 45.8 },
+    { planKey: 'platinum', count: 12, mrr: 479988, share: 25.0 },
+  ],
+  renewalsVsCancellations: {
+    renewals: 18,
+    cancellations: 0,
+  },
+  moduleUsage: {
+    punches: 18450,
+    leaves: 124,
+    payslips: 1284,
+  },
+  supportSla: {
+    totalTickets: 18,
+    resolvedTickets: 14,
+    avgResolutionHours: 2.4,
+    resolvedRate: 88.9,
+  },
+  topCompanies: [
+    { id: 'cmp-difmo-01', name: 'DIFMO PRIVATE LIMITED', plan: 'platinum', status: 'active', employees: 142 },
+    { id: 'cmp-zenith-08', name: 'Zenith Software Corp', plan: 'platinum', status: 'active', employees: 165 },
+    { id: 'cmp-smarthotel-04', name: 'Smart Hotel Group', plan: 'platinum', status: 'active', employees: 88 },
+  ],
+  trend: [
+    { label: "Jun '26", mrr: 1850000, companies: 33 },
+    { label: "Jul '26", mrr: 2150000, companies: 37 },
+    { label: "Aug '26", mrr: 2450000, companies: 40 },
+    { label: "Sep '26", mrr: 2750000, companies: 43 },
+    { label: "Oct '26", mrr: 2950000, companies: 46 },
+    { label: "Nov '26", mrr: 3120000, companies: 48 },
+  ],
+};
+
 /**
  * Dispatches simulated mock responses for any SuperAdmin API endpoint.
  */
@@ -1030,6 +1433,44 @@ export async function handleSuperAdminMock(config: InternalAxiosRequestConfig): 
       headers: {},
       config,
     };
+  }
+
+  // 13. Communication: Rules
+  if (url.includes('/api/superadmin/communication/rules')) {
+    return { data: MOCK_REMINDER_RULES, status: 200, statusText: 'OK', headers: {}, config };
+  }
+
+  // 14. Communication: Templates
+  if (url.includes('/api/superadmin/communication/templates')) {
+    return { data: MOCK_MESSAGE_TEMPLATES, status: 200, statusText: 'OK', headers: {}, config };
+  }
+
+  // 15. Communication: Logs
+  if (url.includes('/api/superadmin/communication/logs')) {
+    return { data: MOCK_MESSAGE_LOGS, status: 200, statusText: 'OK', headers: {}, config };
+  }
+
+  // 16. Announcements
+  if (url.includes('/api/superadmin/announcements')) {
+    return { data: MOCK_ANNOUNCEMENTS, status: 200, statusText: 'OK', headers: {}, config };
+  }
+
+  // 17. Audit Logs
+  if (url.includes('/api/superadmin/audit-logs')) {
+    return { data: MOCK_AUDIT_LOGS, status: 200, statusText: 'OK', headers: {}, config };
+  }
+
+  // 18. Enquiries
+  if (url.includes('/api/superadmin/enquiries/stats')) {
+    return { data: MOCK_ENQUIRY_STATS, status: 200, statusText: 'OK', headers: {}, config };
+  }
+  if (url.includes('/api/superadmin/enquiries')) {
+    return { data: MOCK_ENQUIRIES, status: 200, statusText: 'OK', headers: {}, config };
+  }
+
+  // 19. Analytics
+  if (url.includes('/api/superadmin/analytics')) {
+    return { data: MOCK_ANALYTICS, status: 200, statusText: 'OK', headers: {}, config };
   }
 
   // Default Fallback for all other /api/superadmin routes

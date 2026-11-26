@@ -75,8 +75,8 @@ export default function RemindersPage() {
         communicationService.getRules(),
         communicationService.getTemplates(),
       ]);
-      setRules(fetchedRules);
-      setTemplates(fetchedTemplates);
+      setRules(Array.isArray(fetchedRules) ? fetchedRules : []);
+      setTemplates(Array.isArray(fetchedTemplates) ? fetchedTemplates : []);
     } catch (err: any) {
       addToast('Failed to load communication settings', 'error');
     } finally {
@@ -90,7 +90,8 @@ export default function RemindersPage() {
 
   // Sync editor fields when selected event or channel changes
   useEffect(() => {
-    const current = templates.find(
+    const list = Array.isArray(templates) ? templates : [];
+    const current = list.find(
       (t) => t.name === selectedEvent && t.channel === selectedChannel,
     );
     if (current) {
@@ -108,7 +109,8 @@ export default function RemindersPage() {
     }
   }, [selectedEvent, selectedChannel, templates]);
 
-  const activeTemplate = templates.find(
+  const safeTemplates = Array.isArray(templates) ? templates : [];
+  const activeTemplate = safeTemplates.find(
     (t) => t.name === selectedEvent && t.channel === selectedChannel,
   );
 
