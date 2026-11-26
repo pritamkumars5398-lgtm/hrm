@@ -308,11 +308,46 @@ export default function SuperAdminLoginPage() {
 
           {/* Quick Credential Hint for Dev / Review */}
           <div className="mt-8 pt-6 border-t border-[#E7EAE6] text-xs text-[#6B7770]">
-            <span className="font-semibold text-[#14201C]">Default Seeding:</span>
-            <div className="mt-1 font-mono text-[11px] bg-white p-2.5 rounded-lg border border-[#E7EAE6] space-y-0.5">
-              <div>Owner: owner@keystonehrm.com / SuperAdmin123!</div>
-              <div>Support: support@keystonehrm.com / Support123!</div>
-              <div>Billing: billing@keystonehrm.com / Billing123!</div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-semibold text-[#14201C]">Default Seeding (Click to autofill):</span>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('owner@keystonehrm.com');
+                  setPassword('SuperAdmin123!');
+                  setErrorMessage(null);
+                }}
+                className="p-2 rounded-lg bg-white border border-[#E7EAE6] hover:border-[#3A8A55] hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
+              >
+                <div className="font-semibold text-[11px] text-[#14201C] group-hover:text-[#3A8A55]">Owner</div>
+                <div className="text-[10px] text-[#6B7770] font-mono truncate">owner@keystonehrm.com</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('support@keystonehrm.com');
+                  setPassword('Support123!');
+                  setErrorMessage(null);
+                }}
+                className="p-2 rounded-lg bg-white border border-[#E7EAE6] hover:border-[#3A8A55] hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
+              >
+                <div className="font-semibold text-[11px] text-[#14201C] group-hover:text-[#3A8A55]">Support</div>
+                <div className="text-[10px] text-[#6B7770] font-mono truncate">support@keystonehrm.com</div>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('billing@keystonehrm.com');
+                  setPassword('Billing123!');
+                  setErrorMessage(null);
+                }}
+                className="p-2 rounded-lg bg-white border border-[#E7EAE6] hover:border-[#3A8A55] hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
+              >
+                <div className="font-semibold text-[11px] text-[#14201C] group-hover:text-[#3A8A55]">Billing</div>
+                <div className="text-[10px] text-[#6B7770] font-mono truncate">billing@keystonehrm.com</div>
+              </button>
             </div>
           </div>
         </div>

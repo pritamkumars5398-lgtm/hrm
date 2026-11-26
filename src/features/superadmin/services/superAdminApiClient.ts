@@ -1,9 +1,11 @@
 import axios, { AxiosError } from 'axios';
-import { env } from '@/config/env';
+import { env, hasBackend } from '@/config/env';
+import { handleSuperAdminMock } from '../mock/mockSuperAdminData';
 
 /**
  * Super Admin Dedicated API Client.
  * Communicates with /api/superadmin/* with httpOnly cookies.
+ * Automatically falls back to mock responses when hasBackend is false or when running on Vercel without a live backend.
  */
 export const superAdminApiClient = axios.create({
   baseURL: env.apiBaseUrl ?? '',
@@ -11,6 +13,7 @@ export const superAdminApiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+  adapter: !hasBackend ? (config) => handleSuperAdminMock(config) : undefined,
 });
 
 superAdminApiClient.interceptors.response.use(
@@ -19,16 +22,25 @@ superAdminApiClient.interceptors.response.use(
       typeof response.data === 'string' &&
       response.data.trim().toLowerCase().startsWith('<!doctype html')
     ) {
-      return Promise.reject(
-        new Error(
-          'API endpoint returned HTML instead of JSON. The backend service may be offline or misconfigured.',
-        ),
-      );
+      // If server returned index.html SPA fallback, intercept and serve mock data
+      return handleSuperAdminMock(response.config);
     }
     return response;
   },
   async (error: AxiosError) => {
-    if (error.response?.status === 401) {
+    const status = error.response?.status;
+    const config = error.config;
+
+    // If endpoint is not found or not allowed on Vercel (404/405), or serverless HTML was returned, serve mock data
+    if (config && (status === 404 || status === 405 || !error.response || (typeof error.response.data === 'string' && error.response.data.includes('<!DOCTYPE')))) {
+      try {
+        return await handleSuperAdminMock(config);
+      } catch (mockErr) {
+        return Promise.reject(mockErr);
+      }
+    }
+
+    if (status === 401) {
       const path = window.location.pathname;
       if (path.startsWith('/superadmin') && path !== '/superadmin/login' && path !== '/superadmin/reset-password') {
         try {

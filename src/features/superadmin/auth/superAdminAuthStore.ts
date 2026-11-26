@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { hasBackend } from '@/config/env';
 import {
   superAdminApiClient,
   superAdminErrorMessage,
@@ -123,13 +124,25 @@ export const useSuperAdminAuthStore = create<SuperAdminAuthState>()(
             '/api/superadmin/auth/me',
           );
           const user = res.data;
-          set({
-            user,
-            isAuthenticated: true,
-            error: null,
-          });
-          return user;
+          if (user && user.email) {
+            set({
+              user,
+              isAuthenticated: true,
+              error: null,
+            });
+            return user;
+          }
+          if (!hasBackend && get().user) {
+            set({ isAuthenticated: true, error: null });
+            return get().user;
+          }
+          get().clearSession();
+          return null;
         } catch {
+          if (!hasBackend && get().user) {
+            set({ isAuthenticated: true, error: null });
+            return get().user;
+          }
           get().clearSession();
           return null;
         }
