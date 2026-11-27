@@ -1,6 +1,7 @@
 import { hasBackend } from '@/config/env'
 import { hasPermission } from '@/shared/config/navigation'
 import { apiClient, apiErrorMessage } from './apiClient'
+import { useAuthStore } from '@/features/auth/store/authStore'
 import {
   mockActivity,
   mockDashboardStats,
@@ -64,6 +65,26 @@ export const dashboardService = {
     }
 
     await delay()
+
+    const activeOrgId = useAuthStore.getState().user?.activeOrganizationId
+    const isDemoOrg = !activeOrgId || activeOrgId === 'org-alderway'
+
+    if (!isDemoOrg) {
+      const currentMonth = new Date().toLocaleDateString('en-US', { month: 'long' })
+      return {
+        stats: [
+          { id: 'st-headcount', organizationId: activeOrgId, label: 'Employees', value: '0', delta: null },
+          { id: 'st-present', organizationId: activeOrgId, label: 'Present today', value: '0', delta: null },
+          { id: 'st-leave', organizationId: activeOrgId, label: 'On leave', value: '0', delta: null },
+          { id: 'st-payroll', organizationId: activeOrgId, label: `${currentMonth} payroll`, value: '₹0', delta: 'No payroll runs yet', restrictedPermission: 'payroll.view' },
+        ].filter((s) => !s.restrictedPermission || hasPermission(permissions, s.restrictedPermission)),
+        activity: [],
+        weeklyAttendance: [],
+        leaveBreakdown: [],
+        pendingLeaveCount: 0,
+        upcomingLeave: [],
+      }
+    }
 
     const canSeeAttendance = hasPermission(permissions, 'attendance.manage') || role === 'MANAGER'
     const canSeeLeave = hasPermission(permissions, 'leave.approve') || role === 'MANAGER'

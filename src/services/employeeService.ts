@@ -1,5 +1,6 @@
 import { hasBackend } from '@/config/env'
 import { apiClient, apiErrorMessage } from './apiClient'
+import { useAuthStore } from '@/features/auth/store/authStore'
 import {
   DEPARTMENTS,
   EMPLOYEE_STATUSES,
@@ -58,20 +59,38 @@ const delay = () => new Promise((r) => setTimeout(r, LATENCY_MS))
 
 const EMPLOYEE_STORAGE_KEY = 'keystone_employees'
 
+function getStorageKey(): string {
+  const activeOrgId = useAuthStore.getState().user?.activeOrganizationId
+  if (activeOrgId && activeOrgId !== 'org-alderway') {
+    return `${EMPLOYEE_STORAGE_KEY}_${activeOrgId}`
+  }
+  return EMPLOYEE_STORAGE_KEY
+}
+
 function loadEmployees(): Employee[] {
+  const activeOrgId = useAuthStore.getState().user?.activeOrganizationId
+  const isCustomOrg = activeOrgId && activeOrgId !== 'org-alderway'
+  const key = getStorageKey()
+
   try {
-    const raw = localStorage.getItem(EMPLOYEE_STORAGE_KEY)
+    const raw = localStorage.getItem(key)
     if (raw) {
       const parsed = JSON.parse(raw)
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+      if (Array.isArray(parsed)) return parsed
     }
   } catch {}
+
+  // A brand-new custom organization starts clean with 0 employees until added
+  if (isCustomOrg) {
+    return []
+  }
+
   return [...mockEmployees]
 }
 
 function saveEmployees(list: Employee[]) {
   try {
-    localStorage.setItem(EMPLOYEE_STORAGE_KEY, JSON.stringify(list))
+    localStorage.setItem(getStorageKey(), JSON.stringify(list))
   } catch {}
 }
 
@@ -152,6 +171,7 @@ export const employeeService = {
     }
 
     await delay()
+    mockState = loadEmployees()
     return applyQuery(mockState, query)
   },
 
