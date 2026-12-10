@@ -18,6 +18,12 @@ export type User = {
     id: string
     userId: string
     organizationId: string
+    organizationName?: string
+    organizationStatus?: string
+    plan?: string
+    trialEndsAt?: string | null
+    onboardingCompleted?: boolean
+    onboardingChecklistDismissed?: boolean
     jobTitle: string
     permissions: string[]
   }>

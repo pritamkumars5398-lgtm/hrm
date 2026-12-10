@@ -8,6 +8,11 @@ export type Membership = {
   userId: string
   organizationId: string
   organizationName?: string
+  organizationStatus?: string
+  plan?: string
+  trialEndsAt?: string | null
+  onboardingCompleted?: boolean
+  onboardingChecklistDismissed?: boolean
   jobTitle: string
   permissions: string[]
 }
@@ -74,6 +79,8 @@ type AuthState = {
  * Employee preset in §10.3 — e.g. attendance.view + leave.view with nothing else).
  */
 export function deriveRole(permissions: string[], jobTitle?: string): Role {
+  if (permissions.includes('*')) return 'OWNER'
+
   const normTitle = (jobTitle || '').trim().toLowerCase()
   if (normTitle.includes('owner') || normTitle.includes('founder') || normTitle.includes('ceo')) {
     return 'OWNER'
@@ -86,7 +93,6 @@ export function deriveRole(permissions: string[], jobTitle?: string): Role {
   }
 
   // Fallback to granular permissions matching
-  if (permissions.includes('*')) return 'OWNER'
   if (permissions.includes('employees.*') || permissions.includes('employees.manage')) return 'HR'
 
   const hasManagementPower = permissions.some(

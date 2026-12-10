@@ -66,17 +66,7 @@ export const organizationService = {
   },
 
   /** Company profile edits from Settings. Owner-only — the server enforces it too. */
-  async update(patch: {
-    name?: string
-    address?: string
-    industry?: string
-    /** '' clears it. */
-    leaveNotificationEmail?: string
-    attendanceLateThreshold?: string
-    attendanceHalfDayThreshold?: number
-    attendanceWorkingHours?: number
-    attendanceHolidays?: string[]
-  }): Promise<Organization> {
+  async update(patch: Partial<Organization>): Promise<Organization> {
     if (hasBackend) {
       try {
         const { data } = await apiClient.patch<Organization>('/organizations/me', patch)

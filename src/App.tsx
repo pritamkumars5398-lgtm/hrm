@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import LandingPage from '@/features/landing/LandingPage'
 import LoginPage from '@/features/auth/LoginPage'
-import SignupPage from '@/features/auth/SignupPage'
+import RegisterPage from '@/pages/Register/RegisterPage'
 import ForgotPasswordPage from '@/features/auth/ForgotPasswordPage'
 import ResetPasswordPage from '@/features/auth/ResetPasswordPage'
 import RequireAuth from '@/features/auth/components/RequireAuth'
@@ -107,7 +107,8 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route path="/signup" element={<Navigate to="/register" replace />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
       <Route
@@ -186,14 +187,7 @@ export default function App() {
       </Route>
 
       <Route path="/announcements" element={<Navigate to="/dashboard/announcements" replace />} />
-      <Route
-        path="/reset-password"
-        element={
-          <RequireAuth>
-            <ResetPasswordPage />
-          </RequireAuth>
-        }
-      />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
 
       {/* ── SUPER ADMIN PLATFORM OWNER CONSOLE (PART 2) ── */}
       <Route path="/superadmin/login" element={<SuperAdminLoginPage />} />

@@ -35,7 +35,7 @@ export default function CTA() {
 
             <div className="flex flex-wrap items-center gap-4 shrink-0">
               <Button 
-                to="/signup" 
+                to="/register" 
                 variant="inverse" 
                 size="lg"
                 className="group relative overflow-hidden font-bold"

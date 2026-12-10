@@ -1,7 +1,10 @@
 import { useState } from 'react'
-import { Loader2 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { AlertCircle, Loader2 } from 'lucide-react'
 import Modal from '@/shared/components/Modal'
-import { authService, type GoogleAccount, type User } from '@/services/authService'
+import { authService, AuthError, type GoogleAccount, type User } from '@/services/authService'
+import { DEMO_PASSWORD } from '@/mock/mockUsers'
+import { hasBackend } from '@/config/env'
 
 type GoogleSignInDialogProps = {
   open: boolean
@@ -21,7 +24,9 @@ export default function GoogleSignInDialog({
   onSignedIn,
   comingSoon = false,
 }: GoogleSignInDialogProps) {
+  const navigate = useNavigate()
   const [pending, setPending] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
   const accounts = authService.getSimulatedGoogleAccounts()
 
   if (comingSoon) {
@@ -54,10 +59,28 @@ export default function GoogleSignInDialog({
   }
 
   const choose = async (account: GoogleAccount) => {
+    setError(null)
     setPending(account.email)
     try {
+      if (hasBackend) {
+        if (account.email.endsWith('@demo.com')) {
+          const user = await authService.login({
+            email: account.email,
+            password: DEMO_PASSWORD,
+          })
+          onSignedIn(user)
+          return
+        }
+        onClose()
+        navigate('/register')
+        return
+      }
       const user = await authService.loginWithGoogle(account)
       onSignedIn(user)
+    } catch (err) {
+      setError(
+        err instanceof AuthError ? err.message : 'Could not sign in with that account.',
+      )
     } finally {
       setPending(null)
     }
@@ -70,6 +93,15 @@ export default function GoogleSignInDialog({
       title="Simulated Google Sign-In"
       description="Real OAuth arrives with the backend. Pick an account to continue the flow."
     >
+      {error && (
+        <div
+          role="alert"
+          className="mb-3 flex items-center gap-2 rounded-ctl border border-clay/30 bg-clay-tint px-3 py-2 text-[12.5px] text-clay-deep"
+        >
+          <AlertCircle size={14} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
       <ul className="space-y-2">
         {accounts.map((a) => {
           const isPending = pending === a.email

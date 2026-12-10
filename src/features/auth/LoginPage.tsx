@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
-import { AlertCircle, ArrowRight, Loader2 } from 'lucide-react'
+import { AlertCircle, ArrowRight, Building2, Check, Loader2 } from 'lucide-react'
+import AuthSplitLayout from '@/components/auth/AuthSplitLayout'
+import { PasswordField, TextField } from '@/components/auth/FormFields'
 import { AuthError, authService, type User } from '@/services/authService'
 import { useAuthStore } from './store/authStore'
-import AuthLayout from './components/AuthLayout'
 import GoogleButton from './components/GoogleButton'
 import GoogleSignInDialog from './components/GoogleSignInDialog'
 import { useGoogleSignIn } from './hooks/useGoogleSignIn'
@@ -13,14 +14,30 @@ import { hasGoogleOAuth } from '@/config/env'
 type LoginForm = {
   email: string
   password: string
+  rememberMe: boolean
+}
+
+function safeNextPath(raw: string | null): string {
+  if (raw && raw.startsWith('/') && !raw.startsWith('//')) {
+    return raw
+  }
+  return '/dashboard'
 }
 
 export default function LoginPage() {
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const nextPath = safeNextPath(searchParams.get('next'))
+  const sessionExpired = searchParams.get('reason') === 'expired'
+
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const existingUser = useAuthStore((s) => s.user)
   const setSession = useAuthStore((s) => s.setSession)
+  const setActiveOrg = useAuthStore((s) => s.setActiveOrg)
+
   const [formError, setFormError] = useState<string | null>(null)
-  const [showPass, setShowPass] = useState(false)
   const [googleOpen, setGoogleOpen] = useState(false)
+  const [pickerUser, setPickerUser] = useState<User | null>(null)
 
   const { signIn } = useGoogleSignIn({
     onSuccess: (user) => enter(user),
@@ -30,53 +47,100 @@ export default function LoginPage() {
     register,
     handleSubmit,
     formState: { errors, isSubmitting },
-  } = useForm<LoginForm>({ defaultValues: { email: '', password: '' } })
+  } = useForm<LoginForm>({
+    defaultValues: { email: '', password: '', rememberMe: true },
+  })
+
+  const existingHasOrg = Boolean(
+    existingUser?.activeOrganizationId ||
+      existingUser?.organizationId ||
+      (existingUser?.memberships && existingUser.memberships.length > 0),
+  )
+  if (isAuthenticated && existingHasOrg && !pickerUser) {
+    return <Navigate to={nextPath} replace />
+  }
 
   const enter = (user: User) => {
     setSession(user)
-    const hasOrg = Boolean(user.organizationId || (user.memberships && user.memberships.length > 0))
-    navigate(hasOrg ? '/dashboard' : '/onboarding', { replace: true })
+    const memberships = user.memberships ?? []
+    if (memberships.length > 1) {
+      setPickerUser(user)
+      return
+    }
+    const hasOrg = Boolean(user.organizationId || memberships.length > 0)
+    navigate(hasOrg ? nextPath : '/onboarding', { replace: true })
+  }
+
+  const chooseWorkspace = (organizationId: string) => {
+    setActiveOrg(organizationId)
+    navigate(nextPath, { replace: true })
   }
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null)
     try {
-      enter(await authService.login(values))
+      const user = await authService.login({
+        email: values.email.trim(),
+        password: values.password,
+        rememberMe: values.rememberMe,
+      })
+      enter(user)
     } catch (err) {
       setFormError(
-        err instanceof AuthError ? err.message : 'Something went wrong. Please try again.',
+        err instanceof AuthError ? err.message : 'Network error. Please try again.',
       )
     }
   })
 
-  // Shared input style — underline style, clean and open
-  const inputClass = (hasError: boolean) =>
-    [
-      'w-full bg-transparent border-0 border-b-2 pb-2 pt-1 text-[15px] text-gray-900 placeholder-gray-300 outline-none transition-all',
-      hasError
-        ? 'border-red-400 focus:border-red-500'
-        : 'border-gray-200 focus:border-teal-500',
-    ].join(' ')
+  if (pickerUser && pickerUser.memberships && pickerUser.memberships.length > 1) {
+    return (
+      <AuthSplitLayout
+        title="Choose your"
+        highlightWord="workspace"
+        subtitle="Your account belongs to multiple companies. Pick the one you want to open."
+      >
+        <div className="space-y-3">
+          {pickerUser.memberships.map((m) => (
+            <button
+              key={m.organizationId}
+              type="button"
+              onClick={() => chooseWorkspace(m.organizationId)}
+              className="flex w-full items-center justify-between rounded-xl border border-hairline bg-paper px-4 py-3.5 text-left transition-colors hover:border-pine hover:bg-pine-tint/40"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-pine-tint text-pine">
+                  <Building2 size={18} />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[14px] font-semibold text-ink">
+                    {m.organizationName || m.organizationId}
+                  </p>
+                  <p className="truncate text-[12px] text-muted">{m.jobTitle || 'Member'}</p>
+                </div>
+              </div>
+              <Check size={16} className="text-pine shrink-0" />
+            </button>
+          ))}
+        </div>
+      </AuthSplitLayout>
+    )
+  }
 
   return (
-    <AuthLayout
-      title="Welcome back "
+    <AuthSplitLayout
+      title="Welcome"
+      highlightWord="back"
       subtitle="Sign in to your Keystone workspace and pick up where you left off."
-      reverse
-      image="/hrm-login.png"
-      showContextHighlights={false}
       footer={
         <>
-          Don&apos;t have an account?{' '}
-          <Link to="/signup" className="font-semibold text-teal-600 hover:text-teal-700 transition-colors">
-            Create one free →
+          New to Keystone?{' '}
+          <Link to="/register" className="font-semibold text-pine hover:underline">
+            Start your workspace &rarr;
           </Link>
         </>
       }
     >
       <div className="space-y-5">
-
-        {/* Google SSO */}
         <GoogleButton
           label="Continue with Google"
           disabled={isSubmitting}
@@ -86,127 +150,92 @@ export default function LoginPage() {
           }}
         />
 
-        {/* Divider */}
         <div className="flex items-center gap-3">
-          <span className="h-px flex-1 bg-gray-200" />
-          <span className="text-[11px] text-gray-400 font-semibold uppercase tracking-widest">or</span>
-          <span className="h-px flex-1 bg-gray-200" />
+          <span className="h-px flex-1 bg-hairline" />
+          <span className="text-[11px] font-semibold uppercase tracking-widest text-muted">
+            or
+          </span>
+          <span className="h-px flex-1 bg-hairline" />
         </div>
 
-        {/* Error */}
-        {formError && (
-          <div role="alert" className="flex gap-2 rounded-xl bg-red-50 border border-red-100 px-3.5 py-3">
-            <AlertCircle size={14} className="mt-0.5 shrink-0 text-red-500" />
-            <p className="text-[12.5px] text-red-700 leading-relaxed">{formError}</p>
+        {(formError || sessionExpired) && (
+          <div
+            role="alert"
+            aria-live="polite"
+            className="flex gap-2.5 rounded-xl border border-clay/30 bg-clay-tint px-3.5 py-3 text-[13px] text-clay-deep"
+          >
+            <AlertCircle size={15} className="mt-0.5 shrink-0" />
+            <p>{formError || 'Session expired, sign in again.'}</p>
           </div>
         )}
 
-        {/* Fields */}
-        <form onSubmit={onSubmit} noValidate autoComplete="off" className="space-y-6">
+        <form onSubmit={onSubmit} noValidate autoComplete="off" className="space-y-4">
+          <TextField
+            id="login-email"
+            type="email"
+            label="Work email"
+            required
+            autoComplete="off"
+            placeholder="you@company.com"
+            error={errors.email?.message}
+            {...register('email', {
+              required: 'Enter your work email.',
+              pattern: { value: /^\S+@\S+\.\S+$/, message: 'Enter a valid work email.' },
+            })}
+          />
 
-          {/* Email */}
           <div>
-            <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">
-              Work email
-            </label>
-            <input
-              id="login-email"
-              type="email"
-              autoComplete="off"
-              placeholder="you@company.com"
-              className={inputClass(!!errors.email)}
-              {...register('email', {
-                required: 'Enter your work email.',
-                pattern: { value: /^\S+@\S+\.\S+$/, message: 'Not a valid email.' },
-              })}
+            <PasswordField
+              id="login-password"
+              label="Password"
+              required
+              autoComplete="new-password"
+              placeholder="Enter your password"
+              error={errors.password?.message}
+              {...register('password', { required: 'Enter your password.' })}
             />
-            {errors.email && (
-              <p className="mt-1.5 text-[11.5px] text-red-500">{errors.email.message}</p>
-            )}
-          </div>
-
-          {/* Password */}
-          <div>
-            <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                id="login-password"
-                type={showPass ? 'text' : 'password'}
-                autoComplete="new-password"
-                placeholder="••••••••"
-                className={inputClass(!!errors.password)}
-                {...register('password', { required: 'Enter your password.' })}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPass((v) => !v)}
-                className="absolute right-0 bottom-2.5 text-gray-400 hover:text-gray-600 transition-colors"
-                tabIndex={-1}
-              >
-                {showPass ? (
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94" />
-                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                ) : (
-                  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                )}
-              </button>
-            </div>
             <div className="mt-2 flex items-center justify-between gap-2">
-              {errors.password ? (
-                <p className="text-[11.5px] text-red-500">{errors.password.message}</p>
-              ) : (
-                <span />
-              )}
+              <label className="flex cursor-pointer items-center gap-2 text-[12.5px] text-muted">
+                <input
+                  type="checkbox"
+                  className="size-3.5 accent-pine"
+                  {...register('rememberMe')}
+                />
+                Remember me
+              </label>
               <Link
                 to="/forgot-password"
-                className="text-[11.5px] font-semibold text-teal-600 hover:text-teal-700 transition-colors"
+                className="text-[12.5px] font-semibold text-pine hover:underline"
               >
                 Forgot password?
               </Link>
             </div>
           </div>
 
-          {/* Submit button */}
           <button
             type="submit"
             disabled={isSubmitting}
-            className="w-full flex items-center justify-center gap-2.5 rounded-2xl py-3 text-[14.5px] font-bold text-white transition-all duration-200 disabled:opacity-60 hover:scale-[1.02] active:scale-[0.98] shadow-md hover:shadow-lg cursor-pointer"
-            style={{
-              background: 'linear-gradient(135deg, #10b981 0%, #15803d 100%)',
-            }}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-pine px-4 py-3 text-[14px] font-semibold text-white transition-colors hover:bg-pine-deep disabled:opacity-60"
           >
             {isSubmitting ? (
               <>
                 <Loader2 size={16} className="animate-spin" />
-                Signing in…
+                Signing in...
               </>
             ) : (
               <>
-                Sign in to Keystone
-                <ArrowRight size={16} />
+                Sign in <ArrowRight size={16} />
               </>
             )}
           </button>
-          {/* Sign-up link */}
-
         </form>
-
       </div>
 
       <GoogleSignInDialog
         open={googleOpen}
         onClose={() => setGoogleOpen(false)}
         onSignedIn={enter}
-        comingSoon
       />
-    </AuthLayout>
+    </AuthSplitLayout>
   )
 }

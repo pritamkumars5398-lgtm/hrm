@@ -57,7 +57,8 @@ apiClient.interceptors.response.use(
         } catch {
           localStorage.removeItem('keystone.session')
         }
-        window.location.href = '/login'
+        const nextPath = `${window.location.pathname}${window.location.search}`
+        window.location.href = `/login?reason=expired&next=${encodeURIComponent(nextPath)}`
       }
     }
     return Promise.reject(error)

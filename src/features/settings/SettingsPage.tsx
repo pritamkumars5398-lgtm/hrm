@@ -29,6 +29,7 @@ import {
 import { AuthError, authService } from '@/services/authService'
 import RolesPermissions from './components/RolesPermissions'
 import AttendanceSettings from './components/AttendanceSettings'
+import StatutoryAndWorkforceSection from './components/StatutoryAndWorkforceSection'
 
 type Tab = 'company' | 'attendance' | 'roles' | 'notifications' | 'appearance' | 'security'
 
@@ -340,6 +341,13 @@ function CompanyProfile() {
           </div>
         </form>
       </Card>
+
+      {org && (
+        <StatutoryAndWorkforceSection
+          organization={org}
+          onUpdated={(updated) => setOrg(updated)}
+        />
+      )}
 
       {org && <DangerZone organization={org} />}
     </div>

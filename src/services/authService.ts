@@ -13,6 +13,79 @@ export type SignupPayload = {
 export type LoginPayload = {
   email: string
   password: string
+  rememberMe?: boolean
+}
+
+export type WorkLocationInput = {
+  name?: string
+  addressLine1: string
+  addressLine2?: string
+  city: string
+  state: string
+  pinCode: string
+  country?: string
+}
+
+export type RegisterCompanyPayload = {
+  fullName: string
+  email: string
+  phone: string
+  designation: string
+  password: string
+  otpCode?: string
+  legalName: string
+  brandName?: string
+  logo?: string
+  industry: string
+  companyType: string
+  companySize: string
+  yearEstablished?: number
+  website?: string
+  companyEmail: string
+  companyPhone: string
+  addressLine1: string
+  addressLine2?: string
+  city: string
+  state: string
+  pinCode: string
+  country?: string
+  workLocationSameAsRegistered?: boolean
+  workLocations?: WorkLocationInput[]
+  panNumber?: string
+  gstNumber?: string
+  cinNumber?: string
+  tanNumber?: string
+  pfNumber?: string
+  esiNumber?: string
+  ptNumber?: string
+  currentEmployees: number
+  expectedEmployees12m?: number
+  departmentCount?: number
+  employmentTypes?: string[]
+  departments?: string[]
+  designations?: string[]
+  workingDays?: string[]
+  standardDailyHours?: number
+  timeZone?: string
+  financialYearStart?: string
+  currency?: string
+  attendanceMethods?: string[]
+  leaveAnnualDays?: number
+  leaveSickDays?: number
+  leavePersonalDays?: number
+  payCycleType?: 'FIXED' | 'RANGE'
+  payCycleFixedDay?: number
+  pfApplicable?: boolean
+  esiApplicable?: boolean
+  ptApplicable?: boolean
+  tdsApplicable?: boolean
+  enabledModules?: string[]
+  currentHrTool?: string
+  mainGoal?: string
+  planId?: 'silver' | 'gold' | 'platinum'
+  referralSource?: string
+  acceptedTerms: boolean
+  optInUpdates?: boolean
 }
 
 /**
@@ -62,7 +135,7 @@ export const authService = {
         return data
       } catch (error) {
         throw new AuthError(
-          apiErrorMessage(error, 'That email and password combination does not match an account.'),
+          apiErrorMessage(error, 'Invalid email or password.'),
         )
       }
     }
@@ -75,6 +148,108 @@ export const authService = {
       throw new AuthError('That email and password combination does not match an account.')
     }
     return user
+  },
+
+  async registerCompany(payload: RegisterCompanyPayload): Promise<{
+    user: User
+    organization: Record<string, unknown>
+    redirect: string
+  }> {
+    if (hasBackend) {
+      try {
+        const { data } = await apiClient.post<{
+          user: User
+          organization: Record<string, unknown>
+          redirect: string
+        }>('/auth/register', payload)
+        return data
+      } catch (error) {
+        throw new AuthError(
+          apiErrorMessage(error, 'We could not register your workspace. Please try again.'),
+        )
+      }
+    }
+
+    await delay()
+    if (findByEmail(payload.email)) {
+      throw new AuthError('An account with this email already exists. Sign in instead.')
+    }
+    const orgId = `org-${crypto.randomUUID().slice(0, 8)}`
+    const user: User = {
+      id: `usr-${crypto.randomUUID().slice(0, 8)}`,
+      organizationId: orgId,
+      email: payload.email.trim().toLowerCase(),
+      password: payload.password,
+      name: payload.fullName.trim(),
+      jobTitle: payload.designation.trim(),
+      role: 'OWNER',
+      avatarInitials: initialsOf(payload.fullName),
+      memberships: [
+        {
+          id: `mem-${crypto.randomUUID().slice(0, 8)}`,
+          userId: '',
+          organizationId: orgId,
+          organizationName: payload.brandName?.trim() || payload.legalName.trim(),
+          jobTitle: payload.designation.trim(),
+          permissions: ['*'],
+        },
+      ],
+    }
+    runtimeUsers.push(user)
+    return { user, organization: { id: orgId, name: payload.legalName }, redirect: '/dashboard' }
+  },
+
+  async sendEmailOtp(email: string, name?: string): Promise<{
+    sent: boolean
+    otpRequired: boolean
+    message: string
+  }> {
+    if (hasBackend) {
+      try {
+        const { data } = await apiClient.post<{
+          sent: boolean
+          otpRequired: boolean
+          message: string
+        }>('/auth/send-otp', { email, name })
+        return data
+      } catch (error) {
+        throw new AuthError(apiErrorMessage(error, 'Could not send verification code.'))
+      }
+    }
+    await delay()
+    return {
+      sent: false,
+      otpRequired: false,
+      message: 'OTP email service is not enabled in offline mode.',
+    }
+  },
+
+  async verifyEmailOtp(email: string, code: string): Promise<{ verified: boolean }> {
+    if (hasBackend) {
+      try {
+        const { data } = await apiClient.post<{ verified: boolean }>('/auth/verify-otp', {
+          email,
+          code,
+        })
+        return data
+      } catch (error) {
+        throw new AuthError(apiErrorMessage(error, 'Invalid or expired verification code.'))
+      }
+    }
+    await delay()
+    return { verified: code.trim().length === 6 }
+  },
+
+  async resetPasswordWithToken(token: string, newPassword: string): Promise<void> {
+    if (hasBackend) {
+      try {
+        await apiClient.post('/auth/reset-password', { token, newPassword })
+        return
+      } catch (error) {
+        throw new AuthError(apiErrorMessage(error, 'Reset link is invalid or has expired.'))
+      }
+    }
+    await delay()
   },
 
   async signup(payload: SignupPayload): Promise<User> {
@@ -208,7 +383,21 @@ export const authService = {
    * No email is sent in this phase (§11.3 — no SMTP), so a matching account
    * hands back a mock link to keep the flow demoable.
    */
-  async requestPasswordReset({ email }: { email: string }): Promise<{ resetLink: string | null }> {
+  async requestPasswordReset({ email }: { email: string }): Promise<{ resetLink: string | null; message?: string }> {
+    if (hasBackend) {
+      try {
+        const { data } = await apiClient.post<{ ok: boolean; message: string }>(
+          '/auth/forgot-password',
+          { email },
+        )
+        return { resetLink: null, message: data.message }
+      } catch (error) {
+        throw new AuthError(
+          apiErrorMessage(error, 'Could not process password reset request.'),
+        )
+      }
+    }
+
     await delay()
 
     const user = findByEmail(email)

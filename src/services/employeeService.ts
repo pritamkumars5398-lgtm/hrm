@@ -53,8 +53,6 @@ export type EmployeeUpdate = {
   employmentType?: string
   workLocation?: string
   managerId?: string
-  dob?: string
-  gender?: string
 }
 
 const LATENCY_MS = 550

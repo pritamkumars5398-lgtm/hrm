@@ -2,8 +2,13 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, Clock, ArrowRight, X, ShieldAlert } from 'lucide-react';
 import { tenantBillingService, type BillingSummary } from '@/services/tenantBillingService';
+import { useAuthStore } from '@/features/auth/store/authStore';
 
 export default function SubscriptionBanner() {
+  const user = useAuthStore((s) => s.user);
+  const activeMembership = user?.memberships?.find(
+    (m) => m.organizationId === user.activeOrganizationId,
+  );
   const [billing, setBilling] = useState<BillingSummary | null>(null);
   const [dismissedExpiring, setDismissedExpiring] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -85,7 +90,30 @@ export default function SubscriptionBanner() {
     );
   }
 
-  // 3. Expiring Soon (<= 15 days) => Amber Banner (DISMISSIBLE per session)
+  // 3. Active Free Trial Banner (only for trial workspaces, never active existing workspaces)
+  if (subscription.status === 'trialing' && activeMembership?.organizationStatus !== 'active') {
+    const trialDays = Math.max(0, daysLeft);
+    return (
+      <div className="mb-4 rounded-xl border border-pine/20 bg-pine-tint/70 p-3.5 text-pine-deep shadow-xs flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pine text-white">
+            <Clock size={16} />
+          </span>
+          <p className="text-[13px] font-semibold tracking-tight">
+            Free trial: {trialDays} {trialDays === 1 ? 'day' : 'days'} left · Choose a plan
+          </p>
+        </div>
+        <Link
+          to="/dashboard/billing"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-pine text-white text-[12px] font-bold hover:bg-pine-deep transition-colors"
+        >
+          Choose a plan <ArrowRight size={13} />
+        </Link>
+      </div>
+    );
+  }
+
+  // 4. Expiring Soon (<= 15 days) => Amber Banner (DISMISSIBLE per session)
   if (isExpiring && !dismissedExpiring) {
     return (
       <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50/90 p-3.5 text-amber-900 shadow-xs flex items-center justify-between gap-3">

@@ -5,7 +5,7 @@ import { AlertCircle, ArrowLeft, ArrowRight, Check, Copy, Loader2, MailCheck } f
 import Button from '@/shared/components/Button'
 import Input from '@/shared/components/Input'
 import { authService } from '@/services/authService'
-import AuthLayout from './components/AuthLayout'
+import AuthSplitLayout from '@/components/auth/AuthSplitLayout'
 
 type ForgotForm = { email: string }
 
@@ -96,14 +96,10 @@ export default function ForgotPasswordPage() {
   // The confirmation is identical whether or not the account exists.
   if (sent) {
     return (
-      <AuthLayout
-        title="Check your inbox"
-        subtitle={
-          <>
-            If an account exists for <span className="font-medium text-ink">{sent.email}</span>,
-            we've sent a link to reset its password. The link expires in 30 minutes.
-          </>
-        }
+      <AuthSplitLayout
+        title="Check your"
+        highlightWord="inbox"
+        subtitle={`If an account exists for ${sent.email}, we've sent a link to reset its password. The link expires in 30 minutes.`}
         footer={backToSignIn}
       >
         <div className="flex items-start gap-3 rounded-card border border-hairline bg-surface p-4">
@@ -126,14 +122,15 @@ export default function ForgotPasswordPage() {
           </div>
         </div>
 
-        <DemoResetLink resetLink={sent.resetLink} />
-      </AuthLayout>
+        {sent.resetLink && <DemoResetLink resetLink={sent.resetLink} />}
+      </AuthSplitLayout>
     )
   }
 
   return (
-    <AuthLayout
-      title="Reset your password"
+    <AuthSplitLayout
+      title="Reset your"
+      highlightWord="password"
       subtitle="Enter the email you use for Keystone and we'll send you a link to set a new password."
       footer={backToSignIn}
     >
@@ -175,6 +172,6 @@ export default function ForgotPasswordPage() {
           )}
         </Button>
       </form>
-    </AuthLayout>
+    </AuthSplitLayout>
   )
 }

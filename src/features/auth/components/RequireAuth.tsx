@@ -12,7 +12,8 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
   const location = useLocation()
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" replace state={{ from: location.pathname }} />
+    const nextPath = `${location.pathname}${location.search}`
+    return <Navigate to={`/login?next=${encodeURIComponent(nextPath)}`} replace state={{ from: location.pathname }} />
   }
 
   const user = useAuthStore.getState().user

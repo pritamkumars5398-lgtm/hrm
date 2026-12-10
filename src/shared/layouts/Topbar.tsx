@@ -92,7 +92,7 @@ export default function Topbar({
 
   const onLogout = async () => {
     await logout()
-    navigate('/login', { replace: true })
+    navigate('/', { replace: true })
   }
 
   return (
@@ -123,21 +123,30 @@ export default function Topbar({
       <GlobalSearch userRole={user.role} userPermissions={user.permissions} />
 
       <div ref={ref} className="ml-auto flex items-center gap-1.5">
-        {/* Workspace Switcher — always visible so users can add a company */}
+        {/* Workspace Switcher — static label for single-company users, dropdown for multi-company */}
         <div className="relative mr-1">
-          <button
-            type="button"
-            onClick={() => setOpenMenu((m) => (m === 'workspaces' ? null : 'workspaces'))}
-            aria-label="Switch workspace"
-            aria-expanded={openMenu === 'workspaces'}
-            className="flex items-center gap-2 rounded-ctl border border-hairline bg-surface px-3 py-1.5 text-[13px] font-medium transition-colors hover:border-pine hover:bg-wash"
-          >
-            <Building size={14} className="text-muted" />
-            <span className="truncate max-w-[120px]">
-              {user.memberships.find((m) => m.organizationId === user.activeOrganizationId)?.organizationName || 'Workspace'}
-            </span>
-            <ChevronDown size={14} className="text-muted" />
-          </button>
+          {user.memberships.length <= 1 ? (
+            <div className="flex items-center gap-2 rounded-ctl border border-hairline bg-surface px-3 py-1.5 text-[13px] font-medium text-ink">
+              <Building size={14} className="text-muted" />
+              <span className="truncate max-w-[140px]">
+                {user.memberships.find((m) => m.organizationId === user.activeOrganizationId)?.organizationName || 'Workspace'}
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setOpenMenu((m) => (m === 'workspaces' ? null : 'workspaces'))}
+              aria-label="Switch workspace"
+              aria-expanded={openMenu === 'workspaces'}
+              className="flex items-center gap-2 rounded-ctl border border-hairline bg-surface px-3 py-1.5 text-[13px] font-medium transition-colors hover:border-pine hover:bg-wash"
+            >
+              <Building size={14} className="text-muted" />
+              <span className="truncate max-w-[120px]">
+                {user.memberships.find((m) => m.organizationId === user.activeOrganizationId)?.organizationName || 'Workspace'}
+              </span>
+              <ChevronDown size={14} className="text-muted" />
+            </button>
+          )}
 
           {openMenu === 'workspaces' && (
             <Card overlay flush className="absolute right-0 mt-2 w-64 z-50">

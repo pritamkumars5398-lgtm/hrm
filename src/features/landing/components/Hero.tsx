@@ -90,7 +90,7 @@ export default function Hero() {
 
             <motion.div {...rise(0.24)} className="mt-8 flex flex-wrap items-center gap-3">
               <Button
-                to="/signup"
+                to="/register"
                 variant="premium"
                 size="lg"
                 className="group relative overflow-hidden font-bold"

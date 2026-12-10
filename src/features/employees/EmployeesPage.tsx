@@ -18,6 +18,7 @@ import {
   employeeService,
   type SortField,
 } from '@/services/employeeService'
+import { organizationService } from '@/services/organizationService'
 import { useEmployeeStore } from './store/employeeStore'
 import EmployeeStatusBadge from './components/EmployeeStatusBadge'
 import EmployeeDrawer from './components/EmployeeDrawer'
@@ -82,7 +83,25 @@ export default function EmployeesPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [searchInput, setSearchInput] = useState(query.search)
 
-  const departments = employeeService.getDepartmentOptions()
+  const [departments, setDepartments] = useState<Array<{ value: string; label: string }>>(() => [
+    ...employeeService.getDepartmentOptions(),
+  ])
+
+  useEffect(() => {
+    void organizationService
+      .getMine()
+      .then((org) => {
+        if (org?.departments && org.departments.length > 0) {
+          const base = employeeService.getDepartmentOptions()
+          const seen = new Set(base.map((d) => d.value.toLowerCase()))
+          const extra = org.departments
+            .filter((d) => d.trim() && !seen.has(d.trim().toLowerCase()))
+            .map((d) => ({ value: d.trim(), label: d.trim() }))
+          setDepartments([...extra, ...base])
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   useEffect(() => {
     void fetch()

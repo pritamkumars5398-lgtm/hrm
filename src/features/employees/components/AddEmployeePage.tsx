@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -21,6 +21,7 @@ import Button from '@/shared/components/Button'
 import { teamService, TeamError } from '@/services/teamService'
 import { sendInviteEmail } from '@/services/emailService'
 import { employeeService } from '@/services/employeeService'
+import { organizationService } from '@/services/organizationService'
 
 type EducationRow = { degree: string; institution: string; year: string }
 type FamilyRow = { name: string; relationship: string; contactNumber: string }
@@ -200,7 +201,25 @@ export default function AddEmployeePage() {
 
   const education = useFieldArray({ control, name: 'education' })
   const family = useFieldArray({ control, name: 'family' })
-  const departments = employeeService.getDepartmentOptions()
+  const [departments, setDepartments] = useState<Array<{ value: string; label: string }>>(() => [
+    ...employeeService.getDepartmentOptions(),
+  ])
+
+  useEffect(() => {
+    void organizationService
+      .getMine()
+      .then((org) => {
+        if (org?.departments && org.departments.length > 0) {
+          const base = employeeService.getDepartmentOptions()
+          const seen = new Set(base.map((d) => d.value.toLowerCase()))
+          const extra = org.departments
+            .filter((d) => d.trim() && !seen.has(d.trim().toLowerCase()))
+            .map((d) => ({ value: d.trim(), label: d.trim() }))
+          setDepartments([...extra, ...base])
+        }
+      })
+      .catch(() => {})
+  }, [])
 
   const scrollTo = (id: string) => {
     setActiveSection(id)

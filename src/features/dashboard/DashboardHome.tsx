@@ -20,6 +20,7 @@ import CheckInOutCard from '@/features/attendance/components/CheckInOutCard'
 import EmployeeDashboard from './EmployeeDashboard'
 import { useDashboardStore } from './store/dashboardStore'
 import PlatformAnnouncementBanner from './components/PlatformAnnouncementBanner'
+import OnboardingChecklistCard from './components/OnboardingChecklistCard'
 
 const LEAVE_TYPE_COLOR: Record<string, string> = {
   ANNUAL: '#10b981',
@@ -182,6 +183,8 @@ export default function DashboardHome() {
           />
         </div>
       </div>
+
+      <OnboardingChecklistCard />
 
       {/* Enterprise Operations Quick Access Grid */}
       <div className="bg-wash/40 p-4 rounded-card border border-hairline space-y-3">

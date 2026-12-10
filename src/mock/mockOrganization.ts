@@ -16,6 +16,36 @@ export type Organization = {
   attendanceHalfDayThreshold?: number | null
   attendanceWorkingHours?: number | null
   attendanceHolidays?: string[] | null
+  legalName?: string | null
+  brandName?: string | null
+  logo?: string | null
+  companyType?: string | null
+  size?: string | null
+  website?: string | null
+  companyEmail?: string | null
+  companyPhone?: string | null
+  addressLine1?: string | null
+  addressLine2?: string | null
+  city?: string | null
+  state?: string | null
+  pinCode?: string | null
+  country?: string | null
+  panNumber?: string | null
+  gstNumber?: string | null
+  cinNumber?: string | null
+  tanNumber?: string | null
+  pfNumber?: string | null
+  esiNumber?: string | null
+  ptNumber?: string | null
+  departments?: string[] | null
+  designations?: string[] | null
+  workingDays?: string[] | null
+  timeZone?: string | null
+  financialYearStart?: string | null
+  currency?: string | null
+  enabledModules?: string[] | null
+  status?: string | null
+  plan?: string | null
 }
 
 export const INDUSTRIES = [
