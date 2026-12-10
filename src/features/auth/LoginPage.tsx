@@ -41,6 +41,7 @@ export default function LoginPage() {
 
   const { signIn } = useGoogleSignIn({
     onSuccess: (user) => enter(user),
+    onError: (msg) => setFormError(msg),
   })
 
   const {
