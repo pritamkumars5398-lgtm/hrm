@@ -127,17 +127,9 @@ export default function LoginPage() {
 
           {/* Password */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400">
-                Password
-              </label>
-              <Link
-                to="/forgot-password"
-                className="text-[11.5px] font-semibold text-teal-600 hover:text-teal-700 transition-colors"
-              >
-                Forgot?
-              </Link>
-            </div>
+            <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">
+              Password
+            </label>
             <div className="relative">
               <input
                 id="login-password"
@@ -167,9 +159,19 @@ export default function LoginPage() {
                 )}
               </button>
             </div>
-            {errors.password && (
-              <p className="mt-1.5 text-[11.5px] text-red-500">{errors.password.message}</p>
-            )}
+            <div className="mt-2 flex items-center justify-between gap-2">
+              {errors.password ? (
+                <p className="text-[11.5px] text-red-500">{errors.password.message}</p>
+              ) : (
+                <span />
+              )}
+              <Link
+                to="/forgot-password"
+                className="text-[11.5px] font-semibold text-teal-600 hover:text-teal-700 transition-colors"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </div>
 
           {/* Submit button */}
