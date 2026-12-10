@@ -1,4 +1,5 @@
 import { superAdminApiClient } from './superAdminApiClient';
+import { env } from '@/config/env';
 
 export interface EnquiryTimelineItem {
   action: string;
@@ -90,7 +91,7 @@ export const enquiriesService = {
   },
 
   getExportCsvUrl(): string {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+    const baseUrl = env.apiBaseUrl || 'http://localhost:3002';
     return `${baseUrl}/api/superadmin/enquiries/export`;
   },
 };
