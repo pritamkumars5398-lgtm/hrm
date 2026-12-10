@@ -19,6 +19,7 @@ import { useAttendanceStore } from '@/features/attendance/store/attendanceStore'
 import CheckInOutCard from '@/features/attendance/components/CheckInOutCard'
 import EmployeeDashboard from './EmployeeDashboard'
 import { useDashboardStore } from './store/dashboardStore'
+import PlatformAnnouncementBanner from './components/PlatformAnnouncementBanner'
 
 const LEAVE_TYPE_COLOR: Record<string, string> = {
   ANNUAL: '#10b981',
@@ -109,12 +110,7 @@ const getStatStyle = (id: string, label: string) => {
 
 export default function DashboardHome() {
   const user = useAuthStore((s) => s.user)!
-  if (user?.role === 'EMPLOYEE') {
-    return <EmployeeDashboard />
-  }
   const { status, data, error, load } = useDashboardStore()
-  const isOwner = user.role === 'OWNER' || user.permissions.includes('*')
-  const viewer = { permissions: user.permissions, name: user.name }
   const {
     data: attendanceData,
     checkingInOut,
@@ -123,11 +119,20 @@ export default function DashboardHome() {
     checkOut,
   } = useAttendanceStore()
 
+  const isOwner = user?.role === 'OWNER' || (user?.permissions?.includes('*') ?? false)
+  const viewer = { permissions: user?.permissions ?? [], name: user?.name ?? '' }
+
   useEffect(() => {
-    void load(user.permissions)
-    void loadAttendance(viewer)
+    if (user && user.role !== 'EMPLOYEE') {
+      void load(user.permissions, user.role)
+      void loadAttendance(viewer)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [load, user.permissions])
+  }, [load, user?.permissions, user?.role])
+
+  if (user?.role === 'EMPLOYEE') {
+    return <EmployeeDashboard />
+  }
 
   const firstName = user.name.split(' ')[0]
   const greeting = greetingFor(new Date().getHours())
@@ -137,6 +142,9 @@ export default function DashboardHome() {
 
   return (
     <div className="space-y-6">
+      {/* Platform Announcement Banner */}
+      <PlatformAnnouncementBanner />
+
       {/* Welcome Banner Card */}
       <div className="rounded-card border border-hairline bg-surface p-6 flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
         <div className="flex-1 space-y-4 text-left">
@@ -156,7 +164,7 @@ export default function DashboardHome() {
                 variant="secondary"
                 size="sm"
                 className="h-9.5"
-                onClick={() => void load(user.permissions, { force: true })}
+                onClick={() => void load(user.permissions, user.role, { force: true })}
               >
                 <RotateCw size={14} />
                 Refresh
@@ -184,7 +192,11 @@ export default function DashboardHome() {
           <span className="text-emerald-700 text-[11px] font-bold">100% Operational</span>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-7 gap-2.5 text-xs">
+          <Link to="/dashboard/announcements" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
+            <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600 font-bold">📢</span>
+            <span>Send Alert</span>
+          </Link>
           <Link to="/dashboard/forms" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
             <span className="p-2 rounded-lg bg-indigo-50 text-indigo-600 font-bold">📝</span>
             <span>Form Builder</span>
@@ -219,7 +231,7 @@ export default function DashboardHome() {
             <p className="text-[14px] font-medium text-clay">{error}</p>
             <button
               type="button"
-              onClick={() => void load(user.permissions, { force: true })}
+              onClick={() => void load(user.permissions, user.role, { force: true })}
               className="mt-2 text-[13px] font-medium text-clay underline underline-offset-2"
             >
               Try again

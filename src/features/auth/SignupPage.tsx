@@ -41,7 +41,8 @@ export default function SignupPage() {
 
   const enter = (user: User) => {
     setSession(user)
-    navigate(user.organizationId ? '/dashboard' : '/onboarding', { replace: true })
+    const hasOrg = Boolean(user.organizationId || (user.memberships && user.memberships.length > 0))
+    navigate(hasOrg ? '/dashboard' : '/onboarding', { replace: true })
   }
 
   const {
@@ -79,6 +80,7 @@ export default function SignupPage() {
     <AuthLayout
       title="Create your workspace "
       subtitle="You'll be the owner. Invite your HR team and managers once you're in."
+      showContextHighlights={false}
       footer={
         <>
           Already have a workspace?{' '}
@@ -287,6 +289,7 @@ export default function SignupPage() {
         open={googleOpen}
         onClose={() => setGoogleOpen(false)}
         onSignedIn={enter}
+        comingSoon
       />
     </AuthLayout>
   )

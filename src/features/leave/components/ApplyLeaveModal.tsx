@@ -18,15 +18,41 @@ type ApplyLeaveModalProps = {
   open: boolean
   onClose: () => void
   balances: LeaveBalance[]
+  holidays: string[]
   onApply: (payload: ApplyLeavePayload) => Promise<unknown>
 }
 
 type Form = ApplyLeavePayload
 
+function calculateWorkingDaysFrontend(
+  startDateStr: string,
+  endDateStr: string,
+  holidays: string[] = [],
+): number {
+  let count = 0
+  const start = new Date(`${startDateStr}T00:00:00`)
+  const end = new Date(`${endDateStr}T00:00:00`)
+  
+  for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const dayOfWeek = d.getDay()
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6
+    
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const isoDateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+    const isHoliday = holidays.includes(isoDateStr)
+    
+    if (!isWeekend && !isHoliday) {
+      count++
+    }
+  }
+  return count
+}
+
 export default function ApplyLeaveModal({
   open,
   onClose,
   balances,
+  holidays,
   onApply,
 }: ApplyLeaveModalProps) {
   const [formError, setFormError] = useState<string | null>(null)
@@ -38,17 +64,19 @@ export default function ApplyLeaveModal({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<Form>({
-    defaultValues: { type: 'ANNUAL', startDate: '', endDate: '', reason: '' },
+    defaultValues: { type: 'ANNUAL', startDate: '', endDate: '', reason: '', isHalfDay: false, halfDayPeriod: 'FIRST_HALF' },
   })
 
   const type = watch('type')
   const startDate = watch('startDate')
   const endDate = watch('endDate')
+  const isHalfDay = watch('isHalfDay')
 
   const balance = balances.find((b) => b.type === type)
   const remaining = balance ? balance.total - balance.used : 0
-  const requested =
-    startDate && endDate && endDate >= startDate ? daysBetween(startDate, endDate) : 0
+  const requested = isHalfDay
+    ? (startDate ? 0.5 : 0)
+    : (startDate && endDate && endDate >= startDate ? calculateWorkingDaysFrontend(startDate, endDate, holidays) : 0)
 
   const close = () => {
     reset()
@@ -58,6 +86,21 @@ export default function ApplyLeaveModal({
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null)
+    if (values.isHalfDay) {
+      values.endDate = values.startDate
+      const d = new Date(`${values.startDate}T00:00:00`)
+      const dayOfWeek = d.getDay()
+      if (dayOfWeek === 0 || dayOfWeek === 6 || holidays.includes(values.startDate)) {
+        setFormError('You cannot request half-day leave on a weekend or holiday.')
+        return
+      }
+    } else {
+      const days = calculateWorkingDaysFrontend(values.startDate, values.endDate, holidays)
+      if (days === 0) {
+        setFormError('The requested date range contains only non-working days (weekends/holidays).')
+        return
+      }
+    }
 
     try {
       await onApply(values)
@@ -100,24 +143,56 @@ export default function ApplyLeaveModal({
             {...register('type', { required: 'Pick a leave type.' })}
           />
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Input
-              label="First day"
-              type="date"
-              error={errors.startDate?.message}
-              {...register('startDate', { required: 'Pick a start date.' })}
+          <div className="flex items-center gap-2 py-1">
+            <input
+              type="checkbox"
+              id="isHalfDay"
+              className="size-4 rounded border-hairline accent-emerald-600 cursor-pointer"
+              {...register('isHalfDay')}
             />
-            <Input
-              label="Last day"
-              type="date"
-              error={errors.endDate?.message}
-              {...register('endDate', {
-                required: 'Pick an end date.',
-                validate: (value) =>
-                  !startDate || value >= startDate || 'The last day cannot be before the first.',
-              })}
-            />
+            <label htmlFor="isHalfDay" className="text-[13px] font-semibold text-ink cursor-pointer select-none">
+              Request Half Day
+            </label>
           </div>
+
+          {!isHalfDay ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="First day"
+                type="date"
+                error={errors.startDate?.message}
+                {...register('startDate', { required: 'Pick a start date.' })}
+              />
+              <Input
+                label="Last day"
+                type="date"
+                error={errors.endDate?.message}
+                {...register('endDate', {
+                  required: 'Pick an end date.',
+                  validate: (value) =>
+                    !startDate || value >= startDate || 'The last day cannot be before the first.',
+                })}
+              />
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input
+                label="Date"
+                type="date"
+                error={errors.startDate?.message}
+                {...register('startDate', { required: 'Pick a date.' })}
+              />
+              <Select
+                label="Half day period"
+                options={[
+                  { value: 'FIRST_HALF', label: 'First Half (Morning)' },
+                  { value: 'SECOND_HALF', label: 'Second Half (Afternoon)' },
+                ]}
+                error={errors.halfDayPeriod?.message}
+                {...register('halfDayPeriod', { required: 'Pick a half day period.' })}
+              />
+            </div>
+          )}
 
           {requested > 0 && (
             <div className="tnum rounded-ctl border border-emerald-500/15 bg-emerald-500/[0.03] px-3.5 py-2.5 text-[13px] text-emerald-800 flex items-center justify-between font-semibold shadow-sm transition-all duration-300">

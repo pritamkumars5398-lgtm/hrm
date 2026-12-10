@@ -59,6 +59,7 @@ export type ModuleKey =
   | 'ai-copilot'
   | 'superadmin'
   | 'billing'
+  | 'support'
   | 'team'
   | 'settings'
   | 'holidays'
@@ -71,6 +72,7 @@ export type NavItem = {
   label: string
   path: string
   icon: LucideIcon
+  description?: string
   /** Sidebar grouping — modules vs. administrative/AI tools. */
   group: 'main' | 'operations' | 'engagement' | 'ai_saas' | 'admin'
 }
@@ -108,6 +110,8 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'ai-copilot', label: 'AI HR Copilot', path: '/dashboard/ai-copilot', icon: Sparkles, group: 'ai_saas' },
 
   // Admin
+  { key: 'billing', label: 'Plan & Billing', path: '/dashboard/billing', icon: CreditCard, group: 'admin' },
+  { key: 'support', label: 'Help & Support', path: '/dashboard/support', icon: LifeBuoy, group: 'admin' },
   { key: 'team', label: 'Team Members', path: '/dashboard/team', icon: UserPlus, group: 'admin' },
   { key: 'settings', label: 'Settings', path: '/dashboard/settings', icon: Settings, group: 'admin' },
   { key: 'projects', label: 'Projects', path: '/dashboard/projects', icon: FolderKanban, group: 'operations' },
@@ -150,6 +154,7 @@ export const PERMISSION_MODULES: PermissionMatrix = {
   'ai-copilot': ['ai-copilot.view'],
   superadmin: ['settings.manage'],
   billing: ['settings.manage'],
+  support: [],
   team: ['team.view', 'team.invite', 'team.managePermissions'],
   settings: ['settings.manage'],
   holidays: [],
@@ -226,7 +231,7 @@ export function navItemsFor(permissions?: string[], role?: string): NavItem[] {
       { key: 'leave', labelOverride: 'Leave Management', groupOverride: 'main' },
 
       // Compensation & Structure
-      { key: 'payroll', labelOverride: 'Payroll', groupOverride: 'operations' },
+      { key: 'payslip', labelOverride: 'My Payslip', groupOverride: 'operations' },
       { key: 'team', labelOverride: 'Departments', groupOverride: 'operations' },
       { key: 'performance', labelOverride: 'Performance', groupOverride: 'operations' },
 
@@ -234,6 +239,7 @@ export function navItemsFor(permissions?: string[], role?: string): NavItem[] {
       { key: 'lms', labelOverride: 'Training', groupOverride: 'engagement' },
       { key: 'helpdesk', labelOverride: 'Complaints', groupOverride: 'engagement' },
       { key: 'reports', labelOverride: 'Reports', groupOverride: 'engagement' },
+      { key: 'announcements', labelOverride: 'Announcements', groupOverride: 'engagement' },
     ]
 
     return hrKeys.map(({ key, labelOverride, groupOverride }) => {
@@ -261,9 +267,8 @@ export function navItemsFor(permissions?: string[], role?: string): NavItem[] {
       { key: 'projects', labelOverride: '7. Projects', groupOverride: 'operations' },
       { key: 'reports', labelOverride: '8. Work Reports', groupOverride: 'operations' },
 
-      // Communication & Broadcasts
-      { key: 'announcements', labelOverride: '9. Announcements', groupOverride: 'engagement' },
-      { key: 'communication', labelOverride: '10. Messages', groupOverride: 'engagement' },
+      // Communication & Messages
+      { key: 'communication', labelOverride: '9. Messages', groupOverride: 'engagement' },
     ]
 
     return managerKeys.map(({ key, labelOverride, groupOverride }) => {
@@ -466,3 +471,29 @@ export const PERMISSION_KEY_GROUPS: Array<{ label: string; keys: Array<{ key: st
     keys: [{ key: 'settings.manage', label: 'Manage company settings' }],
   },
 ]
+
+export function getPageTitle(pathname: string): string {
+  if (pathname === '/dashboard') return 'Dashboard'
+  if (pathname === '/dashboard/employees/new') return 'Add Employee'
+  if (pathname.startsWith('/dashboard/forms/builder')) return 'Form Builder'
+  if (pathname.startsWith('/dashboard/forms/fill')) return 'Fill Form'
+  if (pathname.startsWith('/dashboard/holiday-calendar')) return 'Holiday Calendar'
+  if (pathname.startsWith('/dashboard/onboarding-tracker')) return 'Digital Onboarding'
+
+  const matched = NAV_ITEMS.find((item) =>
+    item.key === 'dashboard' ? pathname === '/dashboard' : pathname.startsWith(item.path)
+  )
+  if (matched) return matched.label
+
+  if (pathname.includes('/profile')) return 'Profile'
+  if (pathname.includes('/settings')) return 'Settings'
+  if (pathname.includes('/payroll')) return 'Payroll'
+  if (pathname.includes('/leave')) return 'Leave Planner'
+  if (pathname.includes('/attendance')) return 'Attendance'
+  if (pathname.includes('/team')) return 'Team Members'
+  if (pathname.includes('/helpdesk')) return 'Helpdesk'
+  if (pathname.includes('/reports')) return 'Reports & Analytics'
+  if (pathname.includes('/compliance')) return 'Statutory Compliance'
+
+  return 'Dashboard'
+}

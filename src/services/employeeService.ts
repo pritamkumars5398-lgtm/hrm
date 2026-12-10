@@ -1,5 +1,6 @@
 import { hasBackend } from '@/config/env'
 import { apiClient, apiErrorMessage } from './apiClient'
+import { useAuthStore } from '@/features/auth/store/authStore'
 import {
   DEPARTMENTS,
   EMPLOYEE_STATUSES,
@@ -30,6 +31,8 @@ export type Paginated<T> = {
   page: number
   pageSize: number
   totalPages: number
+  activeCount?: number
+  inactiveCount?: number
 }
 
 export class EmployeeError extends Error {}
@@ -50,20 +53,53 @@ export type EmployeeUpdate = {
   employmentType?: string
   workLocation?: string
   managerId?: string
+  dob?: string
+  gender?: string
 }
 
 const LATENCY_MS = 550
 const delay = () => new Promise((r) => setTimeout(r, LATENCY_MS))
 
-/** Mutable copy for the offline path, so edit/delete persist within a session. */
-let mockState: Employee[] = [...mockEmployees]
+const EMPLOYEE_STORAGE_KEY = 'keystone_employees'
 
-/**
- * Search, filter, sort and paginate a full employee list into one page of
- * results. Kept as a pure function so both paths — the real API (which returns
- * the whole org's directory) and the offline mock — present the component the
- * exact same `Paginated<Employee>` contract.
- */
+function getStorageKey(): string {
+  const activeOrgId = useAuthStore.getState().user?.activeOrganizationId
+  if (activeOrgId && activeOrgId !== 'org-alderway') {
+    return `${EMPLOYEE_STORAGE_KEY}_${activeOrgId}`
+  }
+  return EMPLOYEE_STORAGE_KEY
+}
+
+function loadEmployees(): Employee[] {
+  const activeOrgId = useAuthStore.getState().user?.activeOrganizationId
+  const isCustomOrg = activeOrgId && activeOrgId !== 'org-alderway'
+  const key = getStorageKey()
+
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) return parsed
+    }
+  } catch {}
+
+  // A brand-new custom organization starts clean with 0 employees until added
+  if (isCustomOrg) {
+    return []
+  }
+
+  return [...mockEmployees]
+}
+
+function saveEmployees(list: Employee[]) {
+  try {
+    localStorage.setItem(getStorageKey(), JSON.stringify(list))
+  } catch {}
+}
+
+/** Mutable copy with localStorage persistence so additions/edits persist. */
+let mockState: Employee[] = loadEmployees()
+
 function applyQuery(source: Employee[], query: EmployeeQuery): Paginated<Employee> {
   const {
     search = '',
@@ -77,10 +113,15 @@ function applyQuery(source: Employee[], query: EmployeeQuery): Paginated<Employe
 
   const term = search.trim().toLowerCase()
 
+  // Calculate counts across the entire source list (before pagination or filters)
+  const activeCount = source.filter((e) => e.status !== 'INACTIVE').length
+  const inactiveCount = source.filter((e) => e.status === 'INACTIVE').length
+
   let rows = source.filter((e) => {
     const matchesTerm =
       !term ||
       e.name.toLowerCase().includes(term) ||
+      (e.employeeId ?? '').toLowerCase().includes(term) ||
       e.email.toLowerCase().includes(term) ||
       e.designation.toLowerCase().includes(term)
 
@@ -97,7 +138,6 @@ function applyQuery(source: Employee[], query: EmployeeQuery): Paginated<Employe
       case 'joinedAt':
         return a.joinedAt.localeCompare(b.joinedAt) * factor
       case 'department':
-        // Ties fall back to name, so the order is stable rather than arbitrary.
         return (a.department.localeCompare(b.department) || a.name.localeCompare(b.name)) * factor
       case 'status':
         return (a.status.localeCompare(b.status) || a.name.localeCompare(b.name)) * factor
@@ -108,8 +148,6 @@ function applyQuery(source: Employee[], query: EmployeeQuery): Paginated<Employe
 
   const total = rows.length
   const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  // A filter change can strand you past the last page — clamp instead of
-  // returning an empty list that looks like "no results".
   const safePage = Math.min(Math.max(1, page), totalPages)
   const start = (safePage - 1) * pageSize
 
@@ -119,24 +157,16 @@ function applyQuery(source: Employee[], query: EmployeeQuery): Paginated<Employe
     page: safePage,
     pageSize,
     totalPages,
+    activeCount,
+    inactiveCount,
   }
 }
 
-/**
- * The directory reads REAL employee identity records from the backend
- * (`GET /employees`, scoped to the active company) once a backend is configured
- * — people added through the invite flow show up here (§11.4). The mock list is
- * only the offline fallback for the no-backend Vercel demo.
- *
- * Filtering, sorting and pagination stay client-side in `applyQuery` for now:
- * the endpoint returns the whole (small) company directory and the component
- * keeps the same interface either way.
- */
 export const employeeService = {
-  async getAll(query: EmployeeQuery = {}): Promise<Paginated<Employee>> {
+  async getAll(query: EmployeeQuery = {}, apiStatus?: 'ACTIVE' | 'INACTIVE' | 'ALL'): Promise<Paginated<Employee>> {
     if (hasBackend) {
       try {
-        const { data } = await apiClient.get<Employee[]>('/employees')
+        const { data } = await apiClient.get<Employee[]>('/employees', { params: { status: apiStatus || 'ALL' } })
         return applyQuery(data, query)
       } catch (error) {
         throw new EmployeeError(apiErrorMessage(error, 'We could not load the employee directory.'))
@@ -144,6 +174,7 @@ export const employeeService = {
     }
 
     await delay()
+    mockState = loadEmployees()
     return applyQuery(mockState, query)
   },
 
@@ -209,7 +240,49 @@ export const employeeService = {
       name,
     }
     mockState = mockState.map((e) => (e.id === id ? updated : e))
+    saveEmployees(mockState)
     return updated
+  },
+
+  async create(payload: Partial<Employee> & { firstName: string; lastName: string; email: string; department: string; designation: string }): Promise<Employee> {
+    if (hasBackend) {
+      try {
+        const { data } = await apiClient.post<Employee>('/employees', payload)
+        return data
+      } catch (error) {
+        throw new EmployeeError(apiErrorMessage(error, 'Could not create employee record.'))
+      }
+    }
+
+    await delay()
+
+    const name = `${payload.firstName} ${payload.lastName}`.trim()
+    const initials = `${payload.firstName[0] ?? ''}${payload.lastName[0] ?? ''}`.toUpperCase() || 'EM'
+    const newEmp: Employee = {
+      id: `emp-${crypto.randomUUID().slice(0, 8)}`,
+      organizationId: 'org-alderway',
+      name,
+      avatarInitials: initials,
+      email: payload.email.toLowerCase().trim(),
+      phone: payload.phone ?? '',
+      department: payload.department,
+      designation: payload.designation,
+      status: 'ACTIVE',
+      employmentType: (payload.employmentType as any) ?? 'Full-time',
+      location: payload.location ?? 'Office',
+      joinedAt: payload.joinedAt ?? new Date().toISOString().slice(0, 10),
+      managerName: payload.managerName ?? 'Priya Nair',
+      employmentHistory: [],
+      documents: [],
+      firstName: payload.firstName,
+      lastName: payload.lastName,
+      employeeId: payload.employeeId ?? `EMP-${Math.floor(1000 + Math.random() * 9000)}`,
+      homeAddress: payload.homeAddress ?? '',
+    }
+
+    mockState = [newEmp, ...mockState]
+    saveEmployees(mockState)
+    return newEmp
   },
 
   async remove(id: string): Promise<void> {
@@ -224,6 +297,63 @@ export const employeeService = {
 
     await delay()
     mockState = mockState.filter((e) => e.id !== id)
+    saveEmployees(mockState)
+  },
+
+  // ── Sub-resource fetchers (real API only) ──────────────────────────────
+
+  async getAttendance(id: string): Promise<any[]> {
+    try {
+      const { data } = await apiClient.get<any[]>(`/employees/${id}/attendance`)
+      return data
+    } catch {
+      return []
+    }
+  },
+
+  async getLeave(id: string): Promise<any[]> {
+    try {
+      const { data } = await apiClient.get<any[]>(`/employees/${id}/leave`)
+      return data
+    } catch {
+      return []
+    }
+  },
+
+  async getPayroll(id: string): Promise<any[]> {
+    try {
+      const { data } = await apiClient.get<any[]>(`/employees/${id}/payroll`)
+      return data
+    } catch {
+      return []
+    }
+  },
+
+  async getPerformance(id: string): Promise<{ goals: any[]; reviews: any[] }> {
+    try {
+      const { data } = await apiClient.get<{ goals: any[]; reviews: any[] }>(`/employees/${id}/performance`)
+      return data
+    } catch {
+      return { goals: [], reviews: [] }
+    }
+  },
+
+  async getDocuments(id: string): Promise<any[]> {
+    try {
+      const { data } = await apiClient.get<any[]>(`/employees/${id}/documents`)
+      return data
+    } catch {
+      return []
+    }
+  },
+
+  async getHistory(id: string): Promise<{ employmentHistory: any[]; auditLogs: any[] }> {
+    try {
+      const { data } = await apiClient.get<{ employmentHistory: any[]; auditLogs: any[] }>(`/employees/${id}/history`)
+      return data
+    } catch {
+      return { employmentHistory: [], auditLogs: [] }
+    }
   },
 
   getDepartmentOptions() {

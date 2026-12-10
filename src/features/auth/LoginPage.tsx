@@ -29,15 +29,13 @@ export default function LoginPage() {
   const {
     register,
     handleSubmit,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({ defaultValues: { email: '', password: '' } })
 
-  const demo = authService.getDemoCredentials()
-
   const enter = (user: User) => {
     setSession(user)
-    navigate(user.organizationId ? '/dashboard' : '/onboarding', { replace: true })
+    const hasOrg = Boolean(user.organizationId || (user.memberships && user.memberships.length > 0))
+    navigate(hasOrg ? '/dashboard' : '/onboarding', { replace: true })
   }
 
   const onSubmit = handleSubmit(async (values) => {
@@ -50,12 +48,6 @@ export default function LoginPage() {
       )
     }
   })
-
-  const applyDemoAccount = (email: string) => {
-    setValue('email', email, { shouldValidate: true })
-    setValue('password', demo.password, { shouldValidate: true })
-    setFormError(null)
-  }
 
   // Shared input style — underline style, clean and open
   const inputClass = (hasError: boolean) =>
@@ -72,6 +64,7 @@ export default function LoginPage() {
       subtitle="Sign in to your Keystone workspace and pick up where you left off."
       reverse
       image="/hrm-login.png"
+      showContextHighlights={false}
       footer={
         <>
           Don&apos;t have an account?{' '}
@@ -109,7 +102,7 @@ export default function LoginPage() {
         )}
 
         {/* Fields */}
-        <form onSubmit={onSubmit} noValidate className="space-y-6">
+        <form onSubmit={onSubmit} noValidate autoComplete="off" className="space-y-6">
 
           {/* Email */}
           <div>
@@ -119,7 +112,7 @@ export default function LoginPage() {
             <input
               id="login-email"
               type="email"
-              autoComplete="email"
+              autoComplete="off"
               placeholder="you@company.com"
               className={inputClass(!!errors.email)}
               {...register('email', {
@@ -134,22 +127,14 @@ export default function LoginPage() {
 
           {/* Password */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400">
-                Password
-              </label>
-              <Link
-                to="/forgot-password"
-                className="text-[11.5px] font-semibold text-teal-600 hover:text-teal-700 transition-colors"
-              >
-                Forgot?
-              </Link>
-            </div>
+            <label className="block text-[11px] font-bold uppercase tracking-widest text-gray-400 mb-2">
+              Password
+            </label>
             <div className="relative">
               <input
                 id="login-password"
                 type={showPass ? 'text' : 'password'}
-                autoComplete="current-password"
+                autoComplete="new-password"
                 placeholder="••••••••"
                 className={inputClass(!!errors.password)}
                 {...register('password', { required: 'Enter your password.' })}
@@ -174,9 +159,19 @@ export default function LoginPage() {
                 )}
               </button>
             </div>
-            {errors.password && (
-              <p className="mt-1.5 text-[11.5px] text-red-500">{errors.password.message}</p>
-            )}
+            <div className="mt-2 flex items-center justify-between gap-2">
+              {errors.password ? (
+                <p className="text-[11.5px] text-red-500">{errors.password.message}</p>
+              ) : (
+                <span />
+              )}
+              <Link
+                to="/forgot-password"
+                className="text-[11.5px] font-semibold text-teal-600 hover:text-teal-700 transition-colors"
+              >
+                Forgot password?
+              </Link>
+            </div>
           </div>
 
           {/* Submit button */}
@@ -210,6 +205,7 @@ export default function LoginPage() {
         open={googleOpen}
         onClose={() => setGoogleOpen(false)}
         onSignedIn={enter}
+        comingSoon
       />
     </AuthLayout>
   )

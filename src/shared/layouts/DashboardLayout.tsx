@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { Variants } from 'framer-motion'
-import { X, Crown, Users, Target, CheckCircle2, Sparkles } from 'lucide-react'
+import { X, Crown, Users, Target, CheckCircle2, Sparkles, ShieldAlert } from 'lucide-react'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { organizationService, type Organization } from '@/services/organizationService'
+import { getPageTitle } from '@/shared/config/navigation'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import CopilotSidebarDrawer from '@/features/ai/CopilotSidebarDrawer'
+import SubscriptionBanner from '@/features/dashboard/components/SubscriptionBanner'
 
 type RoleContent = {
   title: string
@@ -22,7 +24,7 @@ type RoleContent = {
 const ROLE_WELCOME_CONTENT: Record<'OWNER' | 'HR' | 'MANAGER' | 'EMPLOYEE', RoleContent> = {
   OWNER: {
     title: 'Workspace Control Room',
-    subtitle: 'Welcome back, Owner!',
+    subtitle: 'Full administrative control and executive workspace insights',
     themeClass: 'from-indigo-500/10 to-purple-500/10 text-indigo-700 border-indigo-200/50 bg-indigo-50/50',
     icon: Crown,
     message: 'As the Workspace Owner, you have complete administrative control over the organization. Here is your priority checklist for today:',
@@ -36,7 +38,7 @@ const ROLE_WELCOME_CONTENT: Record<'OWNER' | 'HR' | 'MANAGER' | 'EMPLOYEE', Role
   },
   HR: {
     title: 'People Hub Dashboard',
-    subtitle: 'Welcome back, HR Manager!',
+    subtitle: 'People operations, recruitment, and team records',
     themeClass: 'from-emerald-500/10 to-teal-500/10 text-emerald-700 border-emerald-200/50 bg-emerald-50/50',
     icon: Users,
     message: 'Ready to support the team today? Keep the workspace running smoothly with these HR priority areas:',
@@ -50,7 +52,7 @@ const ROLE_WELCOME_CONTENT: Record<'OWNER' | 'HR' | 'MANAGER' | 'EMPLOYEE', Role
   },
   MANAGER: {
     title: 'Team Performance Portal',
-    subtitle: 'Welcome back, Manager!',
+    subtitle: 'Department leadership, project tasks, and approvals',
     themeClass: 'from-amber-500/10 to-orange-500/10 text-amber-700 border-amber-200/50 bg-amber-50/50',
     icon: Target,
     message: 'Help your department grow and excel. Here are your primary management actions today:',
@@ -64,7 +66,7 @@ const ROLE_WELCOME_CONTENT: Record<'OWNER' | 'HR' | 'MANAGER' | 'EMPLOYEE', Role
   },
   EMPLOYEE: {
     title: 'Your Workspace',
-    subtitle: 'Welcome back!',
+    subtitle: 'Self-service portal, attendance, and personal requests',
     themeClass: 'from-slate-500/10 to-blue-500/10 text-slate-700 border-slate-200/50 bg-slate-50/50',
     icon: CheckCircle2,
     message: 'Here is what you can do from your dashboard today:',
@@ -183,7 +185,43 @@ export default function DashboardLayout() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [organization, setOrganization] = useState<Organization | null>(null)
   const [showWelcome, setShowWelcome] = useState(false)
+  const [impersonateInfo, setImpersonateInfo] = useState<{ companyName?: string; impersonatedBy?: string } | null>(null)
   const reduced = useReducedMotion()
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('token')
+    const isImp = params.get('impersonate') === 'true'
+
+    if (isImp && token) {
+      sessionStorage.setItem('keystone_impersonation_token', token)
+      const info = {
+        companyName: params.get('company') || 'Company Workspace',
+        impersonatedBy: 'Platform Owner',
+      }
+      sessionStorage.setItem('keystone_impersonation_info', JSON.stringify(info))
+      setImpersonateInfo(info)
+
+      const cleanUrl = window.location.pathname
+      window.history.replaceState({}, document.title, cleanUrl)
+    } else {
+      const stored = sessionStorage.getItem('keystone_impersonation_info')
+      if (stored) {
+        try {
+          setImpersonateInfo(JSON.parse(stored))
+        } catch {}
+      }
+    }
+  }, [])
+
+  const handleExitImpersonation = () => {
+    sessionStorage.removeItem('keystone_impersonation_token')
+    sessionStorage.removeItem('keystone_impersonation_info')
+    window.close()
+    setTimeout(() => {
+      window.location.href = '/superadmin/companies'
+    }, 200)
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -200,6 +238,12 @@ export default function DashboardLayout() {
   // Close the mobile drawer whenever the route changes.
   useEffect(() => {
     setDrawerOpen(false)
+  }, [pathname])
+
+  // Update browser tab document title dynamically on navigation (BUG-039)
+  useEffect(() => {
+    const title = getPageTitle(pathname)
+    document.title = `${title} | Keystone HRM`
   }, [pathname])
 
   // Show welcome modal once per role per session
@@ -230,7 +274,12 @@ export default function DashboardLayout() {
   }
 
   // Someone who has not finished the wizard has no company to show (§11.2).
-  if (user && !user.organizationId) {
+  const hasOrg = Boolean(
+    user?.activeOrganizationId ||
+      user?.organizationId ||
+      (user?.memberships && user.memberships.length > 0),
+  )
+  if (user && !hasOrg) {
     return <Navigate to="/onboarding" replace />
   }
 
@@ -377,7 +426,7 @@ export default function DashboardLayout() {
         >
           {/* Desktop rail */}
           <aside className={`hidden shrink-0 lg:block transition-all duration-200 ${sidebarCollapsed ? 'w-16' : 'w-[210px]'}`}>
-            <div className={`fixed inset-y-0 z-20 transition-all duration-200 ${sidebarCollapsed ? 'w-16' : 'w-[210px]'}`}>
+            <div className={`fixed inset-y-0 left-0 z-20 transition-all duration-200 ${sidebarCollapsed ? 'w-16' : 'w-[210px]'} overflow-hidden`}>
               <Sidebar permissions={user.permissions} role={user.role} organizationName={organizationName} collapsed={sidebarCollapsed} />
             </div>
           </aside>
@@ -427,6 +476,26 @@ export default function DashboardLayout() {
           </AnimatePresence>
 
           <div className="flex min-w-0 flex-1 flex-col">
+            {impersonateInfo && (
+              <div className="sticky top-0 z-40 bg-[#C9A24B] text-[#0F2D2A] px-4 py-2 text-xs font-semibold flex items-center justify-between shadow-md border-b border-[#0F2D2A]/10">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-[#0F2D2A]" />
+                  <span>
+                    You are viewing as Platform Owner (Read-Only)
+                    {impersonateInfo.companyName && (
+                      <span className="font-bold ml-1">• {impersonateInfo.companyName}</span>
+                    )}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExitImpersonation}
+                  className="bg-[#0F2D2A] text-white hover:bg-[#16403A] px-3 py-1 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer"
+                >
+                  Exit View
+                </button>
+              </div>
+            )}
             <Topbar
               user={user}
               onOpenSidebar={() => setDrawerOpen(true)}
@@ -436,6 +505,7 @@ export default function DashboardLayout() {
 
             <main className="flex-1 bg-wash">
               <div className="p-4 sm:p-6">
+                <SubscriptionBanner />
                 <Outlet />
               </div>
             </main>

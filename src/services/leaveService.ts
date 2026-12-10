@@ -25,8 +25,27 @@ export class LeaveError extends Error {}
 const LATENCY_MS = 550
 const delay = () => new Promise((r) => setTimeout(r, LATENCY_MS))
 
-/** Mutable copy so approvals persist for the session without touching the seed. */
-let requests: LeaveRequest[] = [...mockLeaveRequests]
+const STORAGE_KEY = 'keystone_leave_requests'
+
+function loadRequests(): LeaveRequest[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed
+    }
+  } catch {}
+  return [...mockLeaveRequests]
+}
+
+function saveRequests(list: LeaveRequest[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list))
+  } catch {}
+}
+
+/** Mutable copy with localStorage persistence so approvals persist across re-logins. */
+let requests: LeaveRequest[] = loadRequests()
 
 export type Viewer = {
   permissions: string[]
@@ -47,6 +66,7 @@ export type LeaveData = {
   hasEmployeeRecord: boolean
   /** The company's current entitlement — editable via updatePolicy() by whoever holds leave.approve. */
   policy: { annual: number; sick: number; personal: number }
+  holidays?: string[]
 }
 
 export type LeavePolicyPatch = { annual?: number; sick?: number; personal?: number }
@@ -56,6 +76,8 @@ export type ApplyLeavePayload = {
   startDate: string
   endDate: string
   reason: string
+  isHalfDay?: boolean
+  halfDayPeriod?: 'FIRST_HALF' | 'SECOND_HALF'
 }
 
 const employeeFor = (name: string) => mockEmployees.find((e) => e.name === name) ?? null
@@ -67,7 +89,20 @@ const employeeFor = (name: string) => mockEmployees.find((e) => e.name === name)
 function canDecide(viewer: Viewer, request: LeaveRequest): boolean {
   if (request.employeeName === viewer.name) return false
   if (request.status !== 'PENDING') return false
-  return hasPermission(viewer.permissions, 'leave.approve')
+  if (!hasPermission(viewer.permissions, 'leave.approve')) return false
+
+  const isOwner = viewer.permissions.includes('*')
+  const isHR = viewer.permissions.some((p) => p.startsWith('employees'))
+  if (isOwner || isHR) return true
+
+  // For Managers (team leads), only allow approving direct reports or department team members
+  const me = employeeFor(viewer.name)
+  if (!me) return false
+
+  const reqEmp = mockEmployees.find((e) => e.name === request.employeeName)
+  const isDirectReport = reqEmp?.managerName === viewer.name || reqEmp?.managerId === me.id
+  const isSameDepartment = reqEmp?.department === me.department
+  return Boolean(isDirectReport || isSameDepartment)
 }
 
 /**
@@ -104,6 +139,7 @@ export const leaveService = {
         type,
         total: LEAVE_ENTITLEMENT[type],
         used: 0,
+        pending: 0,
       })),
       requests: [...visible].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)),
       pendingApprovals: visible.filter((r) => canDecide(viewer, r)),
@@ -113,6 +149,7 @@ export const leaveService = {
         .sort((a, b) => a.startDate.localeCompare(b.startDate)),
       hasEmployeeRecord: me !== null,
       policy: { annual: mockLeavePolicy.ANNUAL, sick: mockLeavePolicy.SICK, personal: mockLeavePolicy.PERSONAL },
+      holidays: [],
     }
   },
 
@@ -192,6 +229,8 @@ export const leaveService = {
       startDate: payload.startDate,
       endDate: payload.endDate,
       days,
+      isHalfDay: payload.isHalfDay ?? false,
+      halfDayPeriod: payload.halfDayPeriod ?? null,
       reason: payload.reason.trim(),
       status: 'PENDING',
       requestedAt: new Date().toISOString().slice(0, 10),
@@ -200,6 +239,7 @@ export const leaveService = {
     }
 
     requests = [request, ...requests]
+    saveRequests(requests)
     return request
   },
 
@@ -235,6 +275,44 @@ export const leaveService = {
     }
 
     requests = requests.map((r) => (r.id === id ? decided : r))
+    saveRequests(requests)
     return decided
+  },
+
+  async cancel(viewer: Viewer, id: string): Promise<LeaveRequest> {
+    if (hasBackend) {
+      try {
+        const { data } = await apiClient.post<LeaveRequest>(`/leave/${id}/cancel`)
+        return data
+      } catch (error) {
+        throw new LeaveError(apiErrorMessage(error, 'We could not cancel that request.'))
+      }
+    }
+
+    await delay()
+
+    const request = requests.find((r) => r.id === id)
+    if (!request) throw new LeaveError('That request no longer exists.')
+
+    if (request.status === 'REJECTED' || request.status === 'CANCELLED') {
+      throw new LeaveError('This request is already decided or cancelled.')
+    }
+
+    const cancelled: LeaveRequest = {
+      ...request,
+      status: 'CANCELLED',
+    }
+
+    requests = requests.map((r) => (r.id === id ? cancelled : r))
+    saveRequests(requests)
+    return cancelled
+  },
+
+  getPendingCount(): number {
+    return requests.filter((r) => r.status === 'PENDING').length
+  },
+
+  getAllRequests(): LeaveRequest[] {
+    return requests
   },
 }

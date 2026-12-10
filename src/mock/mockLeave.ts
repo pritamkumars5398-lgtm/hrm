@@ -2,12 +2,13 @@ import { mockEmployees } from './mockEmployees'
 import { MOCK_ORGANIZATION_ID } from './mockUsers'
 
 export type LeaveType = 'ANNUAL' | 'SICK' | 'PERSONAL' | 'UNPAID'
-export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED'
+export type LeaveStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'CANCELLED'
 
 export type LeaveBalance = {
   type: LeaveType
   total: number
   used: number
+  pending: number
 }
 
 export type LeaveRequest = {
@@ -23,8 +24,10 @@ export type LeaveRequest = {
   startDate: string
   endDate: string
   days: number
+  isHalfDay: boolean
+  halfDayPeriod: string | null
   reason: string
-  status: LeaveStatus
+  status: LeaveStatus | 'CANCELLED'
   requestedAt: string
   decidedBy: string | null
   decidedAt: string | null
@@ -50,12 +53,22 @@ export function updateMockLeavePolicy(patch: Partial<Record<'ANNUAL' | 'SICK' | 
 
 const byName = (name: string) => mockEmployees.find((e) => e.name === name)!
 
-/** Whole days between two ISO dates, inclusive. */
+/** Working days between two ISO dates, inclusive (excluding weekends). */
 export function daysBetween(start: string, end: string): number {
   const from = new Date(`${start}T00:00:00`)
   const to = new Date(`${end}T00:00:00`)
-  const diff = Math.round((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000))
-  return diff + 1
+  if (to < from) return 0
+  
+  let count = 0
+  const cur = new Date(from)
+  while (cur <= to) {
+    const day = cur.getDay()
+    if (day !== 0 && day !== 6) { // 0 = Sunday, 6 = Saturday
+      count++
+    }
+    cur.setDate(cur.getDate() + 1)
+  }
+  return count > 0 ? count : 1
 }
 
 type Seed = [
@@ -100,6 +113,8 @@ export const mockLeaveRequests: LeaveRequest[] = SEEDS.map(
       startDate,
       endDate,
       days: daysBetween(startDate, endDate),
+      isHalfDay: false,
+      halfDayPeriod: null,
       reason,
       status,
       requestedAt: new Date(
@@ -123,6 +138,10 @@ export function balancesFor(employeeId: string): LeaveBalance[] {
       .filter((r) => r.employeeId === employeeId && r.type === type && r.status === 'APPROVED')
       .reduce((sum, r) => sum + r.days, 0)
 
-    return { type, total: mockLeavePolicy[type], used }
+    const pending = mockLeaveRequests
+      .filter((r) => r.employeeId === employeeId && r.type === type && r.status === 'PENDING')
+      .reduce((sum, r) => sum + r.days, 0)
+
+    return { type, total: mockLeavePolicy[type], used, pending }
   })
 }
