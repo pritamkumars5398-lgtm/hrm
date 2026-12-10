@@ -31,7 +31,12 @@ export default function PersonalDetailsStep() {
     navigate('/onboarding/company')
   })
 
-  if (user?.organizationId) {
+  const hasOrg = Boolean(
+    user?.activeOrganizationId ||
+      user?.organizationId ||
+      (user?.memberships && user.memberships.length > 0),
+  )
+  if (hasOrg) {
     return <Navigate to="/dashboard" replace />
   }
 

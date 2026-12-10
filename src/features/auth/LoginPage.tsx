@@ -102,7 +102,7 @@ export default function LoginPage() {
         )}
 
         {/* Fields */}
-        <form onSubmit={onSubmit} noValidate className="space-y-6">
+        <form onSubmit={onSubmit} noValidate autoComplete="off" className="space-y-6">
 
           {/* Email */}
           <div>
@@ -112,7 +112,7 @@ export default function LoginPage() {
             <input
               id="login-email"
               type="email"
-              autoComplete="email"
+              autoComplete="off"
               placeholder="you@company.com"
               className={inputClass(!!errors.email)}
               {...register('email', {
@@ -142,7 +142,7 @@ export default function LoginPage() {
               <input
                 id="login-password"
                 type={showPass ? 'text' : 'password'}
-                autoComplete="current-password"
+                autoComplete="new-password"
                 placeholder="••••••••"
                 className={inputClass(!!errors.password)}
                 {...register('password', { required: 'Enter your password.' })}

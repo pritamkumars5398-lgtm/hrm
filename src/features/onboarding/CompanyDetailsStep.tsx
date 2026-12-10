@@ -35,7 +35,12 @@ export default function CompanyDetailsStep({ isAdditional = false }: { isAdditio
     formState: { errors, isSubmitting },
   } = useForm<CompanyForm>({ mode: 'onTouched', defaultValues: { name: '', address: '', industry: '' } })
 
-  if (!isAdditional && user?.organizationId) return <Navigate to="/dashboard" replace />
+  const hasOrg = Boolean(
+    user?.activeOrganizationId ||
+      user?.organizationId ||
+      (user?.memberships && user.memberships.length > 0),
+  )
+  if (!isAdditional && hasOrg) return <Navigate to="/dashboard" replace />
   if (!isAdditional && !personal) return <Navigate to="/onboarding" replace />
 
   const onSubmit = handleSubmit(async (values) => {

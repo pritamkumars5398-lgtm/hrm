@@ -274,7 +274,12 @@ export default function DashboardLayout() {
   }
 
   // Someone who has not finished the wizard has no company to show (§11.2).
-  if (user && !user.organizationId) {
+  const hasOrg = Boolean(
+    user?.activeOrganizationId ||
+      user?.organizationId ||
+      (user?.memberships && user.memberships.length > 0),
+  )
+  if (user && !hasOrg) {
     return <Navigate to="/onboarding" replace />
   }
 
