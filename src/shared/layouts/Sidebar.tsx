@@ -50,7 +50,7 @@ export default function Sidebar({
     },
     {
       key: 'engagement',
-      title: 'Engagement & Forms',
+      title: role === 'EMPLOYEE' ? 'General & Support' : 'Engagement & Forms',
       icon: FormInput,
       items: items.filter((i) => i.group === 'engagement'),
     },
@@ -88,15 +88,9 @@ export default function Sidebar({
 
   return (
     <div className={`flex h-full flex-col border-r border-hairline bg-[#f9fafb] text-ink select-none transition-all duration-200 overflow-x-hidden ${collapsed ? 'w-16' : 'w-[210px]'}`}>
-      {/* Top Header: Current Page Title on Left, + Create button on Right (Matching Screenshot UI) */}
+      {/* Top Header: Keystone Logo */}
       <div className={`flex h-14 shrink-0 items-center border-b border-hairline px-3.5 ${collapsed ? 'justify-center' : ''}`}>
-        {!collapsed ? (
-          <div className="flex items-center gap-2">
-            <span className="font-display font-extrabold text-[15px] text-ink tracking-tight truncate max-w-[120px]">{pageTitle}</span>
-          </div>
-        ) : (
-          <Logo className="[&>span:last-child]:hidden" />
-        )}
+        <Logo className={collapsed ? '[&>span:last-child]:hidden' : ''} />
       </div>
 
       {/* Navigation Accordion Sections */}
@@ -221,7 +215,7 @@ export default function Sidebar({
                       })}
 
                       {/* Form Builder Quick Action */}
-                      {group.key === 'engagement' && (
+                      {group.key === 'engagement' && role !== 'EMPLOYEE' && (
                         <li className="pt-1 mt-1 border-t border-hairline/40">
                           <NavLink
                             to="/dashboard/forms/builder"
