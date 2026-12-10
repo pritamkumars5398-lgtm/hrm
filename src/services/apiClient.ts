@@ -84,6 +84,8 @@ export function apiErrorMessage(error: unknown, fallback: string): string {
     if (!error.response) {
       return 'Could not reach the server. Is the backend running?'
     }
+  } else if (error instanceof Error && error.message) {
+    return error.message
   }
 
   return fallback
