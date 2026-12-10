@@ -41,7 +41,8 @@ export default function SignupPage() {
 
   const enter = (user: User) => {
     setSession(user)
-    navigate(user.organizationId ? '/dashboard' : '/onboarding', { replace: true })
+    const hasOrg = Boolean(user.organizationId || (user.memberships && user.memberships.length > 0))
+    navigate(hasOrg ? '/dashboard' : '/onboarding', { replace: true })
   }
 
   const {
