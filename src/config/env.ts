@@ -16,9 +16,17 @@ const read = (value: string | undefined): string | null => {
   return trimmed ? trimmed : null
 }
 
+const DEFAULT_PROD_API_URL = 'https://hrm-backend-kr37.onrender.com'
+const DEFAULT_PROD_GOOGLE_CLIENT_ID =
+  '140638703343-96l74do45jnq7p368c41bpklei1b81n9.apps.googleusercontent.com'
+
 export const env = {
-  googleClientId: read(import.meta.env.VITE_GOOGLE_CLIENT_ID),
-  apiBaseUrl: read(import.meta.env.VITE_API_BASE_URL),
+  googleClientId:
+    read(import.meta.env.VITE_GOOGLE_CLIENT_ID) ??
+    (import.meta.env.PROD ? DEFAULT_PROD_GOOGLE_CLIENT_ID : null),
+  apiBaseUrl:
+    read(import.meta.env.VITE_API_BASE_URL) ??
+    (import.meta.env.PROD ? DEFAULT_PROD_API_URL : null),
   firebase: {
     apiKey: read(import.meta.env.VITE_FIREBASE_API_KEY),
     authDomain: read(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
