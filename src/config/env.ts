@@ -16,7 +16,7 @@ const read = (value: string | undefined): string | null => {
   return trimmed ? trimmed : null
 }
 
-const DEFAULT_PROD_API_URL = 'https://hrm-backend-kr37.onrender.com'
+const DEFAULT_PROD_API_URL = 'https://hrm-backend-ebon.vercel.app'
 const DEFAULT_PROD_GOOGLE_CLIENT_ID =
   '140638703343-96l74do45jnq7p368c41bpklei1b81n9.apps.googleusercontent.com'
 
