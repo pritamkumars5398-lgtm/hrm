@@ -1,31 +1,43 @@
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useRef, type DragEvent } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import {
-  Sparkles,
-  Bot,
-  Send,
-  X,
-  RefreshCw,
-  RotateCcw,
-  AlertTriangle,
-  Zap,
-  TrendingUp,
-} from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
+import { ChevronsRight, Maximize2, Paperclip, Sparkles } from 'lucide-react'
 import {
   aiService,
+  AiTokenLimitError,
+  DEFAULT_STARTER_PROMPTS,
+  type AiAttachment,
   type AiMetrics,
   type AiMessage,
 } from '@/services/aiService'
 import { useCopilotDrawer } from './copilotStore'
+import CopilotMessageBubble from './CopilotMessageBubble'
+import CopilotTokenBanner from './CopilotTokenBanner'
+import {
+  CopilotComposer,
+  CopilotHero,
+  GhostIconButton,
+  NewChatMenu,
+  TypingIndicator,
+  type SnapshotItem,
+} from './CopilotChatParts'
+import { COPILOT_CAPABILITIES, plural } from './copilotUi'
+import { processSelectedFiles } from './fileAttachmentUtils'
 
 export default function CopilotSidebarDrawer() {
-  const { isOpen, closeCopilot } = useCopilotDrawer()
+  const { isOpen, openCopilot, closeCopilot } = useCopilotDrawer()
+  const navigate = useNavigate()
   const [metrics, setMetrics] = useState<AiMetrics | null>(null)
   const [messages, setMessages] = useState<AiMessage[]>([])
   const [query, setQuery] = useState('')
+  const [attachments, setAttachments] = useState<AiAttachment[]>([])
+  const [attachError, setAttachError] = useState<string | null>(null)
+  const [isDragging, setIsDragging] = useState(false)
   const [loading, setLoading] = useState(false)
   const [asking, setAsking] = useState(false)
+  const [typingMessageId, setTypingMessageId] = useState<string | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const fetchData = useCallback(async () => {
     try {
@@ -67,36 +79,91 @@ export default function CopilotSidebarDrawer() {
     if (isOpen) {
       chatEndRef.current?.scrollIntoView({ behavior: 'smooth' })
     }
-  }, [messages, asking, isOpen])
+  }, [messages, asking, typingMessageId, isOpen])
 
-  const handleAsk = async (queryText?: string) => {
-    const textToSend = (queryText || query).trim()
-    if (!textToSend || asking) return
+  const handleFilesAdded = async (files: FileList | File[]) => {
+    setAttachError(null)
+    const { attachments: next, errors } = await processSelectedFiles(files, attachments.length)
+    if (errors.length > 0) {
+      setAttachError(errors[0] ?? null)
+    }
+    if (next.length > 0) {
+      setAttachments((prev) => [...prev, ...next])
+    }
+  }
+
+  const handleDrop = (e: DragEvent<HTMLElement>) => {
+    e.preventDefault()
+    setIsDragging(false)
+    if (e.dataTransfer.files?.length) {
+      void handleFilesAdded(e.dataTransfer.files)
+    }
+  }
+
+  const handleAsk = async (queryText?: string, modePrefix = '') => {
+    const typed = query.trim()
+    const rawQuery = (queryText ?? (typed ? `${modePrefix}${typed}` : '')).trim()
+    const currentAttachments = queryText ? [] : attachments
+    if ((!rawQuery && currentAttachments.length === 0) || asking) return
+
+    const displayText =
+      rawQuery || `Analyze ${currentAttachments.map((a) => a.name).join(', ')}`
 
     const userMsg: AiMessage = {
       id: `u-${Date.now()}`,
       sender: 'user',
-      text: textToSend,
+      text: displayText,
+      attachments: currentAttachments.map((a) => ({
+        id: a.id,
+        name: a.name,
+        mimeType: a.mimeType,
+        size: a.size,
+        previewUrl: a.previewUrl,
+      })),
     }
     setMessages((prev) => [...prev, userMsg])
-    setQuery('')
+    if (!queryText) {
+      setQuery('')
+      setAttachments([])
+      setAttachError(null)
+    }
 
     try {
       setAsking(true)
-      const res = await aiService.ask(textToSend)
+      const res = await aiService.ask(rawQuery, currentAttachments)
+      if (res.quota) {
+        const nextQuota = res.quota
+        setMetrics((prev) => (prev ? { ...prev, quota: nextQuota } : prev))
+      }
       const aiMsg: AiMessage = {
         id: res.id,
         sender: 'ai',
         text: res.response,
       }
+      setTypingMessageId(res.id)
       setMessages((prev) => [...prev, aiMsg])
     } catch (err: unknown) {
+      if (err instanceof AiTokenLimitError) {
+        setMetrics((prev) => (prev ? { ...prev, quota: err.quota } : prev))
+        const errId = `limit-${Date.now()}`
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: errId,
+            sender: 'ai',
+            text: '**AI Token Limit Reached.** You have used all your available tokens. Please upgrade your subscription in **Plan & Billing** to continue using HR AI Copilot.',
+          },
+        ])
+        return
+      }
       console.error('AI ask failed:', err)
+      const errId = `err-${Date.now()}`
       const errorMsg: AiMessage = {
-        id: `err-${Date.now()}`,
+        id: errId,
         sender: 'ai',
         text: 'Sorry, I encountered an issue processing your query. Please try again.',
       }
+      setTypingMessageId(errId)
       setMessages((prev) => [...prev, errorMsg])
     } finally {
       setAsking(false)
@@ -106,6 +173,7 @@ export default function CopilotSidebarDrawer() {
   const handleClear = async () => {
     if (!confirm('Clear AI Copilot chat history?')) return
     try {
+      setTypingMessageId(null)
       await aiService.clearHistory()
       await fetchData()
     } catch (e) {
@@ -113,190 +181,171 @@ export default function CopilotSidebarDrawer() {
     }
   }
 
+  const isQuotaExhausted = Boolean(metrics?.quota?.exhausted)
+  const hasUserMessages = messages.some((m) => m.sender === 'user')
+
+  const missingStructures = metrics ? Number(/^(\d+)/.exec(metrics.payrollAudit.status)?.[1] ?? 0) : 0
+  const snapshot: SnapshotItem[] = metrics
+    ? [
+        {
+          key: 'people',
+          label: plural(metrics.activeWorkforceCount, 'employee'),
+          onClick: () => void handleAsk(DEFAULT_STARTER_PROMPTS[0].prompt),
+        },
+        {
+          key: 'payroll',
+          label:
+            missingStructures > 0
+              ? `${plural(missingStructures, 'salary structure')} missing`
+              : 'Payroll clean',
+          warn: missingStructures > 0,
+          onClick: () => void handleAsk(DEFAULT_STARTER_PROMPTS[1].prompt),
+        },
+        {
+          key: 'jobs',
+          label: plural(metrics.resumeMatch.activeJobsCount, 'open job'),
+          onClick: () => void handleAsk('How are candidate resume matches looking for active jobs?'),
+        },
+      ]
+    : []
+
+  const openFullPage = () => {
+    closeCopilot()
+    navigate('/dashboard/ai-copilot')
+  }
+
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <div className="fixed inset-0 z-50 flex justify-end overscroll-none">
-          {/* Backdrop overlay */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={closeCopilot}
-            className="absolute inset-0 bg-ink/25 backdrop-blur-2xs"
-            aria-hidden="true"
-          />
-
-          {/* Right Slide-in Drawer */}
-          <motion.aside
-            role="dialog"
-            aria-modal="true"
-            aria-label="HR AI Copilot"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
-            className="relative z-10 flex h-full w-full max-w-md flex-col bg-surface border-l border-hairline shadow-2xl"
-          >
-            {/* Header */}
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-hairline px-4 sm:px-5 bg-paper">
-              <div className="flex items-center gap-2.5">
-                <div className="size-8 rounded-ctl bg-pine-tint text-pine flex items-center justify-center font-bold">
-                  <Sparkles size={17} />
-                </div>
-                <div>
-                  <div className="flex items-center gap-1.5">
-                    <h3 className="font-bold text-xs text-ink">HR AI Copilot</h3>
-                    <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded-full border border-emerald-200">
-                      Live
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-muted">Intelligent HR Assistant & Analytics</p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={handleClear}
-                  title="Clear conversation"
-                  className="p-1.5 rounded-ctl text-muted hover:text-ink hover:bg-wash transition cursor-pointer"
-                >
-                  <RotateCcw size={14} />
-                </button>
-                <button
-                  type="button"
-                  onClick={closeCopilot}
-                  aria-label="Close HR Copilot"
-                  className="p-1.5 rounded-ctl text-muted hover:text-ink hover:bg-wash transition cursor-pointer"
-                >
-                  <X size={17} />
-                </button>
-              </div>
-            </div>
-
-            {/* Quick Metrics Bar (Collapsible Summary) */}
-            {metrics && (
-              <div className="grid grid-cols-2 gap-2 p-3 bg-wash/40 border-b border-hairline text-xs">
-                <div className="bg-white p-2.5 rounded-ctl border border-hairline">
-                  <span className="text-[10px] text-muted uppercase font-bold block">Payroll Audit</span>
-                  <span className="text-xs font-bold text-emerald-700">{metrics.payrollAudit.status}</span>
-                </div>
-                <div className="bg-white p-2.5 rounded-ctl border border-hairline">
-                  <span className="text-[10px] text-muted uppercase font-bold block">Attrition Risk</span>
-                  <span className="text-xs font-bold text-rose-700">
-                    {metrics.attritionRisk.flaggedCount} Exit Flagged
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Prompt Suggestion Chips */}
-            <div className="px-3 pt-2 pb-1 border-b border-hairline/60 bg-paper/60 overflow-x-auto flex items-center gap-1.5 text-[11px] no-scrollbar">
-              <button
-                type="button"
-                onClick={() => handleAsk('Who is the best employee of the year? Give their name so I can surprise them.')}
-                className="shrink-0 px-2.5 py-1 rounded-full bg-wash hover:bg-hairline text-ink border border-hairline transition cursor-pointer"
-              >
-                🏆 Employee of the Year
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAsk('Who has the highest attrition risk in the company?')}
-                className="shrink-0 px-2.5 py-1 rounded-full bg-wash hover:bg-hairline text-ink border border-hairline transition cursor-pointer"
-              >
-                🔍 Attrition Risk?
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAsk('Summarize August payroll audit and statutory deductions')}
-                className="shrink-0 px-2.5 py-1 rounded-full bg-wash hover:bg-hairline text-ink border border-hairline transition cursor-pointer"
-              >
-                💰 Payroll Audit
-              </button>
-              <button
-                type="button"
-                onClick={() => handleAsk('What is our earned leave and maternity leave policy?')}
-                className="shrink-0 px-2.5 py-1 rounded-full bg-wash hover:bg-hairline text-ink border border-hairline transition cursor-pointer"
-              >
-                📖 Leave Policy
-              </button>
-            </div>
-
-            {/* Chat Messages */}
-            <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-3 bg-wash/20">
-              {loading && messages.length === 0 ? (
-                <div className="p-8 text-center text-xs text-muted">
-                  <RefreshCw size={18} className="animate-spin mx-auto mb-2 text-pine" />
-                  Connecting to HR Copilot...
-                </div>
-              ) : messages.length === 0 ? (
-                <div className="p-8 text-center text-xs text-muted space-y-1">
-                  <Bot size={28} className="mx-auto text-pine mb-1" />
-                  <p className="font-bold text-ink">Ask anything about HR & Staff</p>
-                  <p className="text-[11px]">
-                    I can query policies, analyze payroll runs, check attrition trends, and draft HR emails.
-                  </p>
-                </div>
-              ) : (
-                messages.map((m) => (
-                  <div
-                    key={m.id}
-                    className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-                  >
-                    <div
-                      className={`p-3 rounded-card text-xs max-w-[85%] leading-relaxed whitespace-pre-line shadow-2xs ${
-                        m.sender === 'user'
-                          ? 'bg-pine text-white rounded-tr-xs'
-                          : 'bg-white text-ink border border-hairline rounded-tl-xs'
-                      }`}
-                    >
-                      {m.text}
-                    </div>
-                  </div>
-                ))
-              )}
-
-              {asking && (
-                <div className="flex justify-start">
-                  <div className="p-2.5 rounded-card bg-white border border-hairline text-xs text-muted flex items-center gap-2 shadow-2xs">
-                    <Sparkles size={13} className="animate-spin text-pine" />
-                    <span>Analyzing HR data...</span>
-                  </div>
-                </div>
-              )}
-
-              <div ref={chatEndRef} />
-            </div>
-
-            {/* Footer Input */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                handleAsk()
-              }}
-              className="p-3 border-t border-hairline bg-paper flex items-center gap-2"
-            >
-              <input
-                type="text"
-                placeholder="Ask HR AI Copilot…"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-ctl border border-hairline bg-surface text-xs text-ink focus:border-pine focus:outline-none"
-              />
-              <button
-                type="submit"
-                disabled={asking || !query.trim()}
-                className="px-3.5 py-2 rounded-ctl bg-pine hover:bg-pine-deep text-white text-xs font-bold transition cursor-pointer flex items-center gap-1 disabled:opacity-50"
-              >
-                <Send size={13} />
-              </button>
-            </form>
-          </motion.aside>
-        </div>
+    <>
+      {/* Floating launcher */}
+      {!isOpen && (
+        <button
+          type="button"
+          onClick={openCopilot}
+          aria-label="Open HR Copilot"
+          className="fixed bottom-5 right-5 z-40 flex cursor-pointer items-center gap-2 rounded-full bg-pine py-2 pl-2.5 pr-3.5 text-white transition hover:bg-pine-deep"
+        >
+          <span className="flex size-6 items-center justify-center rounded-full bg-white/15 text-gold">
+            <Sparkles size={13} />
+          </span>
+          <span className="text-xs font-semibold">HR Copilot</span>
+        </button>
       )}
-    </AnimatePresence>
+
+      <AnimatePresence>
+        {isOpen && (
+          <div className="fixed inset-0 z-50 flex justify-end overscroll-none">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={closeCopilot}
+              className="absolute inset-0 bg-ink/25 backdrop-blur-2xs"
+              aria-hidden="true"
+            />
+
+            {/* Drawer */}
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="HR Copilot"
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+              onDragOver={(e) => {
+                e.preventDefault()
+                setIsDragging(true)
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className="relative z-10 m-2 flex h-[calc(100%-1rem)] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-night text-night-ink ring-1 ring-night-line"
+            >
+              {isDragging && (
+                <div className="pointer-events-none absolute inset-0 z-20 m-2 flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-pine bg-night/90">
+                  <Paperclip size={22} className="mb-1 text-pine" />
+                  <p className="text-xs text-night-ink">Drop images or files to attach</p>
+                </div>
+              )}
+
+              {/* Top bar */}
+              <div className="flex h-14 shrink-0 items-center justify-between px-3">
+                <NewChatMenu onNewChat={() => void handleClear()} />
+                <div className="flex items-center gap-0.5">
+                  <GhostIconButton onClick={openFullPage} label="Open full page">
+                    <Maximize2 size={15} />
+                  </GhostIconButton>
+                  <GhostIconButton onClick={closeCopilot} label="Collapse HR Copilot">
+                    <ChevronsRight size={17} />
+                  </GhostIconButton>
+                </div>
+              </div>
+
+              {/* Messages / empty state */}
+              <div className="copilot-night-scroll flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+                {!hasUserMessages ? (
+                  <CopilotHero
+                    snapshot={snapshot}
+                    capabilities={COPILOT_CAPABILITIES}
+                    disabled={asking}
+                    onPick={(prompt) => void handleAsk(prompt)}
+                  />
+                ) : (
+                  <div className="space-y-5 pt-2">
+                    {messages.map((m) => (
+                      <CopilotMessageBubble
+                        key={m.id}
+                        message={m}
+                        animateTyping={m.id === typingMessageId}
+                        onTypingDone={() => setTypingMessageId((cur) => (cur === m.id ? null : cur))}
+                      />
+                    ))}
+                    {asking && <TypingIndicator />}
+                  </div>
+                )}
+                {loading && !hasUserMessages && (
+                  <p className="text-center text-[11px] text-night-muted">Connecting to HR Copilot…</p>
+                )}
+                <div ref={chatEndRef} />
+              </div>
+
+              {/* Upgrade card + composer */}
+              <div className="shrink-0 space-y-2 px-3 pb-3">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept="*/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    if (e.target.files?.length) {
+                      void handleFilesAdded(e.target.files)
+                      e.target.value = ''
+                    }
+                  }}
+                />
+                <CopilotComposer
+                  value={query}
+                  onChange={setQuery}
+                  onSubmit={(prefix) => void handleAsk(undefined, prefix)}
+                  onAttachClick={() => fileInputRef.current?.click()}
+                  onPasteFiles={(files) => void handleFilesAdded(files)}
+                  attachments={attachments}
+                  onRemoveAttachment={(id) => setAttachments((prev) => prev.filter((a) => a.id !== id))}
+                  attachError={attachError}
+                  disabled={isQuotaExhausted}
+                  asking={asking}
+                  disabledPlaceholder="Upgrade your plan to continue…"
+                  prompts={COPILOT_CAPABILITIES}
+                  onPickPrompt={(prompt) => void handleAsk(prompt)}
+                  topSlot={<CopilotTokenBanner quota={metrics?.quota} onUpgradeClick={closeCopilot} />}
+                />
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   )
 }
-

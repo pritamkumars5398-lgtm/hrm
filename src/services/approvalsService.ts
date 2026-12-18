@@ -7,8 +7,11 @@ export type ApprovalRequest = {
   sourceRecordId: string;
   title: string;
   summary?: string | null;
+  /** Free text or JSON written by the module that raised the request. */
+  details?: string | null;
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   requestedBy?: string;
+  requesterName?: string;
   createdAt: string;
 };
 

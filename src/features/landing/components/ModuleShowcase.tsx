@@ -1,9 +1,10 @@
 import { useState, type ComponentType } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { motion, useReducedMotion } from 'framer-motion'
 import { BarChart3, Banknote, CalendarDays, Clock, Target, Users, Sparkles } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import Container from '@/shared/components/Container'
 import Reveal from '@/shared/components/Reveal'
+import { TabPanel, SLIDE } from '@/shared/components/Tabs'
 import {
   AttendancePreview,
   EmployeesPreview,
@@ -120,8 +121,8 @@ export default function ModuleShowcase() {
         {/* Premium Section Heading */}
         <div className="max-w-3xl mx-auto text-center mb-16">
           <Reveal>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-[#15803d] uppercase tracking-wider shadow-sm">
-              <Sparkles size={12} className="text-[#10b981] animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-pine uppercase tracking-wider">
+              <Sparkles size={12} className="text-pine animate-pulse" />
               Product Modules
             </span>
           </Reveal>
@@ -129,7 +130,7 @@ export default function ModuleShowcase() {
           <Reveal delay={0.08}>
             <h2 className="font-sans mt-6 text-[36px] leading-[1.08] font-extrabold tracking-[-0.04em] text-ink sm:text-[46px]">
               Powerful modules that{' '}
-              <span className="bg-gradient-to-r from-[#15803d] via-[#10b981] to-[#eab308] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-pine via-pine to-[#eab308] bg-clip-text text-transparent">
                 work together seamlessly.
               </span>
             </h2>
@@ -150,7 +151,7 @@ export default function ModuleShowcase() {
               role="tablist"
               aria-label="Product modules"
               aria-orientation="vertical"
-              className="flex flex-col gap-2.5 p-2.5 rounded-2xl border border-hairline bg-surface/50 backdrop-blur-sm shadow-sm"
+              className="flex flex-col gap-2.5 p-2.5 rounded-2xl border border-hairline bg-surface/50 backdrop-blur-sm"
             >
               {modules.map((m) => {
                 const isActive = m.id === active.id
@@ -163,16 +164,24 @@ export default function ModuleShowcase() {
                     aria-selected={isActive}
                     aria-controls={`panel-${m.id}`}
                     onClick={() => setActiveId(m.id)}
-                    className={`flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm rounded-xl transition-all duration-300 ${isActive
-                        ? 'bg-white shadow-[0_8px_20px_rgba(28,29,26,0.04)] border border-hairline/80 font-bold text-pine scale-[1.015]'
+                    className={`relative flex w-full items-center gap-3 px-4 py-3.5 text-left text-sm rounded-xl transition-all duration-300 ${isActive
+                        ? 'font-bold text-pine scale-[1.015]'
                         : 'text-muted hover:bg-wash/60 hover:text-ink hover:translate-x-0.5'
                       }`}
                   >
-                    <div className={`flex size-7 items-center justify-center rounded-lg transition-colors ${isActive ? 'bg-pine-tint text-pine' : 'bg-wash/80 text-muted/80'}`}>
+                    {isActive && (
+                      <motion.span
+                        layoutId="module-showcase-highlight"
+                        transition={reduced ? { duration: 0 } : SLIDE}
+                        className="absolute inset-0 rounded-xl bg-white shadow-[0_8px_20px_rgba(28,29,26,0.04)] border border-hairline/80"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <div className={`relative flex size-7 items-center justify-center rounded-lg transition-colors ${isActive ? 'bg-pine-tint text-pine' : 'bg-wash/80 text-muted/80'}`}>
                       <Icon size={14} />
                     </div>
-                    <span className="flex-1 tracking-tight">{m.name}</span>
-                    {isActive && <span className="h-4.5 w-0.5 rounded-full bg-pine animate-pulse" />}
+                    <span className="relative flex-1 tracking-tight">{m.name}</span>
+                    {isActive && <span className="relative h-4.5 w-0.5 rounded-full bg-pine animate-pulse" />}
                   </button>
                 )
               })}
@@ -181,16 +190,10 @@ export default function ModuleShowcase() {
 
           {/* Right — copy + high-fidelity live mock preview */}
           <div className="lg:col-span-8">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active.id}
-                role="tabpanel"
+            <TabPanel tabKey={active.id}>
+              <div
                 id={`panel-${active.id}`}
                 aria-labelledby={`tab-${active.id}`}
-                initial={reduced ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduced ? undefined : { opacity: 0, y: -12 }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
                 className="grid gap-8 sm:grid-cols-2"
               >
                 {/* Description Column */}
@@ -234,8 +237,8 @@ export default function ModuleShowcase() {
                   </div>
                 </div>
 
-              </motion.div>
-            </AnimatePresence>
+              </div>
+            </TabPanel>
           </div>
         </div>
       </Container>

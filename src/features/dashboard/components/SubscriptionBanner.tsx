@@ -38,7 +38,7 @@ export default function SubscriptionBanner() {
   // 1. Expired past grace => Read-Only Mode (NON-DISMISSIBLE)
   if (isExpired) {
     return (
-      <div className="mb-4 rounded-xl border border-red-300 bg-red-50 p-3.5 text-red-900 shadow-xs flex items-center justify-between gap-3">
+      <div className="mb-4 rounded-xl bg-red-50 p-3.5 text-red-900 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-100 text-red-700">
             <ShieldAlert size={18} />
@@ -54,7 +54,7 @@ export default function SubscriptionBanner() {
         </div>
         <Link
           to="/dashboard/billing"
-          className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-700 text-white text-[12px] font-bold hover:bg-red-800 transition-colors shadow-xs"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-red-700 text-white text-[12px] font-bold hover:bg-red-800 transition-colors"
         >
           Renew Subscription <ArrowRight size={13} />
         </Link>
@@ -66,7 +66,7 @@ export default function SubscriptionBanner() {
   if (isGrace) {
     const daysGraceLeft = graceDays + daysLeft; // daysLeft is <= 0
     return (
-      <div className="mb-4 rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-rose-900 shadow-xs flex items-center justify-between gap-3">
+      <div className="mb-4 rounded-xl bg-rose-50 p-3.5 text-rose-900 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-rose-100 text-rose-700 animate-pulse">
             <AlertTriangle size={18} />
@@ -82,7 +82,7 @@ export default function SubscriptionBanner() {
         </div>
         <Link
           to="/dashboard/billing"
-          className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-700 text-white text-[12px] font-bold hover:bg-rose-800 transition-colors shadow-xs"
+          className="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-rose-700 text-white text-[12px] font-bold hover:bg-rose-800 transition-colors"
         >
           Renew Now <ArrowRight size={13} />
         </Link>
@@ -94,9 +94,9 @@ export default function SubscriptionBanner() {
   if (subscription.status === 'trialing' && activeMembership?.organizationStatus !== 'active') {
     const trialDays = Math.max(0, daysLeft);
     return (
-      <div className="mb-4 rounded-xl border border-pine/20 bg-pine-tint/70 p-3.5 text-pine-deep shadow-xs flex items-center justify-between gap-3">
+      <div className="mb-4 rounded-xl bg-gold-tint p-3.5 text-ink flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pine text-white">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gold text-white">
             <Clock size={16} />
           </span>
           <p className="text-[13px] font-semibold tracking-tight">
@@ -116,7 +116,7 @@ export default function SubscriptionBanner() {
   // 4. Expiring Soon (<= 15 days) => Amber Banner (DISMISSIBLE per session)
   if (isExpiring && !dismissedExpiring) {
     return (
-      <div className="mb-4 rounded-xl border border-amber-300 bg-amber-50/90 p-3.5 text-amber-900 shadow-xs flex items-center justify-between gap-3">
+      <div className="mb-4 rounded-xl bg-amber-50/90 p-3.5 text-amber-900 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
             <Clock size={18} />
@@ -133,7 +133,7 @@ export default function SubscriptionBanner() {
         <div className="flex items-center gap-2 shrink-0">
           <Link
             to="/dashboard/billing"
-            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 text-white text-[12px] font-bold hover:bg-amber-700 transition-colors shadow-xs"
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-600 text-white text-[12px] font-bold hover:bg-amber-700 transition-colors"
           >
             Renew Plan <ArrowRight size={13} />
           </Link>

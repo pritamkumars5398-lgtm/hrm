@@ -112,10 +112,10 @@ export default function DataTable<T extends Record<string, any>>({
 
   if (isLoading) {
     return (
-      <div className="rounded-2xl border border-[#E7EAE6] bg-white overflow-hidden shadow-sm p-4">
+      <div className="rounded-2xl border border-hairline bg-white overflow-hidden p-4">
         <div className="space-y-3">
           {[...Array(5)].map((_, i) => (
-            <div key={i} className="h-10 bg-[#F8F9F7] rounded-xl animate-pulse" />
+            <div key={i} className="h-10 bg-paper rounded-xl animate-pulse" />
           ))}
         </div>
       </div>
@@ -127,18 +127,18 @@ export default function DataTable<T extends Record<string, any>>({
   }
 
   return (
-    <div className="rounded-2xl border border-[#E7EAE6] bg-white shadow-sm overflow-hidden flex flex-col">
+    <div className="rounded-2xl border border-hairline bg-white overflow-hidden flex flex-col">
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm border-collapse">
           <thead>
-            <tr className="border-b border-[#E7EAE6] bg-[#F8F9F7] text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">
+            <tr className="border-b border-hairline bg-paper text-[11px] font-bold uppercase tracking-wider text-muted">
               {selectable && (
                 <th className="py-3.5 px-4 w-10 text-center">
                   <input
                     type="checkbox"
                     checked={isAllSelected}
                     onChange={toggleSelectAll}
-                    className="rounded border-[#E7EAE6] text-[#3A8A55] focus:ring-[#3A8A55] cursor-pointer"
+                    className="rounded border-hairline text-pine focus:ring-pine cursor-pointer"
                   />
                 </th>
               )}
@@ -148,7 +148,7 @@ export default function DataTable<T extends Record<string, any>>({
                   style={{ width: col.width }}
                   onClick={() => col.sortable && handleSort(col.key)}
                   className={`py-3.5 px-4 select-none ${
-                    col.sortable ? 'cursor-pointer hover:text-[#14201C]' : ''
+                    col.sortable ? 'cursor-pointer hover:text-ink' : ''
                   } ${
                     col.align === 'right'
                       ? 'text-right'
@@ -168,12 +168,12 @@ export default function DataTable<T extends Record<string, any>>({
                   >
                     <span>{col.header}</span>
                     {col.sortable && (
-                      <span className="text-[#6B7770]">
+                      <span className="text-muted">
                         {sortKey === col.key ? (
                           sortOrder === 'asc' ? (
-                            <ChevronUp className="w-3.5 h-3.5 text-[#3A8A55]" />
+                            <ChevronUp className="w-3.5 h-3.5 text-pine" />
                           ) : (
-                            <ChevronDown className="w-3.5 h-3.5 text-[#3A8A55]" />
+                            <ChevronDown className="w-3.5 h-3.5 text-pine" />
                           )
                         ) : (
                           <ChevronsUpDown className="w-3.5 h-3.5 opacity-40" />
@@ -186,7 +186,7 @@ export default function DataTable<T extends Record<string, any>>({
               {rowActions && <th className="py-3.5 px-4 w-12 text-center">Actions</th>}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E7EAE6]">
+          <tbody className="divide-y divide-hairline">
             {paginatedData.map((row, idx) => {
               const id = getKey(row, idx);
               const isSelected = selectedIds.includes(id);
@@ -194,7 +194,7 @@ export default function DataTable<T extends Record<string, any>>({
               return (
                 <tr
                   key={id}
-                  className={`transition-colors hover:bg-[#F8F9F7]/70 ${
+                  className={`transition-colors hover:bg-paper/70 ${
                     isSelected ? 'bg-emerald-50/40' : ''
                   }`}
                 >
@@ -204,14 +204,14 @@ export default function DataTable<T extends Record<string, any>>({
                         type="checkbox"
                         checked={isSelected}
                         onChange={() => toggleSelectRow(id)}
-                        className="rounded border-[#E7EAE6] text-[#3A8A55] focus:ring-[#3A8A55] cursor-pointer"
+                        className="rounded border-hairline text-pine focus:ring-pine cursor-pointer"
                       />
                     </td>
                   )}
                   {columns.map((col) => (
                     <td
                       key={col.key}
-                      className={`py-3.5 px-4 text-[#14201C] ${
+                      className={`py-3.5 px-4 text-ink ${
                         col.align === 'right'
                           ? 'text-right'
                           : col.align === 'center'
@@ -236,13 +236,13 @@ export default function DataTable<T extends Record<string, any>>({
 
       {/* Pagination Footer */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between border-t border-[#E7EAE6] bg-[#F8F9F7]/50 px-4 py-3 text-xs text-[#6B7770]">
+        <div className="flex items-center justify-between border-t border-hairline bg-paper/50 px-4 py-3 text-xs text-muted">
           <div>
-            Showing <span className="font-semibold text-[#14201C]">{(currentPage - 1) * pageSize + 1}</span> to{' '}
-            <span className="font-semibold text-[#14201C]">
+            Showing <span className="font-semibold text-ink">{(currentPage - 1) * pageSize + 1}</span> to{' '}
+            <span className="font-semibold text-ink">
               {Math.min(currentPage * pageSize, sortedData.length)}
             </span>{' '}
-            of <span className="font-semibold text-[#14201C]">{sortedData.length}</span> results
+            of <span className="font-semibold text-ink">{sortedData.length}</span> results
           </div>
 
           <div className="flex items-center gap-1.5">
@@ -250,7 +250,7 @@ export default function DataTable<T extends Record<string, any>>({
               type="button"
               onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
               disabled={currentPage === 1}
-              className="p-1.5 rounded-lg border border-[#E7EAE6] bg-white text-[#14201C] hover:bg-[#F8F9F7] disabled:opacity-40 transition-colors"
+              className="p-1.5 rounded-lg border border-hairline bg-white text-ink hover:bg-paper disabled:opacity-40 transition-colors"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -261,7 +261,7 @@ export default function DataTable<T extends Record<string, any>>({
               type="button"
               onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
               disabled={currentPage === totalPages}
-              className="p-1.5 rounded-lg border border-[#E7EAE6] bg-white text-[#14201C] hover:bg-[#F8F9F7] disabled:opacity-40 transition-colors"
+              className="p-1.5 rounded-lg border border-hairline bg-white text-ink hover:bg-paper disabled:opacity-40 transition-colors"
             >
               <ChevronRight className="w-4 h-4" />
             </button>

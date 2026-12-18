@@ -1166,7 +1166,7 @@ export async function handleSuperAdminMock(config: InternalAxiosRequestConfig): 
         planDistribution: [
           { name: 'Silver Starter', count: 14, color: '#52B183' },
           { name: 'Gold Growth', count: 22, color: '#3A8A55' },
-          { name: 'Platinum Enterprise', count: 12, color: '#C9A24B' },
+          { name: 'Platinum Enterprise', count: 12, color: '#D4AF37' },
         ],
         revenue12Months: [
           { month: "Jan '26", revenue: 950000 },

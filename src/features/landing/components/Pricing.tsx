@@ -13,8 +13,8 @@ export default function Pricing() {
         {/* Premium Section Heading */}
         <div className="max-w-3xl mx-auto text-center mb-16">
           <Reveal>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-[#15803d] uppercase tracking-wider shadow-sm">
-              <Sparkles size={12} className="text-[#10b981] animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-pine uppercase tracking-wider">
+              <Sparkles size={12} className="text-pine animate-pulse" />
               Transparent Pricing
             </span>
           </Reveal>
@@ -22,7 +22,7 @@ export default function Pricing() {
           <Reveal delay={0.08}>
             <h2 className="font-sans mt-6 text-[36px] leading-[1.08] font-extrabold tracking-[-0.04em] text-ink sm:text-[46px]">
               One price per employee,{' '}
-              <span className="bg-gradient-to-r from-[#15803d] via-[#10b981] to-[#eab308] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-pine via-pine to-[#eab308] bg-clip-text text-transparent">
                 for the whole company.
               </span>
             </h2>
@@ -63,7 +63,7 @@ export default function Pricing() {
                       </span>
                     ) : (
                       <>
-                        <span className="tnum font-sans text-[38px] font-extrabold tracking-[-0.04em] bg-gradient-to-r from-[#15803d] to-[#10b981] bg-clip-text text-transparent">
+                        <span className="tnum font-sans text-[38px] font-extrabold tracking-[-0.04em] bg-gradient-to-r from-pine to-pine bg-clip-text text-transparent">
                           £{tier.priceMonthly}
                         </span>
                         <span className="text-[13px] font-bold text-muted">/{tier.cadence}</span>

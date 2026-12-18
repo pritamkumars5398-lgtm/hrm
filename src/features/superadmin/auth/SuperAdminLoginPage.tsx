@@ -119,20 +119,20 @@ export default function SuperAdminLoginPage() {
   };
 
   return (
-    <div className="min-h-screen w-full flex bg-[#F8F9F7] text-[#14201C] font-sans antialiased">
+    <div className="min-h-screen w-full flex bg-paper text-ink font-sans antialiased">
       {/* ── LEFT PANEL: AUTH FORM (Off-White) ── */}
       <div className="w-full lg:w-[50%] xl:w-[46%] min-h-screen flex flex-col justify-between p-6 sm:p-10 lg:p-14">
         {/* Top Logo / Link back to tenant portal */}
         <div className="flex items-center justify-between">
           <Link to="/" className="inline-flex items-center gap-2">
             <Logo />
-            <span className="text-[11px] font-bold uppercase tracking-widest text-[#3A8A55] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full ml-1">
+            <span className="text-[11px] font-bold uppercase tracking-widest text-pine bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full ml-1">
               SuperAdmin
             </span>
           </Link>
           <Link
             to="/login"
-            className="text-xs font-medium text-[#6B7770] hover:text-[#14201C] transition-colors"
+            className="text-xs font-medium text-muted hover:text-ink transition-colors"
           >
             ← Company Login
           </Link>
@@ -142,13 +142,13 @@ export default function SuperAdminLoginPage() {
         <div className="w-full max-w-md mx-auto my-auto py-8">
           <div className="mb-8">
             <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 border border-amber-200/80 text-amber-800 text-[11px] font-semibold uppercase tracking-wider mb-3">
-              <KeyRound className="w-3.5 h-3.5 text-[#C9A24B]" />
+              <KeyRound className="w-3.5 h-3.5 text-gold" />
               Platform Staff Portal
             </div>
-            <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-[#14201C]">
+            <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-tight text-ink">
               Welcome back
             </h1>
-            <p className="text-sm text-[#6B7770] mt-2">
+            <p className="text-sm text-muted mt-2">
               Sign in with your Keystone platform owner or staff credentials to manage companies, plans, and revenue.
             </p>
           </div>
@@ -168,19 +168,19 @@ export default function SuperAdminLoginPage() {
           {requires2FA ? (
             <form onSubmit={handle2FASubmit} className="space-y-4">
               <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-200 text-amber-900 text-xs flex items-start gap-3">
-                <Shield className="w-5 h-5 text-[#C9A24B] shrink-0 mt-0.5" />
+                <Shield className="w-5 h-5 text-gold shrink-0 mt-0.5" />
                 <div>
-                  <div className="font-semibold text-sm text-[#14201C] mb-0.5">Two-Factor Authentication Required</div>
-                  <div className="text-[#6B7770]">Enter the 6-digit security code from your authenticator app or an 8-character backup code.</div>
+                  <div className="font-semibold text-sm text-ink mb-0.5">Two-Factor Authentication Required</div>
+                  <div className="text-muted">Enter the 6-digit security code from your authenticator app or an 8-character backup code.</div>
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
                   Authentication Code
                 </label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-[#6B7770] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <KeyRound className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={totpCode}
@@ -188,7 +188,7 @@ export default function SuperAdminLoginPage() {
                     placeholder="123456 or XXXX-XXXX"
                     autoFocus
                     required
-                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#E7EAE6] bg-white text-base tracking-widest font-mono text-[#14201C] placeholder:text-[#6B7770]/60 focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55] transition-all shadow-sm"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-hairline bg-white text-base tracking-widest font-mono text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine transition-all"
                   />
                 </div>
               </div>
@@ -196,7 +196,7 @@ export default function SuperAdminLoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-11 mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] hover:from-[#4aa076] hover:to-[#327749] text-white font-semibold text-sm shadow-md shadow-[#3A8A55]/20 transition-all disabled:opacity-60 cursor-pointer"
+                className="w-full h-11 mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pine to-pine hover:from-[#4aa076] hover:to-pine-deep text-white font-semibold text-sm shadow-[#3A8A55]/20 transition-all disabled:opacity-60 cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -218,7 +218,7 @@ export default function SuperAdminLoginPage() {
                   setTotpCode('');
                   setErrorMessage(null);
                 }}
-                className="w-full py-2 text-center text-xs text-[#6B7770] hover:text-[#14201C] transition-colors"
+                className="w-full py-2 text-center text-xs text-muted hover:text-ink transition-colors"
               >
                 ← Back to password login
               </button>
@@ -227,11 +227,11 @@ export default function SuperAdminLoginPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Email Field */}
               <div>
-                <label className="block text-xs font-semibold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
                   Admin Email
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-[#6B7770] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Mail className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="email"
                     value={email}
@@ -239,7 +239,7 @@ export default function SuperAdminLoginPage() {
                     placeholder="owner@keystonehrm.com"
                     autoComplete="email"
                     required
-                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-[#E7EAE6] bg-white text-sm text-[#14201C] placeholder:text-[#6B7770]/60 focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55] transition-all shadow-sm"
+                    className="w-full h-11 pl-10 pr-4 rounded-xl border border-hairline bg-white text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine transition-all"
                   />
                 </div>
               </div>
@@ -247,7 +247,7 @@ export default function SuperAdminLoginPage() {
               {/* Password Field */}
               <div>
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-semibold text-[#14201C] uppercase tracking-wider">
+                  <label className="block text-xs font-semibold text-ink uppercase tracking-wider">
                     Password
                   </label>
                   <button
@@ -258,13 +258,13 @@ export default function SuperAdminLoginPage() {
                       setForgotEmail(email);
                       setShowForgotModal(true);
                     }}
-                    className="text-xs font-medium text-[#3A8A55] hover:underline"
+                    className="text-xs font-medium text-pine hover:underline"
                   >
                     Forgot password?
                   </button>
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[#6B7770] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <Lock className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type={showPassword ? 'text' : 'password'}
                     value={password}
@@ -272,12 +272,12 @@ export default function SuperAdminLoginPage() {
                     placeholder="••••••••••••"
                     autoComplete="current-password"
                     required
-                    className="w-full h-11 pl-10 pr-11 rounded-xl border border-[#E7EAE6] bg-white text-sm text-[#14201C] placeholder:text-[#6B7770]/60 focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55] transition-all shadow-sm"
+                    className="w-full h-11 pl-10 pr-11 rounded-xl border border-hairline bg-white text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-[#6B7770] hover:text-[#14201C] transition-colors p-1"
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted hover:text-ink transition-colors p-1"
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -289,7 +289,7 @@ export default function SuperAdminLoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-11 mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] hover:from-[#4aa076] hover:to-[#327749] text-white font-semibold text-sm shadow-md shadow-[#3A8A55]/20 transition-all disabled:opacity-60 cursor-pointer"
+                className="w-full h-11 mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-pine to-pine hover:from-[#4aa076] hover:to-pine-deep text-white font-semibold text-sm shadow-[#3A8A55]/20 transition-all disabled:opacity-60 cursor-pointer"
               >
                 {isLoading ? (
                   <>
@@ -307,9 +307,9 @@ export default function SuperAdminLoginPage() {
           )}
 
           {/* Quick Credential Hint for Dev / Review */}
-          <div className="mt-8 pt-6 border-t border-[#E7EAE6] text-xs text-[#6B7770]">
+          <div className="mt-8 pt-6 border-t border-hairline text-xs text-muted">
             <div className="flex items-center justify-between mb-2">
-              <span className="font-semibold text-[#14201C]">Default Seeding (Click to autofill):</span>
+              <span className="font-semibold text-ink">Default Seeding (Click to autofill):</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
@@ -319,10 +319,10 @@ export default function SuperAdminLoginPage() {
                   setPassword('SuperAdmin123!');
                   setErrorMessage(null);
                 }}
-                className="p-2 rounded-lg bg-white border border-[#E7EAE6] hover:border-[#3A8A55] hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
+                className="p-2 rounded-lg bg-white border border-hairline hover:border-pine hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
               >
-                <div className="font-semibold text-[11px] text-[#14201C] group-hover:text-[#3A8A55]">Owner</div>
-                <div className="text-[10px] text-[#6B7770] font-mono truncate">owner@keystonehrm.com</div>
+                <div className="font-semibold text-[11px] text-ink group-hover:text-pine">Owner</div>
+                <div className="text-[10px] text-muted font-mono truncate">owner@keystonehrm.com</div>
               </button>
               <button
                 type="button"
@@ -331,10 +331,10 @@ export default function SuperAdminLoginPage() {
                   setPassword('Support123!');
                   setErrorMessage(null);
                 }}
-                className="p-2 rounded-lg bg-white border border-[#E7EAE6] hover:border-[#3A8A55] hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
+                className="p-2 rounded-lg bg-white border border-hairline hover:border-pine hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
               >
-                <div className="font-semibold text-[11px] text-[#14201C] group-hover:text-[#3A8A55]">Support</div>
-                <div className="text-[10px] text-[#6B7770] font-mono truncate">support@keystonehrm.com</div>
+                <div className="font-semibold text-[11px] text-ink group-hover:text-pine">Support</div>
+                <div className="text-[10px] text-muted font-mono truncate">support@keystonehrm.com</div>
               </button>
               <button
                 type="button"
@@ -343,32 +343,32 @@ export default function SuperAdminLoginPage() {
                   setPassword('Billing123!');
                   setErrorMessage(null);
                 }}
-                className="p-2 rounded-lg bg-white border border-[#E7EAE6] hover:border-[#3A8A55] hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
+                className="p-2 rounded-lg bg-white border border-hairline hover:border-pine hover:bg-emerald-50/50 text-left transition-all cursor-pointer group"
               >
-                <div className="font-semibold text-[11px] text-[#14201C] group-hover:text-[#3A8A55]">Billing</div>
-                <div className="text-[10px] text-[#6B7770] font-mono truncate">billing@keystonehrm.com</div>
+                <div className="font-semibold text-[11px] text-ink group-hover:text-pine">Billing</div>
+                <div className="text-[10px] text-muted font-mono truncate">billing@keystonehrm.com</div>
               </button>
             </div>
           </div>
         </div>
 
         {/* Footer */}
-        <div className="text-xs text-[#6B7770] flex items-center justify-between pt-4 border-t border-[#E7EAE6]">
+        <div className="text-xs text-muted flex items-center justify-between pt-4 border-t border-hairline">
           <span>© 2026 Keystone HRM Platform Ltd.</span>
-          <span className="text-[11px] font-mono text-[#6B7770]/70">v2.4.0-superadmin</span>
+          <span className="text-[11px] font-mono text-muted/70">v2.4.0-superadmin</span>
         </div>
       </div>
 
       {/* ── RIGHT PANEL: DEEP-GREEN ILLUSTRATION PANEL ── */}
-      <div className="hidden lg:flex flex-1 relative bg-gradient-to-br from-[#0F2D2A] via-[#123631] to-[#16403A] text-white overflow-hidden p-12 xl:p-16 flex-col justify-between select-none">
+      <div className="hidden lg:flex flex-1 relative bg-gradient-to-br from-pine-deep via-pine-deep to-pine-deep text-white overflow-hidden p-12 xl:p-16 flex-col justify-between select-none">
         {/* Background glow & accents */}
-        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-[#52B183]/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-[#C9A24B]/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-pine/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute bottom-0 left-0 w-[400px] h-[400px] bg-gold/10 rounded-full blur-3xl pointer-events-none" />
 
         {/* Top Header Badge */}
         <div className="relative z-10 flex items-center justify-between">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/15 text-xs font-medium text-emerald-200">
-            <span className="w-2 h-2 rounded-full bg-[#52B183] animate-pulse" />
+            <span className="w-2 h-2 rounded-full bg-pine animate-pulse" />
             <span className="tracking-wide">Platform Owner Console</span>
           </div>
           <div className="text-xs font-mono text-white/50 tracking-wider">
@@ -378,8 +378,8 @@ export default function SuperAdminLoginPage() {
 
         {/* Center Showcase Headline & Floating Cards */}
         <div className="relative z-10 my-auto max-w-lg py-8">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#C9A24B]/20 border border-[#C9A24B]/40 text-[#f5d98b] text-xs font-semibold uppercase tracking-wider mb-4">
-            <Sparkles className="w-3.5 h-3.5 text-[#C9A24B]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-gold/20 border border-gold/40 text-[#f5d98b] text-xs font-semibold uppercase tracking-wider mb-4">
+            <Sparkles className="w-3.5 h-3.5 text-gold" />
             Multi-Tenant SaaS Spine
           </div>
 
@@ -418,7 +418,7 @@ export default function SuperAdminLoginPage() {
                 <div className="text-[10px] text-white/60 uppercase tracking-wider mt-0.5">Uptime</div>
               </div>
               <div className="bg-white/5 p-2.5 rounded-xl border border-white/10">
-                <div className="text-lg font-bold font-display text-[#C9A24B]">0.1s</div>
+                <div className="text-lg font-bold font-display text-gold">0.1s</div>
                 <div className="text-[10px] text-white/60 uppercase tracking-wider mt-0.5">Sync Latency</div>
               </div>
             </div>
@@ -438,25 +438,25 @@ export default function SuperAdminLoginPage() {
           <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="w-full max-w-md bg-white rounded-2xl border border-[#E7EAE6] shadow-2xl p-6 sm:p-8"
+            className="w-full max-w-md bg-white rounded-2xl border border-hairline shadow-2xl p-6 sm:p-8"
           >
             <div className="flex items-center justify-between mb-4">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#3A8A55] flex items-center justify-center border border-emerald-100">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-pine flex items-center justify-center border border-emerald-100">
                 <KeyRound className="w-5 h-5" />
               </div>
               <button
                 type="button"
                 onClick={() => setShowForgotModal(false)}
-                className="text-[#6B7770] hover:text-[#14201C] p-1"
+                className="text-muted hover:text-ink p-1"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <h3 className="font-display text-xl font-bold text-[#14201C]">
+            <h3 className="font-display text-xl font-bold text-ink">
               Reset Admin Password
             </h3>
-            <p className="text-sm text-[#6B7770] mt-1 mb-5">
+            <p className="text-sm text-muted mt-1 mb-5">
               Enter your platform administrator email. A secure password reset link will be dispatched immediately.
             </p>
 
@@ -474,7 +474,7 @@ export default function SuperAdminLoginPage() {
                   </div>
                 )}
                 <div>
-                  <label className="block text-xs font-semibold text-[#14201C] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1.5">
                     Platform Email
                   </label>
                   <input
@@ -483,21 +483,21 @@ export default function SuperAdminLoginPage() {
                     onChange={(e) => setForgotEmail(e.target.value)}
                     placeholder="owner@keystonehrm.com"
                     required
-                    className="w-full h-11 px-3.5 rounded-xl border border-[#E7EAE6] bg-white text-sm text-[#14201C] placeholder:text-[#6B7770]/60 focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55]"
+                    className="w-full h-11 px-3.5 rounded-xl border border-hairline bg-white text-sm text-ink placeholder:text-muted/60 focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
                   />
                 </div>
                 <div className="flex items-center justify-end gap-3 pt-2">
                   <button
                     type="button"
                     onClick={() => setShowForgotModal(false)}
-                    className="px-4 py-2 rounded-xl text-sm font-medium text-[#6B7770] hover:bg-[#F8F9F7]"
+                    className="px-4 py-2 rounded-xl text-sm font-medium text-muted hover:bg-paper"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={forgotLoading}
-                    className="px-5 py-2 rounded-xl bg-[#3A8A55] text-white text-sm font-semibold shadow-sm hover:opacity-95 disabled:opacity-50"
+                    className="px-5 py-2 rounded-xl bg-pine text-white text-sm font-semibold hover:opacity-95 disabled:opacity-50"
                   >
                     {forgotLoading ? 'Sending...' : 'Send Reset Link'}
                   </button>

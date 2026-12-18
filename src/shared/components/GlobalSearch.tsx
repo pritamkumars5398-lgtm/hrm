@@ -5,35 +5,33 @@ import {
   X,
   FileText,
   Users,
-  LayoutDashboard,
   Sparkles,
   Calendar,
   Clock,
-  CreditCard,
   LifeBuoy,
   Settings,
-  Briefcase,
   ChevronRight,
   UserPlus,
   FormInput,
-  FolderKanban,
-  GraduationCap,
-  Timer,
-  Receipt,
-  Plane,
-  ShieldCheck,
-  Building2,
-  Command,
 } from 'lucide-react'
-import { NAV_ITEMS, type NavItem } from '@/shared/config/navigation'
-import { mockEmployees, type Employee } from '@/mock/mockEmployees'
-import { mockDocuments, type CompanyDocument } from '@/mock/mockDocuments'
+import { canAccess, hasPermission, navItemsFor, type NavItem } from '@/shared/config/navigation'
+import { employeeService, type Employee } from '@/services/employeeService'
+import { documentsService, type CompanyDocument } from '@/services/documentsService'
 import { useCopilotDrawer } from '@/features/ai/copilotStore'
+import { useAuthStore } from '@/features/auth/store/authStore'
+import { useAttendanceStore } from '@/features/attendance/store/attendanceStore'
 import type { Role } from '@/services/authService'
 
 interface GlobalSearchProps {
   userRole?: Role
   userPermissions?: string[]
+}
+
+/** Lucide's command glyph collapses into a star at kbd size. Use the real key label. */
+function searchShortcutLabel(): string {
+  if (typeof navigator === 'undefined') return '⌘K'
+  const platform = `${navigator.platform ?? ''} ${navigator.userAgent ?? ''}`
+  return /Mac|iPhone|iPad|iPod/i.test(platform) ? '⌘K' : 'Ctrl K'
 }
 
 type SearchCategory = 'pages' | 'people' | 'documents' | 'actions'
@@ -56,6 +54,14 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
   const inputRef = useRef<HTMLInputElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
   const navigate = useNavigate()
+  const sessionName = useAuthStore((s) => s.user?.name ?? '')
+  const [people, setPeople] = useState<Employee[]>([])
+  const [documents, setDocuments] = useState<CompanyDocument[]>([])
+
+  const closeSearch = useCallback(() => {
+    setQuery('')
+    setIsOpen(false)
+  }, [])
 
   // 1. Keyboard Shortcut (Cmd+K or Ctrl+K)
   useEffect(() => {
@@ -85,34 +91,52 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
     return () => document.removeEventListener('mousedown', handleClickOutside)
   }, [])
 
-  // 3. Quick Action Definitions
-  const quickActions: SearchResultItem[] = useMemo(
-    () => [
+  // 3. Quick actions — each one runs the thing, it does not only open a page.
+  const quickActions: SearchResultItem[] = useMemo(() => {
+    const viewer = { permissions: userPermissions ?? [], name: sessionName }
+    const items: SearchResultItem[] = [
       {
         id: 'action-leave',
         title: 'Apply for Leave',
-        subtitle: 'Submit an annual, sick, or personal leave request',
+        subtitle: 'Open the leave request form',
         category: 'actions',
         icon: Calendar,
         badge: 'Action',
         action: () => {
           navigate('/dashboard/leave?action=apply')
-          setIsOpen(false)
+          closeSearch()
         },
       },
       {
-        id: 'action-attendance',
-        title: 'Clock In / Clock Out',
-        subtitle: 'Mark today’s biometric or GPS attendance',
+        id: 'action-check-in',
+        title: 'Clock In',
+        subtitle: 'Punch in and start today’s shift',
         category: 'actions',
         icon: Clock,
         badge: 'Action',
         action: () => {
+          void useAttendanceStore.getState().checkIn(viewer)
           navigate('/dashboard/attendance')
-          setIsOpen(false)
+          closeSearch()
         },
       },
       {
+        id: 'action-check-out',
+        title: 'Clock Out',
+        subtitle: 'Punch out and end today’s shift',
+        category: 'actions',
+        icon: Clock,
+        badge: 'Action',
+        action: () => {
+          void useAttendanceStore.getState().checkOut(viewer)
+          navigate('/dashboard/attendance')
+          closeSearch()
+        },
+      },
+    ]
+
+    if (canAccess(userPermissions, 'ai-copilot')) {
+      items.push({
         id: 'action-copilot',
         title: 'Ask AI HR Copilot',
         subtitle: 'Ask about policies, leave balance, team insights',
@@ -121,10 +145,13 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
         badge: 'AI Assistant',
         action: () => {
           useCopilotDrawer.getState().openCopilot()
-          setIsOpen(false)
+          closeSearch()
         },
-      },
-      {
+      })
+    }
+
+    if (userRole === 'OWNER' || userRole === 'HR' || hasPermission(userPermissions, 'employees.manage')) {
+      items.push({
         id: 'action-add-employee',
         title: 'Add New Employee',
         subtitle: 'Onboard a new team member with profile & salary details',
@@ -133,10 +160,13 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
         badge: 'Owner / HR',
         action: () => {
           navigate('/dashboard/employees/new')
-          setIsOpen(false)
+          closeSearch()
         },
-      },
-      {
+      })
+    }
+
+    if (canAccess(userPermissions, 'forms')) {
+      items.push({
         id: 'action-new-form',
         title: 'Create New Form',
         subtitle: 'Build interactive survey or employee request form',
@@ -145,10 +175,13 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
         badge: 'Engagement',
         action: () => {
           navigate('/dashboard/forms/builder')
-          setIsOpen(false)
+          closeSearch()
         },
-      },
-      {
+      })
+    }
+
+    if (canAccess(userPermissions, 'helpdesk')) {
+      items.push({
         id: 'action-helpdesk',
         title: 'Raise Support Ticket',
         subtitle: 'Report IT, workplace, or HR grievance issues',
@@ -157,170 +190,182 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
         badge: 'Helpdesk',
         action: () => {
           navigate('/dashboard/helpdesk')
-          setIsOpen(false)
+          closeSearch()
         },
+      })
+    }
+
+    return items
+  }, [navigate, closeSearch, userPermissions, userRole, sessionName])
+
+  // Live directory. Mock rows cannot open the person who is actually in the company.
+  useEffect(() => {
+    const q = query.trim()
+    if (!isOpen || q.length < 1) {
+      setPeople([])
+      setDocuments([])
+      return
+    }
+
+    let cancelled = false
+    const timer = window.setTimeout(() => {
+      if (canAccess(userPermissions, 'employees')) {
+        void employeeService
+          .getAll({ search: q, page: 1, pageSize: 6 })
+          .then((page) => {
+            if (!cancelled) setPeople(page.rows)
+          })
+          .catch(() => {
+            if (!cancelled) setPeople([])
+          })
+      } else if (!cancelled) {
+        setPeople([])
+      }
+
+      if (canAccess(userPermissions, 'documents')) {
+        void documentsService
+          .get({ search: q })
+          .then((data) => {
+            if (!cancelled) setDocuments(data.documents.slice(0, 5))
+          })
+          .catch(() => {
+            if (!cancelled) setDocuments([])
+          })
+      } else if (!cancelled) {
+        setDocuments([])
+      }
+    }, 180)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(timer)
+    }
+  }, [isOpen, query, userPermissions])
+
+  const pageItem = useCallback(
+    (item: NavItem, badge: string): SearchResultItem => ({
+      id: `page-${item.key}`,
+      title: item.label,
+      subtitle: item.description || `Open ${item.label}`,
+      category: 'pages',
+      icon: item.icon,
+      badge,
+      action: () => {
+        navigate(item.path)
+        closeSearch()
       },
-    ],
-    [navigate]
+    }),
+    [navigate, closeSearch],
   )
 
   // 4. Compute search results based on query
   const results: SearchResultItem[] = useMemo(() => {
     const q = query.trim().toLowerCase()
+    const pages = navItemsFor(userPermissions, userRole)
+    const phraseHit = (...phrases: string[]) => phrases.some((phrase) => phrase.includes(q) || q.includes(phrase))
 
-    // When query is empty, show default popular recommendations & quick actions
+    // When query is empty, show actions that can run immediately, then pages.
     if (!q) {
-      const topPages: SearchResultItem[] = NAV_ITEMS.slice(0, 5).map((item) => ({
-        id: `page-${item.key}`,
-        title: item.label,
-        subtitle: item.description || `Navigate to ${item.label}`,
-        category: 'pages',
-        icon: item.icon,
-        badge: 'Page',
-        action: () => {
-          navigate(item.path)
-          setIsOpen(false)
-        },
-      }))
-
-      return [...quickActions.slice(0, 3), ...topPages]
+      const topPages = pages.slice(0, 5).map((item) => pageItem(item, 'Page'))
+      return [...quickActions.slice(0, 4), ...topPages]
     }
 
     const items: SearchResultItem[] = []
 
-    // 4.1 Pages / Navigation
-    NAV_ITEMS.forEach((item) => {
+    pages.forEach((item) => {
       if (
         item.label.toLowerCase().includes(q) ||
         (item.description && item.description.toLowerCase().includes(q)) ||
         item.path.toLowerCase().includes(q)
       ) {
-        // RBAC check: Manager shouldn't see Payroll or Settings in search
-        if (userRole === 'MANAGER' && (item.key === 'payroll' || item.key === 'settings')) {
-          return
-        }
-        if (userRole === 'HR' && item.key === 'settings') {
-          return
-        }
-
-        items.push({
-          id: `page-${item.key}`,
-          title: item.label,
-          subtitle: item.description || `Go to ${item.label} (${item.path})`,
-          category: 'pages',
-          icon: item.icon,
-          badge: 'Module',
-          action: () => {
-            navigate(item.path)
-            setIsOpen(false)
-          },
-        })
+        items.push(pageItem(item, 'Module'))
       }
     })
 
-    // Sub-pages check
-    if ('add employee'.includes(q) || 'new employee'.includes(q) || 'onboard'.includes(q)) {
-      if (userRole !== 'MANAGER') {
-        items.push({
-          id: 'subpage-add-employee',
-          title: 'Add New Employee (Wizard)',
-          subtitle: 'Create employee record with 4-step wizard',
-          category: 'pages',
-          icon: UserPlus,
-          badge: 'Staffing',
-          action: () => {
-            navigate('/dashboard/employees/new')
-            setIsOpen(false)
-          },
-        })
-      }
-    }
-    if ('form builder'.includes(q) || 'create form'.includes(q) || 'new form'.includes(q)) {
+    if (
+      phraseHit('add employee', 'new employee', 'onboard') &&
+      (userRole === 'OWNER' || userRole === 'HR' || hasPermission(userPermissions, 'employees.manage'))
+    ) {
       items.push({
-        id: 'subpage-form-builder',
-        title: 'Form Builder',
-        subtitle: 'Design custom forms with draggable blocks',
-        category: 'pages',
-        icon: FormInput,
-        badge: 'Engagement',
+        id: 'subpage-add-employee',
+        title: 'Add New Employee',
+        subtitle: 'Open the new-employee form',
+        category: 'actions',
+        icon: UserPlus,
+        badge: 'Action',
         action: () => {
-          navigate('/dashboard/forms/builder')
-          setIsOpen(false)
+          navigate('/dashboard/employees/new')
+          closeSearch()
         },
       })
     }
-    if ('geofence'.includes(q) || 'security'.includes(q) || 'company settings'.includes(q)) {
-      if (userRole === 'OWNER') {
-        items.push({
-          id: 'subpage-settings-geofence',
-          title: 'Geofence & Office Coordinates',
-          subtitle: 'Configure office lat/long, radius and punch-in boundary',
-          category: 'pages',
-          icon: Settings,
-          badge: 'Settings',
-          action: () => {
-            navigate('/dashboard/settings?tab=geofence')
-            setIsOpen(false)
-          },
-        })
-      }
+    if (phraseHit('form builder', 'create form', 'new form') && canAccess(userPermissions, 'forms')) {
+      items.push({
+        id: 'subpage-form-builder',
+        title: 'Form Builder',
+        subtitle: 'Open the form builder',
+        category: 'actions',
+        icon: FormInput,
+        badge: 'Action',
+        action: () => {
+          navigate('/dashboard/forms/builder')
+          closeSearch()
+        },
+      })
+    }
+    if (phraseHit('geofence', 'office location', 'company settings') && canAccess(userPermissions, 'settings')) {
+      items.push({
+        id: 'subpage-settings-geofence',
+        title: 'Geofence & Office Coordinates',
+        subtitle: 'Open attendance settings and set the punch-in boundary',
+        category: 'actions',
+        icon: Settings,
+        badge: 'Action',
+        action: () => {
+          navigate('/dashboard/settings?tab=attendance')
+          closeSearch()
+        },
+      })
     }
 
-    // 4.2 Quick Actions match
     quickActions.forEach((qa) => {
       if (qa.title.toLowerCase().includes(q) || (qa.subtitle && qa.subtitle.toLowerCase().includes(q))) {
         items.push(qa)
       }
     })
 
-    // 4.3 People / Employees match
-    mockEmployees.forEach((emp) => {
-      const matchName = emp.name.toLowerCase().includes(q)
-      const matchEmail = emp.email.toLowerCase().includes(q)
-      const matchDept = emp.department.toLowerCase().includes(q)
-      const matchDesignation = emp.designation.toLowerCase().includes(q)
-      const matchEmpId = (emp.employeeId || '').toLowerCase().includes(q)
-
-      if (matchName || matchEmail || matchDept || matchDesignation || matchEmpId) {
-        items.push({
-          id: `person-${emp.id}`,
-          title: emp.name,
-          subtitle: `${emp.designation} • ${emp.department} (${emp.employeeId || emp.email})`,
-          category: 'people',
-          icon: Users,
-          badge: emp.status === 'ACTIVE' ? 'Active' : 'Probation',
-          action: () => {
-            navigate(`/dashboard/employees?search=${encodeURIComponent(emp.name)}`)
-            setIsOpen(false)
-          },
-        })
-      }
+    people.forEach((emp) => {
+      items.push({
+        id: `person-${emp.id}`,
+        title: emp.name,
+        subtitle: `${emp.designation} • ${emp.department}`,
+        category: 'people',
+        icon: Users,
+        badge: emp.status === 'ACTIVE' ? 'Active' : emp.status === 'ON_LEAVE' ? 'On leave' : emp.status === 'PROBATION' ? 'Probation' : emp.status === 'NOTICE' ? 'Notice' : 'Inactive',
+        action: () => {
+          navigate(`/dashboard/employees?open=${encodeURIComponent(emp.id)}`)
+          closeSearch()
+        },
+      })
     })
 
-    // 4.4 Company Documents match
-    mockDocuments.forEach((doc) => {
-      const matchDocName = doc.name.toLowerCase().includes(q)
-      const matchCategory = doc.category.toLowerCase().includes(q)
-      const matchDesc = doc.description.toLowerCase().includes(q)
-
-      if (matchDocName || matchCategory || matchDesc) {
-        items.push({
-          id: `doc-${doc.id}`,
-          title: doc.name,
-          subtitle: `${doc.category} • ${doc.description || doc.fileType} (${doc.sizeKb} KB)`,
-          category: 'documents',
-          icon: FileText,
-          badge: doc.fileType,
-          action: () => {
-            navigate(`/dashboard/documents?search=${encodeURIComponent(doc.name)}`)
-            setIsOpen(false)
-          },
-        })
-      }
+    documents.forEach((doc) => {
+      items.push({
+        id: `doc-${doc.id}`,
+        title: doc.name,
+        subtitle: `${doc.category} • ${doc.description || doc.fileType}`,
+        category: 'documents',
+        icon: FileText,
+        badge: doc.fileType,
+        action: () => {
+          navigate(`/dashboard/documents?search=${encodeURIComponent(doc.name)}`)
+          closeSearch()
+        },
+      })
     })
 
     return items
-  }, [query, quickActions, navigate, userRole])
+  }, [query, quickActions, navigate, closeSearch, userRole, userPermissions, people, documents, pageItem])
 
   // Filtered by active category tab if selected
   const filteredResults = useMemo(() => {
@@ -362,6 +407,8 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
     },
     [isOpen, filteredResults, activeIndex]
   )
+
+  const shortcutLabel = searchShortcutLabel()
 
   const countsByCategory = useMemo(() => {
     const counts = { all: results.length, pages: 0, people: 0, documents: 0, actions: 0 }
@@ -411,16 +458,25 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
               <X size={13} />
             </button>
           ) : (
-            <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-hairline/80 bg-wash px-1.5 py-0.5 text-[10px] font-bold text-muted select-none">
-              <Command size={10} />K
-            </kbd>
+            <button
+              type="button"
+              onClick={() => {
+                inputRef.current?.focus()
+                setIsOpen(true)
+              }}
+              className="hidden sm:inline-flex items-center rounded border border-hairline/80 bg-wash px-1.5 py-0.5 font-[system-ui] text-[11px] font-semibold leading-none tracking-tight text-muted select-none hover:border-pine hover:text-ink"
+              title={shortcutLabel === '⌘K' ? 'Command K' : 'Control K'}
+              aria-label={shortcutLabel === '⌘K' ? 'Open search, Command K' : 'Open search, Control K'}
+            >
+              {shortcutLabel}
+            </button>
           )}
         </div>
       </div>
 
       {/* Floating Results Popover */}
       {isOpen && (
-        <div className="absolute top-full left-0 mt-1.5 w-[380px] sm:w-[480px] max-w-[calc(100vw-32px)] rounded-xl border border-hairline bg-paper shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute top-full left-0 mt-1.5 w-[380px] sm:w-[480px] max-w-[calc(100vw-32px)] rounded-xl bg-paper shadow-2xl z-50 overflow-hidden animate-in fade-in zoom-in-95 duration-100">
           {/* Quick Filter Category Pills */}
           <div className="flex items-center gap-1 p-2 border-b border-hairline bg-surface/50 text-[11px] font-medium overflow-x-auto">
             <button
@@ -504,11 +560,12 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
                 const isSelected = index === activeIndex
 
                 return (
-                  <div
+                  <button
                     key={item.id}
+                    type="button"
                     onClick={() => item.action()}
                     onMouseEnter={() => setActiveIndex(index)}
-                    className={`flex items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer transition select-none ${
+                    className={`flex w-full items-center gap-3 px-3 py-2.5 rounded-lg cursor-pointer text-left transition select-none ${
                       isSelected ? 'bg-pine/10 text-ink' : 'text-ink/80 hover:bg-wash'
                     }`}
                   >
@@ -551,7 +608,7 @@ export default function GlobalSearch({ userRole, userPermissions }: GlobalSearch
                     </div>
 
                     <ChevronRight size={14} className={`shrink-0 ${isSelected ? 'text-pine' : 'text-muted/40'}`} />
-                  </div>
+                  </button>
                 )
               })
             )}

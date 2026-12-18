@@ -1,313 +1,210 @@
 import { useState, useEffect, useCallback } from 'react'
-import {
-  Users,
-  Search,
-  Download,
-  FileText,
-  Plus,
-  RefreshCw,
-  AlertCircle,
-  CheckCircle2,
-  Clock,
-  Trash2,
-} from 'lucide-react'
-import {
-  formerEmployeesService,
-  type FormerEmployee,
-  type RecordExitPayload,
-} from '../../services/formerEmployeesService'
+import { Users, Search, Download, RefreshCw, AlertCircle, CheckCircle2, ArrowRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { formerEmployeesService, type FormerEmployee } from '../../services/formerEmployeesService'
+import { apiErrorMessage } from '@/services/apiClient'
+import { hasBackend } from '@/config/env'
+import { money, EXIT_TYPE_LABEL } from '@/features/offboarding/offboardingService'
 
+/**
+ * People whose exit is closed. Rows come from closed exit cases joined with
+ * the employee record. Exits are started and run from Offboarding.
+ */
 export default function FormerEmployeesPage() {
   const [former, setFormer] = useState<FormerEmployee[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [showModal, setShowModal] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
+  const [query, setQuery] = useState('')
   const [downloadingId, setDownloadingId] = useState<string | null>(null)
 
-  // Form State
-  const [name, setName] = useState('')
-  const [jobTitle, setJobTitle] = useState('')
-  const [department, setDepartment] = useState('Engineering')
-  const [exitDate, setExitDate] = useState('')
-  const [exitReason, setExitReason] = useState('')
-  const [fnfStatus, setFnfStatus] = useState<FormerEmployee['fnfStatus']>('IN_PROCESS')
-  const [settledAmount, setSettledAmount] = useState('')
+  // Wait a moment after typing before asking the server.
+  useEffect(() => {
+    const t = setTimeout(() => setQuery(search), 300)
+    return () => clearTimeout(t)
+  }, [search])
 
   const fetchFormer = useCallback(async () => {
+    if (!hasBackend) {
+      setFormer([])
+      setLoading(false)
+      return
+    }
     try {
       setLoading(true)
       setError(null)
-      const data = await formerEmployeesService.getAll(search)
-      setFormer(data)
+      setFormer(await formerEmployeesService.getAll(query))
     } catch (err: unknown) {
-      console.error('Failed to load former employees:', err)
-      setError('Failed to fetch exit records. Please check backend connection.')
+      setError(apiErrorMessage(err, 'We could not load former employees.'))
     } finally {
       setLoading(false)
     }
-  }, [search])
+  }, [query])
 
   useEffect(() => {
-    fetchFormer()
+    void fetchFormer()
   }, [fetchFormer])
 
-  const handleCreate = async (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!name.trim() || !jobTitle.trim() || !exitDate.trim()) return
+  const handleDownloadRelieving = async (row: FormerEmployee) => {
     try {
-      setSubmitting(true)
-      const payload: RecordExitPayload = {
-        name: name.trim(),
-        jobTitle: jobTitle.trim(),
-        department,
-        exitDate,
-        fnfStatus,
-        exitReason: exitReason.trim() || undefined,
-        settledAmount: settledAmount ? Number(settledAmount) : undefined,
-      }
-      await formerEmployeesService.recordExit(payload)
-      setShowModal(false)
-      setName('')
-      setJobTitle('')
-      setExitDate('')
-      setExitReason('')
-      setSettledAmount('')
-      await fetchFormer()
-    } catch (err: unknown) {
-      console.error('Failed to record exit:', err)
-      alert('Could not record employee exit.')
-    } finally {
-      setSubmitting(false)
-    }
-  }
-
-  const handleFnfChange = async (
-    id: string,
-    newStatus: FormerEmployee['fnfStatus'],
-  ) => {
-    try {
-      const updated = await formerEmployeesService.updateFnf(id, newStatus)
-      setFormer((prev) => prev.map((f) => (f.id === id ? updated : f)))
-    } catch (err: unknown) {
-      console.error('Failed to update F&F status:', err)
-      alert('Failed to update status.')
-    }
-  }
-
-  const handleDownloadRelieving = async (id: string) => {
-    try {
-      setDownloadingId(id)
-      const { fileName, content } = await formerEmployeesService.getRelievingLetter(id)
-      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' })
+      setDownloadingId(row.id)
+      setError(null)
+      const blob = await formerEmployeesService.getRelievingLetter(row.caseId)
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
-      a.download = fileName
+      a.download = `relieving-letter-${row.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.pdf`
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
       URL.revokeObjectURL(url)
     } catch (err: unknown) {
-      console.error('Failed to generate relieving letter:', err)
-      alert('Failed to generate relieving certificate.')
+      setError(apiErrorMessage(err, 'We could not get the relieving letter.'))
     } finally {
       setDownloadingId(null)
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to remove this exit archive?')) return
-    try {
-      await formerEmployeesService.delete(id)
-      setFormer((prev) => prev.filter((f) => f.id !== id))
-    } catch (err: unknown) {
-      console.error('Failed to delete exit record:', err)
-      alert('Delete failed.')
-    }
-  }
-
-  const settledCount = former.filter((f) => f.fnfStatus === 'SETTLED').length
-  const inProcessCount = former.filter((f) => f.fnfStatus === 'IN_PROCESS').length
+  const totalSettled = former.reduce((s, f) => s + (f.settledAmount ?? 0), 0)
 
   return (
     <div className="space-y-6">
-      {/* Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-slate-800 to-zinc-900 text-white p-6 rounded-2xl border border-hairline shadow-xl">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">
-            <Users size={14} /> Separation, Exit Management & Archival
-          </div>
-          <h1 className="text-2xl font-bold font-display">Former Employees & Exit Archives</h1>
-          <p className="text-slate-300 text-sm mt-1">
-            Full & Final (F&F) settlement records, asset recovery, and official relieving certificate downloads.
+          <p className="text-[12px] font-semibold text-muted/70 uppercase tracking-wider mb-0.5">Offboarding</p>
+          <h1 className="font-display text-[28px] leading-tight font-semibold tracking-[-0.02em] text-ink">
+            Former employees
+          </h1>
+          <p className="mt-1 text-[13.5px] text-muted">
+            People whose exit is closed. Download their relieving letter here.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={fetchFormer}
-            className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white font-medium px-3.5 py-2.5 rounded-xl transition text-xs border border-white/10 cursor-pointer"
-            title="Refresh records"
+            onClick={() => void fetchFormer()}
+            className="inline-flex h-10 items-center gap-1.5 rounded-ctl border border-hairline-strong bg-surface hover:bg-wash px-3.5 text-[13px] font-semibold text-ink transition-colors cursor-pointer"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             Refresh
           </button>
-          <button
-            onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs shadow-md"
+          <Link
+            to="/dashboard/offboarding"
+            className="inline-flex h-10 items-center gap-1.5 rounded-ctl bg-pine hover:bg-pine px-4 text-[13px] font-semibold text-white transition-colors"
           >
-            <Plus size={16} /> Record Employee Exit
-          </button>
+            Active exits <ArrowRight size={14} />
+          </Link>
         </div>
       </div>
 
+      {!hasBackend && (
+        <div className="p-4 bg-wash border border-hairline rounded-xl text-[13px] text-muted">
+          Former employees need the server. Connect the backend to see them.
+        </div>
+      )}
+
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center justify-between">
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-[13px] flex items-center justify-between">
           <div className="flex items-center gap-2">
             <AlertCircle size={16} />
             <span>{error}</span>
           </div>
-          <button onClick={fetchFormer} className="font-bold underline cursor-pointer">
-            Try Again
+          <button onClick={() => void fetchFormer()} className="font-semibold underline cursor-pointer">
+            Try again
           </button>
         </div>
       )}
 
-      {/* Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-xs">
-          <span className="text-muted text-xs font-medium">Total Exit Archives</span>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="bg-white p-4 rounded-xl">
+          <span className="text-muted text-xs font-medium">Former employees</span>
           <p className="text-2xl font-bold text-ink mt-1">{former.length}</p>
-          <span className="text-[11px] text-muted mt-1 inline-block">Offboarded employees</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-xs">
-          <span className="text-muted text-xs font-medium">F&F Settled</span>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">{settledCount}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 inline-block">
-            Accounts Disbursed & Closed
-          </span>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-xs">
-          <span className="text-muted text-xs font-medium">In Process Settlement</span>
-          <p className="text-2xl font-bold text-amber-600 mt-1">{inProcessCount}</p>
-          <span className="text-[11px] text-amber-600 font-semibold mt-1 inline-block">
-            Awaiting Clearance / Audit
-          </span>
+        <div className="bg-white p-4 rounded-xl">
+          <span className="text-muted text-xs font-medium">Total F&F paid</span>
+          <p className="text-2xl font-bold text-emerald-600 mt-1">{money(totalSettled)}</p>
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div className="bg-white rounded-xl border border-hairline shadow-xs p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="relative w-full sm:w-80">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
-            placeholder="Search former employees by name, role, department..."
+            placeholder="Search by name, role or department"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-hairline focus:border-indigo-500 focus:outline-none bg-wash/30"
+            className="w-full pl-9 pr-3 py-1.5 text-[13px] rounded-lg border border-hairline focus:border-pine focus:outline-none bg-wash/30"
           />
         </div>
         <span className="text-xs text-muted font-medium">
-          Showing {former.length} archived record{former.length === 1 ? '' : 's'}
+          {former.length} record{former.length === 1 ? '' : 's'}
         </span>
       </div>
 
-      {/* Table */}
-      <div className="bg-white rounded-2xl border border-hairline shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-xs text-muted">
-            <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-indigo-600" />
-            Loading exit archives...
+          <div className="p-12 text-center text-[13px] text-muted">
+            <RefreshCw size={22} className="animate-spin mx-auto mb-2 text-pine" />
+            Loading…
           </div>
         ) : former.length === 0 ? (
-          <div className="p-12 text-center text-xs text-muted space-y-2">
+          <div className="p-12 text-center text-[13px] text-muted space-y-2">
             <Users size={32} className="mx-auto text-slate-300" />
-            <p className="font-semibold text-ink">No former employee records found</p>
-            <p className="text-[11px]">Click 'Record Employee Exit' to archive offboarded staff.</p>
+            <p className="font-semibold text-ink">No former employees yet</p>
+            <p className="text-[12px]">Someone appears here once their exit is closed in Offboarding.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full text-left text-[13px]">
               <thead className="bg-wash/80 border-b border-hairline text-muted font-semibold uppercase text-[10px]">
                 <tr>
-                  <th className="p-3.5">Employee Name</th>
-                  <th className="p-3.5">Designation</th>
+                  <th className="p-3.5">Name</th>
+                  <th className="p-3.5">Role</th>
                   <th className="p-3.5">Department</th>
-                  <th className="p-3.5">Exit Date</th>
-                  <th className="p-3.5">Exit Reason</th>
-                  <th className="p-3.5">F&F Settlement</th>
-                  <th className="p-3.5">Relieving Certificate</th>
-                  <th className="p-3.5 text-right">Actions</th>
+                  <th className="p-3.5">Last working day</th>
+                  <th className="p-3.5">Exit type</th>
+                  <th className="p-3.5">F&F</th>
+                  <th className="p-3.5 text-right">Relieving letter</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
                 {former.map((emp) => (
                   <tr key={emp.id} className="hover:bg-wash/30 transition">
-                    <td className="p-3.5 font-semibold text-ink">
+                    <td className="p-3.5 font-medium text-ink">
                       <div className="flex items-center gap-2">
-                        <div className="size-7 rounded-full bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-[10px]">
+                        <div className="size-7 rounded-full bg-slate-100 text-slate-700 font-semibold flex items-center justify-center text-[10px]">
                           {emp.name.slice(0, 2).toUpperCase()}
                         </div>
-                        <span>{emp.name}</span>
+                        <div>
+                          <div>{emp.name}</div>
+                          {emp.employeeCode && <div className="text-[11px] text-muted">{emp.employeeCode}</div>}
+                        </div>
                       </div>
                     </td>
-                    <td className="p-3.5 text-muted font-medium">{emp.jobTitle}</td>
-                    <td className="p-3.5 text-muted font-medium">{emp.department}</td>
-                    <td className="p-3.5 text-muted font-mono">{emp.exitDate}</td>
-                    <td className="p-3.5 text-muted max-w-[140px] truncate">
-                      {emp.exitReason || 'Resignation'}
+                    <td className="p-3.5 text-muted">{emp.jobTitle}</td>
+                    <td className="p-3.5 text-muted">{emp.department}</td>
+                    <td className="p-3.5 text-muted tnum">{emp.exitDate}</td>
+                    <td className="p-3.5 text-muted">
+                      <div>{EXIT_TYPE_LABEL[emp.type] ?? emp.type}</div>
+                      <div className="max-w-[180px] truncate text-[11px]" title={emp.exitReason}>
+                        {emp.exitReason}
+                      </div>
                     </td>
                     <td className="p-3.5">
-                      <span
-                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                          emp.fnfStatus === 'SETTLED'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : 'bg-amber-100 text-amber-800'
-                        }`}
-                      >
-                        {emp.fnfStatus === 'SETTLED' ? (
-                          <CheckCircle2 size={10} />
-                        ) : (
-                          <Clock size={10} />
-                        )}
-                        {emp.fnfStatus}
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-100 text-emerald-800">
+                        <CheckCircle2 size={11} />
+                        {emp.settledAmount != null ? money(emp.settledAmount) : 'Settled'}
                       </span>
                     </td>
-                    <td className="p-3.5">
+                    <td className="p-3.5 text-right">
                       <button
-                        onClick={() => handleDownloadRelieving(emp.id)}
+                        onClick={() => void handleDownloadRelieving(emp)}
                         disabled={downloadingId === emp.id}
-                        className="text-indigo-600 font-bold hover:underline flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="inline-flex items-center gap-1 text-pine font-medium hover:underline cursor-pointer disabled:opacity-50"
                       >
                         <Download size={13} />
-                        {downloadingId === emp.id ? 'Generating...' : 'Relieving Certificate'}
+                        {downloadingId === emp.id ? 'Preparing…' : 'Download PDF'}
                       </button>
-                    </td>
-                    <td className="p-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <select
-                          value={emp.fnfStatus}
-                          onChange={(e) =>
-                            handleFnfChange(
-                              emp.id,
-                              e.target.value as FormerEmployee['fnfStatus'],
-                            )
-                          }
-                          className="text-[10px] font-semibold bg-wash border border-hairline rounded px-2 py-1 focus:outline-none cursor-pointer"
-                        >
-                          <option value="IN_PROCESS">In Process</option>
-                          <option value="SETTLED">Settled</option>
-                        </select>
-                        <button
-                          onClick={() => handleDelete(emp.id)}
-                          className="p-1 text-slate-300 hover:text-rose-600 rounded transition cursor-pointer"
-                          title="Delete archive"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
                     </td>
                   </tr>
                 ))}
@@ -316,123 +213,6 @@ export default function FormerEmployeesPage() {
           </div>
         )}
       </div>
-
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-xs p-4">
-          <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl border border-hairline">
-            <div className="flex items-center justify-between pb-3 border-b border-hairline mb-4">
-              <h3 className="text-base font-bold text-ink flex items-center gap-2">
-                <Users size={18} className="text-indigo-600" />
-                Record Employee Exit & Archival
-              </h3>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-muted hover:text-ink font-bold text-sm"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block text-muted font-semibold mb-1">Employee Full Name</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Siddharth Verma"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-muted font-semibold mb-1">Designation</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="e.g. Senior Frontend Dev"
-                    value={jobTitle}
-                    onChange={(e) => setJobTitle(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-muted font-semibold mb-1">Department</label>
-                  <select
-                    value={department}
-                    onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-indigo-500 focus:outline-none bg-white cursor-pointer"
-                  >
-                    <option value="Engineering">Engineering</option>
-                    <option value="Product">Product</option>
-                    <option value="Design">Design</option>
-                    <option value="Marketing">Marketing</option>
-                    <option value="Human Resources">Human Resources</option>
-                    <option value="Operations">Operations</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-muted font-semibold mb-1">Official Exit Date</label>
-                  <input
-                    type="date"
-                    required
-                    value={exitDate}
-                    onChange={(e) => setExitDate(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-indigo-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-muted font-semibold mb-1">F&F Settlement Status</label>
-                  <select
-                    value={fnfStatus}
-                    onChange={(e) =>
-                      setFnfStatus(e.target.value as FormerEmployee['fnfStatus'])
-                    }
-                    className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-indigo-500 focus:outline-none bg-white cursor-pointer"
-                  >
-                    <option value="IN_PROCESS">In Process</option>
-                    <option value="SETTLED">Settled</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-muted font-semibold mb-1">Exit Reason</label>
-                <input
-                  type="text"
-                  placeholder="e.g. Higher Education / Relocation"
-                  value={exitReason}
-                  onChange={(e) => setExitReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-indigo-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-hairline">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-lg border border-hairline text-muted hover:bg-wash font-semibold"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold shadow-xs cursor-pointer disabled:opacity-50"
-                >
-                  {submitting ? 'Archiving...' : 'Record Exit'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   )
 }

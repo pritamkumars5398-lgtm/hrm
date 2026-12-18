@@ -260,9 +260,9 @@ export default function SubscriptionsListPage() {
       </div>
 
       {/* TABS & FILTERS */}
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] p-4 shadow-xs space-y-4">
+      <div className="bg-white rounded-2xl border border-hairline p-4 space-y-4">
         {/* Status Tabs */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-[#E7EAE6]">
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 border-b border-hairline">
           {[
             { key: 'all', label: 'All Subscriptions' },
             { key: 'active', label: 'Active' },
@@ -281,8 +281,8 @@ export default function SubscriptionsListPage() {
               }}
               className={`px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all ${
                 activeTab === tab.key
-                  ? 'bg-[#0F2D2A] text-white shadow-xs'
-                  : 'text-[#6B7770] hover:bg-gray-100 hover:text-[#14201C]'
+                  ? 'bg-pine-deep text-white'
+                  : 'text-muted hover:bg-gray-100 hover:text-ink'
               }`}
             >
               {tab.label}
@@ -293,13 +293,13 @@ export default function SubscriptionsListPage() {
         {/* Filter controls */}
         <div className="flex flex-col md:flex-row items-center justify-between gap-4">
           <form onSubmit={handleSearchSubmit} className="flex-1 w-full relative">
-            <Search className="w-4 h-4 text-[#6B7770] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by company name, slug, or admin email..."
-              className="w-full text-xs rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] pl-10 pr-4 py-2.5 text-[#14201C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#52B183]/30 focus:border-[#3F9468]"
+              className="w-full text-xs rounded-xl border border-hairline bg-paper pl-10 pr-4 py-2.5 text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
             />
           </form>
 
@@ -310,7 +310,7 @@ export default function SubscriptionsListPage() {
                 setPlanFilter(e.target.value);
                 setPage(1);
               }}
-              className="text-xs rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] px-3 py-2 text-[#14201C]"
+              className="text-xs rounded-xl border border-hairline bg-paper px-3 py-2 text-ink"
             >
               <option value="">All Plans</option>
               <option value="silver">Silver</option>
@@ -324,7 +324,7 @@ export default function SubscriptionsListPage() {
                 setCycleFilter(e.target.value);
                 setPage(1);
               }}
-              className="text-xs rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] px-3 py-2 text-[#14201C]"
+              className="text-xs rounded-xl border border-hairline bg-paper px-3 py-2 text-ink"
             >
               <option value="">All Cycles</option>
               <option value="monthly">Monthly</option>
@@ -334,7 +334,7 @@ export default function SubscriptionsListPage() {
             <button
               type="button"
               onClick={fetchSubscriptions}
-              className="p-2 text-[#6B7770] hover:text-[#14201C] hover:bg-gray-100 rounded-lg transition-colors"
+              className="p-2 text-muted hover:text-ink hover:bg-gray-100 rounded-lg transition-colors"
               title="Refresh subscriptions"
             >
               <RotateCw className="w-4 h-4" />
@@ -344,11 +344,11 @@ export default function SubscriptionsListPage() {
       </div>
 
       {/* SUBSCRIPTIONS TABLE */}
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-hairline overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E7EAE6] text-[11px] font-semibold text-[#6B7770] uppercase tracking-wider bg-[#F8F9F7]/50">
+              <tr className="border-b border-hairline text-[11px] font-semibold text-muted uppercase tracking-wider bg-paper/50">
                 <th className="py-3 px-4">Company</th>
                 <th className="py-3 px-4">Tier</th>
                 <th className="py-3 px-4">Billing Cycle</th>
@@ -359,16 +359,16 @@ export default function SubscriptionsListPage() {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7EAE6]">
+            <tbody className="divide-y divide-hairline">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-sm text-[#6B7770]">
+                  <td colSpan={8} className="py-12 text-center text-sm text-muted">
                     Loading subscription fleet...
                   </td>
                 </tr>
               ) : !subscriptions || subscriptions.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-sm text-[#6B7770]">
+                  <td colSpan={8} className="py-12 text-center text-sm text-muted">
                     No subscriptions found for active criteria.
                   </td>
                 </tr>
@@ -379,22 +379,22 @@ export default function SubscriptionsListPage() {
                   const isPast = days < 0;
 
                   return (
-                    <tr key={sub.id} className="hover:bg-[#F8F9F7]/70 transition-colors">
+                    <tr key={sub.id} className="hover:bg-paper/70 transition-colors">
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#14201C]">{sub.companyName}</div>
-                        <div className="text-[11px] text-[#6B7770] font-mono">{sub.adminEmail}</div>
+                        <div className="font-semibold text-ink">{sub.companyName}</div>
+                        <div className="text-[11px] text-muted font-mono">{sub.adminEmail}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         <PlanBadge plan={sub.planKey} />
                       </td>
-                      <td className="py-3.5 px-4 capitalize text-[#14201C] font-medium">
+                      <td className="py-3.5 px-4 capitalize text-ink font-medium">
                         {sub.billingCycle}
                       </td>
                       <td className="py-3.5 px-4">
                         <StatusPill status={sub.status} />
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="text-[#14201C] font-medium">
+                        <div className="text-ink font-medium">
                           {sub.endDate ? new Date(sub.endDate).toLocaleDateString('en-IN', {
                             timeZone: 'Asia/Kolkata',
                             day: '2-digit',
@@ -402,7 +402,7 @@ export default function SubscriptionsListPage() {
                             year: 'numeric',
                           }) : '—'}
                         </div>
-                        <div className={`text-[10px] font-semibold ${isPast ? 'text-rose-600' : isExpiring ? 'text-amber-600' : 'text-[#6B7770]'}`}>
+                        <div className={`text-[10px] font-semibold ${isPast ? 'text-rose-600' : isExpiring ? 'text-amber-600' : 'text-muted'}`}>
                           {isPast ? `${Math.abs(days)}d past` : `${days}d left`}
                         </div>
                       </td>
@@ -419,7 +419,7 @@ export default function SubscriptionsListPage() {
                           {sub.autoRenew ? 'ON' : 'OFF'}
                         </button>
                       </td>
-                      <td className="py-3.5 px-4 text-[#6B7770]">
+                      <td className="py-3.5 px-4 text-muted">
                         {sub.employeeCount || 0} / {sub.employeeLimit === -1 ? '∞' : sub.employeeLimit || 25}
                       </td>
                       <td className="py-3.5 px-4 text-right">
@@ -431,17 +431,17 @@ export default function SubscriptionsListPage() {
                               setSelectedSub(sub);
                               setReminderModalOpen(true);
                             }}
-                            className="p-1.5 rounded-lg text-[#0F2D2A] bg-[#52B183]/10 hover:bg-[#52B183]/20 transition-colors"
+                            className="p-1.5 rounded-lg text-pine-deep bg-pine/10 hover:bg-pine/20 transition-colors"
                             title="Send reminder notice now"
                           >
-                            <Bell className="w-3.5 h-3.5 text-[#3F9468]" />
+                            <Bell className="w-3.5 h-3.5 text-pine" />
                           </button>
 
                           {/* RENEW */}
                           <button
                             type="button"
                             onClick={() => handleRenew(sub)}
-                            className="px-2.5 py-1 text-xs font-medium text-[#3F9468] hover:bg-[#52B183]/10 rounded-lg transition-colors"
+                            className="px-2.5 py-1 text-xs font-medium text-pine hover:bg-pine/10 rounded-lg transition-colors"
                             title="Renew 1 billing cycle"
                           >
                             Renew
@@ -454,7 +454,7 @@ export default function SubscriptionsListPage() {
                               setSelectedSub(sub);
                               setExtendModalOpen(true);
                             }}
-                            className="px-2.5 py-1 text-xs font-medium text-[#6B7770] hover:bg-gray-100 rounded-lg transition-colors"
+                            className="px-2.5 py-1 text-xs font-medium text-muted hover:bg-gray-100 rounded-lg transition-colors"
                           >
                             Extend
                           </button>
@@ -467,7 +467,7 @@ export default function SubscriptionsListPage() {
                               setNewPlan(sub.planKey);
                               setChangePlanModalOpen(true);
                             }}
-                            className="px-2.5 py-1 text-xs font-medium text-[#6B7770] hover:bg-gray-100 rounded-lg transition-colors"
+                            className="px-2.5 py-1 text-xs font-medium text-muted hover:bg-gray-100 rounded-lg transition-colors"
                           >
                             Plan
                           </button>
@@ -497,7 +497,7 @@ export default function SubscriptionsListPage() {
 
         {/* PAGINATION */}
         {totalPages > 1 && (
-          <div className="p-4 border-t border-[#E7EAE6] flex items-center justify-between text-xs text-[#6B7770]">
+          <div className="p-4 border-t border-hairline flex items-center justify-between text-xs text-muted">
             <div>
               Showing page {page} of {totalPages} ({total} entries)
             </div>
@@ -506,7 +506,7 @@ export default function SubscriptionsListPage() {
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="px-3 py-1.5 rounded-lg border border-[#E7EAE6] bg-white hover:bg-gray-50 disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg border border-hairline bg-white hover:bg-gray-50 disabled:opacity-40"
               >
                 Previous
               </button>
@@ -514,7 +514,7 @@ export default function SubscriptionsListPage() {
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="px-3 py-1.5 rounded-lg border border-[#E7EAE6] bg-white hover:bg-gray-50 disabled:opacity-40"
+                className="px-3 py-1.5 rounded-lg border border-hairline bg-white hover:bg-gray-50 disabled:opacity-40"
               >
                 Next
               </button>
@@ -537,19 +537,19 @@ export default function SubscriptionsListPage() {
       {/* EXTEND MODAL */}
       {extendModalOpen && selectedSub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] p-6 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="text-base font-serif font-bold text-[#14201C]">
+          <div className="bg-white rounded-2xl border border-hairline p-6 max-w-md w-full shadow-2xl space-y-4">
+            <h3 className="text-base font-serif font-bold text-ink">
               Extend Subscription: {selectedSub.companyName}
             </h3>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Number of Days to Extend
               </label>
               <select
                 value={extendDays}
                 onChange={(e) => setExtendDays(parseInt(e.target.value, 10))}
-                className="w-full text-sm rounded-xl border border-[#E7EAE6] px-3 py-2 text-[#14201C]"
+                className="w-full text-sm rounded-xl border border-hairline px-3 py-2 text-ink"
               >
                 <option value={7}>7 Days (1 Week)</option>
                 <option value={14}>14 Days (2 Weeks)</option>
@@ -560,7 +560,7 @@ export default function SubscriptionsListPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Mandatory Reason (Audit Logged)
               </label>
               <textarea
@@ -568,7 +568,7 @@ export default function SubscriptionsListPage() {
                 value={extendReason}
                 onChange={(e) => setExtendReason(e.target.value)}
                 placeholder="e.g. Granted courtesy extension pending bank transfer"
-                className="w-full text-xs rounded-xl border border-[#E7EAE6] p-3 text-[#14201C]"
+                className="w-full text-xs rounded-xl border border-hairline p-3 text-ink"
               />
             </div>
 
@@ -576,7 +576,7 @@ export default function SubscriptionsListPage() {
               <button
                 type="button"
                 onClick={() => setExtendModalOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-[#6B7770]"
+                className="px-4 py-2 text-xs font-medium text-muted"
               >
                 Cancel
               </button>
@@ -584,7 +584,7 @@ export default function SubscriptionsListPage() {
                 type="button"
                 onClick={handleExtendSubmit}
                 disabled={actionLoading}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#52B183] rounded-xl hover:opacity-95"
+                className="px-4 py-2 text-xs font-semibold text-white bg-pine rounded-xl hover:opacity-95"
               >
                 {actionLoading ? 'Extending...' : 'Apply Extension'}
               </button>
@@ -596,19 +596,19 @@ export default function SubscriptionsListPage() {
       {/* CHANGE PLAN MODAL */}
       {changePlanModalOpen && selectedSub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] p-6 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="text-base font-serif font-bold text-[#14201C]">
+          <div className="bg-white rounded-2xl border border-hairline p-6 max-w-md w-full shadow-2xl space-y-4">
+            <h3 className="text-base font-serif font-bold text-ink">
               Change Plan: {selectedSub.companyName}
             </h3>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Select New Plan Tier
               </label>
               <select
                 value={newPlan}
                 onChange={(e) => setNewPlan(e.target.value as any)}
-                className="w-full text-sm rounded-xl border border-[#E7EAE6] px-3 py-2 text-[#14201C]"
+                className="w-full text-sm rounded-xl border border-hairline px-3 py-2 text-ink"
               >
                 <option value="silver">Silver Tier (up to 25 employees)</option>
                 <option value="gold">Gold Tier (up to 150 employees)</option>
@@ -624,7 +624,7 @@ export default function SubscriptionsListPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Reason / Note
               </label>
               <input
@@ -632,7 +632,7 @@ export default function SubscriptionsListPage() {
                 value={changePlanReason}
                 onChange={(e) => setChangePlanReason(e.target.value)}
                 placeholder="e.g. Upgraded to Gold tier on request"
-                className="w-full text-xs rounded-xl border border-[#E7EAE6] px-3 py-2 text-[#14201C]"
+                className="w-full text-xs rounded-xl border border-hairline px-3 py-2 text-ink"
               />
             </div>
 
@@ -640,7 +640,7 @@ export default function SubscriptionsListPage() {
               <button
                 type="button"
                 onClick={() => setChangePlanModalOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-[#6B7770]"
+                className="px-4 py-2 text-xs font-medium text-muted"
               >
                 Cancel
               </button>
@@ -648,7 +648,7 @@ export default function SubscriptionsListPage() {
                 type="button"
                 onClick={handleChangePlanSubmit}
                 disabled={actionLoading}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#52B183] rounded-xl hover:opacity-95"
+                className="px-4 py-2 text-xs font-semibold text-white bg-pine rounded-xl hover:opacity-95"
               >
                 {actionLoading ? 'Updating...' : 'Update Plan'}
               </button>
@@ -660,32 +660,32 @@ export default function SubscriptionsListPage() {
       {/* RECORD PAYMENT MODAL */}
       {paymentModalOpen && selectedSub && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] p-6 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="text-base font-serif font-bold text-[#14201C]">
+          <div className="bg-white rounded-2xl border border-hairline p-6 max-w-md w-full shadow-2xl space-y-4">
+            <h3 className="text-base font-serif font-bold text-ink">
               Record Manual Payment: {selectedSub.companyName}
             </h3>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Payment Amount (INR)
               </label>
               <input
                 type="number"
                 value={paymentAmount}
                 onChange={(e) => setPaymentAmount(parseInt(e.target.value, 10) || 0)}
-                className="w-full text-sm rounded-xl border border-[#E7EAE6] px-3 py-2 text-[#14201C]"
+                className="w-full text-sm rounded-xl border border-hairline px-3 py-2 text-ink"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                   Payment Method
                 </label>
                 <select
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
-                  className="w-full text-xs rounded-xl border border-[#E7EAE6] px-3 py-2 text-[#14201C]"
+                  className="w-full text-xs rounded-xl border border-hairline px-3 py-2 text-ink"
                 >
                   <option value="UPI">UPI</option>
                   <option value="CARD">Debit / Credit Card</option>
@@ -694,7 +694,7 @@ export default function SubscriptionsListPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                   UTR / Reference No
                 </label>
                 <input
@@ -702,12 +702,12 @@ export default function SubscriptionsListPage() {
                   value={paymentRef}
                   onChange={(e) => setPaymentRef(e.target.value)}
                   placeholder="e.g. UTR12345678"
-                  className="w-full text-xs rounded-xl border border-[#E7EAE6] px-3 py-2 text-[#14201C]"
+                  className="w-full text-xs rounded-xl border border-hairline px-3 py-2 text-ink"
                 />
               </div>
             </div>
 
-            <p className="text-[11px] text-[#6B7770]">
+            <p className="text-[11px] text-muted">
               Generates a GST compliant invoice record with 18% tax calculation, appends to subscription history, and reactivates account if currently in grace or expired.
             </p>
 
@@ -715,7 +715,7 @@ export default function SubscriptionsListPage() {
               <button
                 type="button"
                 onClick={() => setPaymentModalOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-[#6B7770]"
+                className="px-4 py-2 text-xs font-medium text-muted"
               >
                 Cancel
               </button>
@@ -723,7 +723,7 @@ export default function SubscriptionsListPage() {
                 type="button"
                 onClick={handleRecordPaymentSubmit}
                 disabled={actionLoading}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#52B183] rounded-xl hover:opacity-95"
+                className="px-4 py-2 text-xs font-semibold text-white bg-pine rounded-xl hover:opacity-95"
               >
                 {actionLoading ? 'Recording...' : 'Record Payment'}
               </button>

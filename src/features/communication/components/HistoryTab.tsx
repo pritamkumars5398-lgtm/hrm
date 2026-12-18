@@ -158,7 +158,7 @@ export default function HistoryTab({ onDuplicate, onSuccess }: HistoryTabProps) 
   return (
     <div className="space-y-4">
       {/* Search & Filter Toolbar */}
-      <Card className="p-3.5 bg-white border border-black/5 shadow-2xs">
+      <Card className="p-3.5 bg-white border border-black/5">
         <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
           {/* Search Input */}
           <div className="relative w-full sm:w-80">
@@ -214,7 +214,7 @@ export default function HistoryTab({ onDuplicate, onSuccess }: HistoryTabProps) 
       </Card>
 
       {/* History Table */}
-      <Card className="bg-white border border-black/5 shadow-xs overflow-hidden">
+      <Card className="bg-white border border-black/5 overflow-hidden">
         {loading ? (
           <div className="py-16 text-center text-xs text-ink-muted">Loading history records...</div>
         ) : paginated.length === 0 ? (

@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
-import { ShieldCheck, Plus, Scale, Tag, User, HelpCircle } from 'lucide-react'
+import { Plus, Scale, HelpCircle, AlertCircle } from 'lucide-react'
+import { apiErrorMessage } from '@/services/apiClient'
 import { complianceService } from './complianceService'
 import type { ComplianceRequirement } from './complianceService'
 
-export default function RequirementsView() {
+export default function RequirementsView({ canManage }: { canManage: boolean }) {
   const [requirements, setRequirements] = useState<ComplianceRequirement[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+  const [saving, setSaving] = useState(false)
   const [showAddModal, setShowAddModal] = useState(false)
 
   // Form states
@@ -22,9 +26,10 @@ export default function RequirementsView() {
 
   const fetchRequirements = () => {
     setLoading(true)
+    setError(null)
     complianceService.getRequirements()
       .then(setRequirements)
-      .catch(console.error)
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load requirements.')))
       .finally(() => setLoading(false))
   }
 
@@ -35,6 +40,8 @@ export default function RequirementsView() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     if (!code || !name) return
+    setSaving(true)
+    setFormError(null)
 
     complianceService.createRequirement({
       code,
@@ -63,7 +70,8 @@ export default function RequirementsView() {
         setVerificationRequired(false)
         setApplicabilityRules('{}')
       })
-      .catch(console.error)
+      .catch((err) => setFormError(apiErrorMessage(err, 'Could not save the requirement.')))
+      .finally(() => setSaving(false))
   }
 
   if (loading && requirements.length === 0) {
@@ -73,23 +81,32 @@ export default function RequirementsView() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h3 className="font-bold text-sm text-ink">Regulatory Compliance Requirements</h3>
+        <h3 className="font-bold text-sm text-ink">Requirements</h3>
+        {canManage && (
         <button
           onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer text-xs shadow-sm transition"
+          className="flex items-center gap-1.5 bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl cursor-pointer text-xs transition"
         >
-          <Plus size={14} /> Add Requirement
+          <Plus size={14} /> Add requirement
         </button>
+        )}
       </div>
+
+      {error && (
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center justify-between">
+          <span className="flex items-center gap-2"><AlertCircle size={16} /> {error}</span>
+          <button onClick={fetchRequirements} className="font-bold underline cursor-pointer">Try again</button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {requirements.length === 0 ? (
-          <div className="p-6 text-center text-muted text-xs col-span-full bg-white rounded-2xl border border-hairline shadow-sm">
-            No compliance requirements defined yet. Click "Add Requirement" to create one.
+          <div className="p-6 text-center text-muted text-xs col-span-full bg-white rounded-2xl">
+            {canManage ? 'No requirements yet. Click "Add requirement" to create one.' : 'No requirements yet.'}
           </div>
         ) : (
           requirements.map(req => (
-            <div key={req.id} className="bg-white p-5 rounded-2xl border border-hairline shadow-sm flex flex-col justify-between space-y-4">
+            <div key={req.id} className="bg-white p-5 rounded-2xl flex flex-col justify-between space-y-4">
               <div>
                 <div className="flex items-center justify-between text-[10px] font-bold text-cyan-600 uppercase">
                   <span className="flex items-center gap-1"><Scale size={11} /> {req.category}</span>
@@ -117,8 +134,12 @@ export default function RequirementsView() {
       {/* Add Modal */}
       {showAddModal && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-fade-in">
-          <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-hairline shadow-2xl max-w-lg w-full p-6 space-y-4">
-            <h3 className="text-base font-bold font-display text-ink border-b border-hairline pb-3">Create Compliance Requirement</h3>
+          <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-6 space-y-4">
+            <h3 className="text-base font-bold font-display text-ink border-b border-hairline pb-3">Add requirement</h3>
+
+            {formError && (
+              <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">{formError}</div>
+            )}
 
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1">
@@ -247,9 +268,10 @@ export default function RequirementsView() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold shadow-sm transition cursor-pointer"
+                disabled={saving}
+                className="px-4 py-2 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold transition cursor-pointer disabled:opacity-50"
               >
-                Save Requirement
+                {saving ? 'Saving...' : 'Save requirement'}
               </button>
             </div>
           </form>

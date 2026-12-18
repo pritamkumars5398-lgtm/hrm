@@ -6,11 +6,11 @@ type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
   // Accent is reserved for primary actions only — §7.3
-  primary: 'bg-[#059669] hover:bg-[#047857] text-white border border-transparent transition-all duration-200',
+  primary: 'bg-pine hover:bg-pine-deep text-white border border-transparent transition-all duration-200',
   secondary: 'bg-surface text-ink border border-hairline-strong hover:bg-wash',
   ghost: 'bg-transparent text-ink border border-transparent hover:bg-wash',
   inverse: 'bg-paper text-pine-deep border border-paper hover:bg-white',
-  premium: 'bg-[#059669] hover:bg-[#047857] text-white border border-transparent transition-all duration-200 hover:shadow-md',
+  premium: 'bg-pine hover:bg-pine-deep text-white border border-transparent transition-all duration-200',
   danger: 'bg-clay text-white border border-clay hover:bg-clay/90 hover:border-clay/90 transition-all duration-200',
 }
 

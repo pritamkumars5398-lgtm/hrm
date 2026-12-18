@@ -1,12 +1,19 @@
-import { useState } from 'react'
-import { Bell, CheckCircle2, Clock, Info, ShieldAlert, Sparkles, Trash2 } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { AlertCircle, Bell, CheckCircle2 } from 'lucide-react'
 import Card from '@/shared/components/Card'
+import { Tabs, TabPanel } from '@/shared/components/Tabs'
 import { useNotificationsStore } from '@/features/notifications/store/notificationsStore'
 import { timeAgo } from '@/shared/utils/timeAgo'
 
 export default function NotificationsPage() {
-  const { notifications, markRead, markAllRead } = useNotificationsStore()
+  const { status, notifications, load, markRead, markAllRead } = useNotificationsStore()
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    void load({ force: true })
+  }, [load])
 
   const list = filter === 'unread' ? notifications.filter(n => !n.read) : notifications
 
@@ -25,24 +32,16 @@ export default function NotificationsPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center bg-surface border border-hairline p-1 rounded-xl text-xs font-semibold">
-            <button
-              onClick={() => setFilter('all')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                filter === 'all' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-muted hover:text-ink'
-              }`}
-            >
-              All
-            </button>
-            <button
-              onClick={() => setFilter('unread')}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                filter === 'unread' ? 'bg-emerald-600 text-white shadow-2xs' : 'text-muted hover:text-ink'
-              }`}
-            >
-              Unread
-            </button>
-          </div>
+          <Tabs
+            variant="pill"
+            aria-label="Filter notifications"
+            tabs={[
+              { key: 'all', label: 'All' },
+              { key: 'unread', label: 'Unread' },
+            ]}
+            value={filter}
+            onChange={setFilter}
+          />
 
           <button
             onClick={() => void markAllRead()}
@@ -53,7 +52,18 @@ export default function NotificationsPage() {
         </div>
       </div>
 
+      {status === 'error' && (
+        <div role="alert" className="flex items-center gap-2.5 rounded-ctl border border-clay/30 bg-clay/5 p-3">
+          <AlertCircle size={15} className="shrink-0 text-clay" />
+          <p className="text-[13px] text-clay">We could not load your notifications.</p>
+          <button type="button" onClick={() => void load({ force: true })} className="ml-auto text-[12.5px] font-medium text-clay underline">
+            Try again
+          </button>
+        </div>
+      )}
+
       {/* Notifications List */}
+      <TabPanel tabKey={filter}>
       <Card flush className="overflow-hidden">
         {list.length === 0 ? (
           <div className="p-12 text-center space-y-2">
@@ -70,7 +80,11 @@ export default function NotificationsPage() {
             {list.map((n) => (
               <li
                 key={n.id}
-                onClick={() => { if (!n.read) void markRead(n.id) }}
+                onClick={() => {
+                  if (!n.read) void markRead(n.id)
+                  // Only follow links inside the app.
+                  if (n.link && n.link.startsWith('/dashboard')) navigate(n.link)
+                }}
                 className={`p-4 flex items-start gap-4 transition hover:bg-wash/40 cursor-pointer ${
                   !n.read ? 'bg-emerald-50/20' : ''
                 }`}
@@ -101,6 +115,7 @@ export default function NotificationsPage() {
           </ul>
         )}
       </Card>
+      </TabPanel>
     </div>
   )
 }

@@ -1,109 +1,180 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import {
   LifeBuoy,
   Plus,
   Search,
-  CheckCircle,
-  Clock,
-  Trash2,
   RefreshCw,
   AlertCircle,
-  ShieldCheck,
   AlertTriangle,
+  MessageSquare,
+  Send,
 } from 'lucide-react'
 import {
   helpdeskService,
   type Ticket,
-  type CreateTicketPayload,
+  type TicketStatus,
 } from '../../services/helpdeskService'
+import { apiErrorMessage } from '@/services/apiClient'
+import { useAuthStore } from '@/features/auth/store/authStore'
+import { hasPermission } from '@/shared/config/navigation'
+import Drawer from '@/shared/components/Drawer'
+import { Tabs, TabPanel } from '@/shared/components/Tabs'
+
+const STATUS_LABEL: Record<TicketStatus, string> = {
+  OPEN: 'Open',
+  IN_PROGRESS: 'In progress',
+  RESOLVED: 'Resolved',
+  CLOSED: 'Closed',
+}
+
+function statusClass(status: TicketStatus): string {
+  if (status === 'RESOLVED' || status === 'CLOSED') return 'bg-emerald-100 text-emerald-800'
+  if (status === 'IN_PROGRESS') return 'bg-amber-100 text-amber-800'
+  return 'bg-rose-100 text-rose-800'
+}
 
 export default function HelpdeskPage() {
-  const [tickets, setTickets] = useState<Ticket[]>([])
+  const user = useAuthStore((s) => s.user)
+  // Same rule as the API: the module's manage key, or HR's employees.manage.
+  const canManage =
+    hasPermission(user?.permissions, 'helpdesk.manage') ||
+    hasPermission(user?.permissions, 'employees.manage')
+
+  const [view, setView] = useState<'mine' | 'all'>('mine')
+  const [mine, setMine] = useState<Ticket[]>([])
+  const [all, setAll] = useState<Ticket[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | Ticket['status']>('ALL')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | TicketStatus>('ALL')
+
+  // New ticket
   const [showModal, setShowModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-
-  // Form
+  const [formError, setFormError] = useState<string | null>(null)
   const [subject, setSubject] = useState('')
+  const [description, setDescription] = useState('')
   const [category, setCategory] = useState<Ticket['category']>('IT')
   const [priority, setPriority] = useState<Ticket['priority']>('MEDIUM')
-  const [notes, setNotes] = useState('')
+
+  // Detail drawer
+  const [openId, setOpenId] = useState<string | null>(null)
+  const [comment, setComment] = useState('')
+  const [resolution, setResolution] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [drawerError, setDrawerError] = useState<string | null>(null)
 
   const fetchTickets = useCallback(async () => {
     try {
       setLoading(true)
       setError(null)
-      const data = await helpdeskService.getAll(search, statusFilter)
-      setTickets(data)
+      const [own, everyone] = await Promise.all([
+        helpdeskService.listMine(),
+        canManage ? helpdeskService.listAll() : Promise.resolve([] as Ticket[]),
+      ])
+      setMine(own)
+      setAll(everyone)
     } catch (err: unknown) {
-      console.error('Failed to load tickets:', err)
-      setError('Failed to fetch helpdesk tickets. Please check backend connection.')
+      setError(apiErrorMessage(err, 'Could not load tickets.'))
     } finally {
       setLoading(false)
     }
-  }, [search, statusFilter])
+  }, [canManage])
 
   useEffect(() => {
-    fetchTickets()
+    void fetchTickets()
   }, [fetchTickets])
+
+  const myIds = useMemo(() => new Set(mine.map((t) => t.id)), [mine])
+  const showingAll = canManage && view === 'all'
+  const tickets = showingAll ? all : mine
+  const openTicket = [...all, ...mine].find((t) => t.id === openId) ?? null
+
+  const patchTicket = (id: string, patch: Partial<Ticket>) => {
+    const apply = (list: Ticket[]) => list.map((t) => (t.id === id ? { ...t, ...patch } : t))
+    setAll(apply)
+    setMine(apply)
+  }
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!subject.trim()) return
+    if (!subject.trim() || !description.trim()) return
     try {
       setSubmitting(true)
-      const payload: CreateTicketPayload = {
+      setFormError(null)
+      await helpdeskService.create({
         subject: subject.trim(),
+        description: description.trim(),
         category,
         priority,
-        notes: notes.trim() || undefined,
-      }
-      await helpdeskService.create(payload)
+      })
       setShowModal(false)
       setSubject('')
+      setDescription('')
       setCategory('IT')
       setPriority('MEDIUM')
-      setNotes('')
       await fetchTickets()
     } catch (err: unknown) {
-      console.error('Failed to submit ticket:', err)
-      alert('Could not submit ticket. Please try again.')
+      setFormError(apiErrorMessage(err, 'Could not raise the ticket.'))
     } finally {
       setSubmitting(false)
     }
   }
 
-  const handleStatusChange = async (id: string, newStatus: Ticket['status']) => {
+  /** Optimistic status change; rolls back and shows the error if the server refuses. */
+  const changeStatus = async (ticket: Ticket, status: TicketStatus, resolutionText?: string) => {
+    const before = { status: ticket.status, resolution: ticket.resolution }
+    setBusy(true)
+    setDrawerError(null)
+    patchTicket(ticket.id, { status, ...(resolutionText ? { resolution: resolutionText } : {}) })
     try {
-      await helpdeskService.updateStatus(id, newStatus)
-      setTickets((prev) =>
-        prev.map((t) => (t.id === id ? { ...t, status: newStatus } : t)),
-      )
-    } catch (err: unknown) {
-      console.error('Failed to update ticket status:', err)
-      alert('Failed to update status.')
+      await helpdeskService.updateStatus(ticket.id, {
+        status,
+        ...(resolutionText ? { resolution: resolutionText } : {}),
+      })
+      setResolution('')
+    } catch (err) {
+      patchTicket(ticket.id, before)
+      setDrawerError(apiErrorMessage(err, 'Could not update the ticket.'))
+    } finally {
+      setBusy(false)
     }
   }
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this ticket?')) return
+  const handleComment = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!openTicket || !comment.trim()) return
+    setBusy(true)
+    setDrawerError(null)
     try {
-      await helpdeskService.delete(id)
-      setTickets((prev) => prev.filter((t) => t.id !== id))
-    } catch (err: unknown) {
-      console.error('Failed to delete ticket:', err)
-      alert('Failed to delete ticket.')
+      const comments = await helpdeskService.addComment(openTicket.id, comment.trim())
+      patchTicket(openTicket.id, { comments })
+      setComment('')
+    } catch (err) {
+      setDrawerError(apiErrorMessage(err, 'Could not add the comment.'))
+    } finally {
+      setBusy(false)
     }
   }
+
+  const q = search.toLowerCase().trim()
+  const filtered = tickets.filter(
+    (t) =>
+      (statusFilter === 'ALL' || t.status === statusFilter) &&
+      (!q ||
+        t.subject.toLowerCase().includes(q) ||
+        t.ticketNo.toLowerCase().includes(q) ||
+        (t.employeeName ?? '').toLowerCase().includes(q)),
+  )
 
   const openCount = tickets.filter((t) => t.status === 'OPEN').length
   const inProgressCount = tickets.filter((t) => t.status === 'IN_PROGRESS').length
-  const resolvedCount = tickets.filter(
-    (t) => t.status === 'RESOLVED' || t.status === 'CLOSED',
+  const resolvedCount = tickets.filter((t) => t.status === 'RESOLVED' || t.status === 'CLOSED').length
+  const urgentOpen = tickets.filter(
+    (t) => t.priority === 'URGENT' && t.status !== 'RESOLVED' && t.status !== 'CLOSED',
   ).length
+
+  const canAct = openTicket ? canManage || myIds.has(openTicket.id) : false
 
   return (
     <div className="space-y-6">
@@ -111,16 +182,16 @@ export default function HelpdeskPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 via-rose-950 to-slate-900 text-white p-6 rounded-2xl border border-rose-500/20 shadow-xl">
         <div>
           <div className="flex items-center gap-2 text-rose-400 text-xs font-semibold uppercase tracking-wider mb-1">
-            <LifeBuoy size={14} /> HR, IT & Operations Service Desk
+            <LifeBuoy size={14} /> HR, IT and admin help
           </div>
-          <h1 className="text-2xl font-bold font-display">Employee Helpdesk & SLA Ticketing</h1>
+          <h1 className="text-2xl font-bold font-display">Helpdesk</h1>
           <p className="text-slate-300 text-sm mt-1">
-            Raise support requests, track resolution SLAs, assign tickets, and monitor satisfaction.
+            Raise a ticket, follow its progress, and talk to the team handling it.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
-            onClick={fetchTickets}
+            onClick={() => void fetchTickets()}
             className="flex items-center gap-1.5 bg-white/10 hover:bg-white/20 text-white font-medium px-3.5 py-2.5 rounded-xl transition text-xs border border-white/10"
             title="Refresh tickets"
           >
@@ -128,82 +199,87 @@ export default function HelpdeskPage() {
             Refresh
           </button>
           <button
-            onClick={() => setShowModal(true)}
-            className="flex items-center gap-2 bg-rose-500 hover:bg-rose-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs shadow-md"
+            onClick={() => {
+              setFormError(null)
+              setShowModal(true)
+            }}
+            className="flex items-center gap-2 bg-rose-500 hover:bg-rose-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs"
           >
-            <Plus size={16} /> Raise Ticket
+            <Plus size={16} /> Raise ticket
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center justify-between">
+        <div
+          role="alert"
+          className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center justify-between"
+        >
           <div className="flex items-center gap-2">
             <AlertCircle size={16} />
             <span>{error}</span>
           </div>
-          <button
-            onClick={fetchTickets}
-            className="font-bold underline cursor-pointer"
-          >
-            Try Again
+          <button onClick={() => void fetchTickets()} className="font-bold underline cursor-pointer">
+            Try again
           </button>
         </div>
       )}
 
       {/* Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-xs">
-          <span className="text-muted text-xs font-medium">Open Tickets</span>
+        <div className="bg-white p-4 rounded-xl">
+          <span className="text-muted text-xs font-medium">Open</span>
           <p className="text-2xl font-bold text-rose-600 mt-1">{openCount}</p>
-          <span className="text-[11px] text-rose-600 font-semibold mt-1 inline-block">
-            Awaiting First Response
-          </span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-xs">
-          <span className="text-muted text-xs font-medium">In Progress</span>
+        <div className="bg-white p-4 rounded-xl">
+          <span className="text-muted text-xs font-medium">In progress</span>
           <p className="text-2xl font-bold text-amber-600 mt-1">{inProgressCount}</p>
-          <span className="text-[11px] text-amber-600 font-semibold mt-1 inline-block">
-            Under Investigation
-          </span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-xs">
-          <span className="text-muted text-xs font-medium">Resolved / Closed</span>
+        <div className="bg-white p-4 rounded-xl">
+          <span className="text-muted text-xs font-medium">Resolved or closed</span>
           <p className="text-2xl font-bold text-emerald-600 mt-1">{resolvedCount}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 inline-block">
-            SLA Met Compliance
-          </span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-xs">
-          <span className="text-muted text-xs font-medium">Resolution Benchmark</span>
-          <p className="text-2xl font-bold text-ink mt-1">2.4 hrs</p>
-          <span className="text-[11px] text-muted mt-1 inline-block">CSAT 4.9/5.0</span>
+        <div className="bg-white p-4 rounded-xl">
+          <span className="text-muted text-xs font-medium">Urgent and still open</span>
+          <p className="text-2xl font-bold text-ink mt-1">{urgentOpen}</p>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white rounded-xl border border-hairline shadow-xs p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="bg-white rounded-xl p-4 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1 sm:pb-0">
-          {(['ALL', 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const).map((status) => (
-            <button
-              key={status}
-              onClick={() => setStatusFilter(status)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
-                statusFilter === status
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'bg-wash/60 text-muted hover:bg-wash'
-              }`}
-            >
-              {status === 'ALL' ? 'All Tickets' : status.replace('_', ' ')}
-            </button>
-          ))}
+          {canManage && (
+            <Tabs<'mine' | 'all'>
+              variant="pill"
+              aria-label="Tickets view"
+              value={view}
+              onChange={setView}
+              className="shrink-0"
+              tabs={[
+                { key: 'mine', label: 'My tickets' },
+                { key: 'all', label: 'All tickets' },
+              ]}
+            />
+          )}
+          {canManage && <span className="w-px h-5 bg-hairline mx-1" />}
+          <Tabs<'ALL' | TicketStatus>
+            variant="pill"
+            aria-label="Ticket status"
+            value={statusFilter}
+            onChange={setStatusFilter}
+            className="shrink-0"
+            tabs={(['ALL', 'OPEN', 'IN_PROGRESS', 'RESOLVED', 'CLOSED'] as const).map((status) => ({
+              key: status,
+              label: status === 'ALL' ? 'All' : STATUS_LABEL[status],
+            }))}
+          />
         </div>
 
         <div className="relative w-full sm:w-72">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
-            placeholder="Search tickets by subject or #ID..."
+            placeholder="Search by subject, number or person..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-hairline focus:border-rose-500 focus:outline-none bg-wash/30"
@@ -212,45 +288,49 @@ export default function HelpdeskPage() {
       </div>
 
       {/* Ticket List */}
-      <div className="bg-white rounded-xl border border-hairline shadow-xs overflow-hidden">
-        {loading ? (
+      <div className="bg-white rounded-xl overflow-hidden">
+        <TabPanel tabKey={`${view}-${statusFilter}`}>
+        {loading && tickets.length === 0 ? (
           <div className="p-12 text-center text-xs text-muted">
             <RefreshCw size={24} className="animate-spin mx-auto mb-2 text-rose-600" />
-            Loading helpdesk tickets...
+            Loading tickets…
           </div>
-        ) : tickets.length === 0 ? (
+        ) : filtered.length === 0 ? (
           <div className="p-12 text-center text-xs text-muted space-y-2">
             <LifeBuoy size={36} className="mx-auto text-slate-300" />
             <p className="font-semibold text-ink">No tickets found</p>
-            <p className="text-[11px]">Raise a support ticket to get immediate assistance.</p>
+            <p className="text-[11px]">Raise a ticket when you need help.</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-wash/80 border-b border-hairline text-muted font-semibold uppercase text-[10px]">
                 <tr>
-                  <th className="p-3.5">Ticket ID</th>
-                  <th className="p-3.5">Subject & Details</th>
+                  <th className="p-3.5">Ticket</th>
+                  <th className="p-3.5">Subject</th>
                   <th className="p-3.5">Category</th>
                   <th className="p-3.5">Priority</th>
-                  <th className="p-3.5">Requested By</th>
-                  <th className="p-3.5">Assigned To</th>
-                  <th className="p-3.5">SLA Status</th>
+                  {showingAll && <th className="p-3.5">Raised by</th>}
                   <th className="p-3.5">Status</th>
-                  <th className="p-3.5 text-right">Actions</th>
+                  <th className="p-3.5 text-right">Comments</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-hairline">
-                {tickets.map((t) => (
-                  <tr key={t.id} className="hover:bg-wash/30 transition">
+                {filtered.map((t) => (
+                  <tr
+                    key={t.id}
+                    onClick={() => {
+                      setDrawerError(null)
+                      setComment('')
+                      setResolution('')
+                      setOpenId(t.id)
+                    }}
+                    className="hover:bg-wash/30 transition cursor-pointer"
+                  >
                     <td className="p-3.5 font-mono font-bold text-rose-600">{t.ticketNo}</td>
                     <td className="p-3.5">
                       <div className="font-semibold text-ink">{t.subject}</div>
-                      {t.notes && (
-                        <div className="text-[11px] text-muted truncate max-w-xs mt-0.5">
-                          {t.notes}
-                        </div>
-                      )}
+                      <div className="text-[11px] text-muted truncate max-w-xs mt-0.5">{t.description}</div>
                     </td>
                     <td className="p-3.5 text-muted font-medium">{t.category}</td>
                     <td className="p-3.5">
@@ -269,57 +349,16 @@ export default function HelpdeskPage() {
                         {t.priority}
                       </span>
                     </td>
-                    <td className="p-3.5 font-medium text-ink">{t.requestedBy}</td>
-                    <td className="p-3.5 text-muted">{t.assignedTo}</td>
+                    {showingAll && <td className="p-3.5 font-medium text-ink">{t.employeeName}</td>}
                     <td className="p-3.5">
-                      {t.status === 'RESOLVED' || t.status === 'CLOSED' ? (
-                        <span className="text-emerald-600 font-bold flex items-center gap-1">
-                          <CheckCircle size={12} /> SLA Met
-                        </span>
-                      ) : (
-                        <span className="text-amber-600 font-bold flex items-center gap-1">
-                          <Clock size={12} /> {t.slaHoursLeft}h left
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-3.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          t.status === 'RESOLVED' || t.status === 'CLOSED'
-                            ? 'bg-emerald-100 text-emerald-800'
-                            : t.status === 'IN_PROGRESS'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-rose-100 text-rose-800'
-                        }`}
-                      >
-                        {t.status.replace('_', ' ')}
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass(t.status)}`}>
+                        {STATUS_LABEL[t.status]}
                       </span>
                     </td>
-                    <td className="p-3.5 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <select
-                          value={t.status}
-                          onChange={(e) =>
-                            handleStatusChange(
-                              t.id,
-                              e.target.value as Ticket['status'],
-                            )
-                          }
-                          className="text-[10px] font-semibold bg-wash border border-hairline rounded px-2 py-1 focus:outline-none cursor-pointer"
-                        >
-                          <option value="OPEN">Open</option>
-                          <option value="IN_PROGRESS">In Progress</option>
-                          <option value="RESOLVED">Mark Resolved</option>
-                          <option value="CLOSED">Close Ticket</option>
-                        </select>
-                        <button
-                          onClick={() => handleDelete(t.id)}
-                          title="Delete Ticket"
-                          className="p-1 text-muted hover:text-rose-600 rounded transition cursor-pointer"
-                        >
-                          <Trash2 size={13} />
-                        </button>
-                      </div>
+                    <td className="p-3.5 text-right text-muted">
+                      <span className="inline-flex items-center gap-1">
+                        <MessageSquare size={12} /> {t.comments?.length ?? 0}
+                      </span>
                     </td>
                   </tr>
                 ))}
@@ -327,32 +366,158 @@ export default function HelpdeskPage() {
             </table>
           </div>
         )}
+        </TabPanel>
       </div>
 
-      {/* Modal */}
+      {/* Ticket detail */}
+      <Drawer
+        open={openTicket !== null}
+        onClose={() => setOpenId(null)}
+        title={openTicket ? `${openTicket.ticketNo} · ${openTicket.subject}` : ''}
+        subtitle={openTicket ? `${openTicket.category} · ${openTicket.priority} · raised by ${openTicket.employeeName}` : undefined}
+      >
+        {openTicket && (
+          <div className="space-y-5 text-xs">
+            {drawerError && (
+              <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                {drawerError}
+              </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${statusClass(openTicket.status)}`}>
+                {STATUS_LABEL[openTicket.status]}
+              </span>
+              {openTicket.assignedToName && openTicket.assignedToName !== 'Unassigned' && (
+                <span className="text-muted">Assigned to {openTicket.assignedToName}</span>
+              )}
+            </div>
+
+            <p className="text-ink whitespace-pre-wrap leading-relaxed">{openTicket.description}</p>
+
+            {openTicket.resolution && (
+              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900">
+                <p className="font-bold text-[11px] mb-0.5">Resolution</p>
+                <p className="whitespace-pre-wrap">{openTicket.resolution}</p>
+              </div>
+            )}
+
+            {/* Status actions */}
+            {canAct && (
+              <div className="space-y-2 pt-3 border-t border-hairline">
+                <p className="font-bold text-ink">Update status</p>
+                {canManage && (openTicket.status === 'OPEN' || openTicket.status === 'IN_PROGRESS') && (
+                  <>
+                    <textarea
+                      rows={2}
+                      placeholder="What fixed it? (needed to resolve)"
+                      value={resolution}
+                      onChange={(e) => setResolution(e.target.value)}
+                      className="w-full p-2.5 rounded-lg border border-hairline focus:border-rose-500 focus:outline-none"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      {openTicket.status === 'OPEN' && (
+                        <button
+                          disabled={busy}
+                          onClick={() => void changeStatus(openTicket, 'IN_PROGRESS')}
+                          className="px-3 py-1.5 rounded-lg border border-hairline hover:bg-wash font-semibold disabled:opacity-50"
+                        >
+                          Start work
+                        </button>
+                      )}
+                      <button
+                        disabled={busy || !resolution.trim()}
+                        onClick={() => void changeStatus(openTicket, 'RESOLVED', resolution.trim())}
+                        className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold disabled:opacity-50"
+                      >
+                        Mark resolved
+                      </button>
+                    </div>
+                  </>
+                )}
+                <div className="flex flex-wrap gap-2">
+                  {openTicket.status !== 'CLOSED' && (
+                    <button
+                      disabled={busy}
+                      onClick={() => void changeStatus(openTicket, 'CLOSED')}
+                      className="px-3 py-1.5 rounded-lg border border-hairline hover:bg-wash font-semibold disabled:opacity-50"
+                    >
+                      Close ticket
+                    </button>
+                  )}
+                  {(openTicket.status === 'RESOLVED' || openTicket.status === 'CLOSED') && (
+                    <button
+                      disabled={busy}
+                      onClick={() => void changeStatus(openTicket, 'IN_PROGRESS')}
+                      className="px-3 py-1.5 rounded-lg border border-hairline hover:bg-wash font-semibold disabled:opacity-50"
+                    >
+                      Reopen
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Comments */}
+            <div className="space-y-2 pt-3 border-t border-hairline">
+              <p className="font-bold text-ink">Comments</p>
+              {(openTicket.comments ?? []).length === 0 && <p className="text-muted">No comments yet.</p>}
+              {(openTicket.comments ?? []).map((c) => (
+                <div key={c.id} className="p-2.5 rounded-lg bg-wash/50 border border-hairline">
+                  <div className="flex items-center justify-between text-[11px] text-muted mb-0.5">
+                    <span className="font-semibold text-ink">{c.author}</span>
+                    <span>{new Date(c.timestamp).toLocaleString()}</span>
+                  </div>
+                  <p className="text-ink whitespace-pre-wrap">{c.comment}</p>
+                </div>
+              ))}
+              <form onSubmit={handleComment} className="flex items-start gap-2 pt-1">
+                <textarea
+                  rows={2}
+                  placeholder="Write a comment"
+                  value={comment}
+                  onChange={(e) => setComment(e.target.value)}
+                  className="flex-1 p-2.5 rounded-lg border border-hairline focus:border-rose-500 focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !comment.trim()}
+                  className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold disabled:opacity-50"
+                >
+                  <Send size={12} /> Send
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+      </Drawer>
+
+      {/* New ticket modal */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl border border-hairline">
             <div className="flex items-center justify-between pb-3 border-b border-hairline">
               <h3 className="text-base font-bold text-ink flex items-center gap-2">
                 <LifeBuoy size={18} className="text-rose-600" />
-                Raise Support Ticket
+                Raise a ticket
               </h3>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-muted hover:text-ink font-bold text-sm"
-              >
+              <button onClick={() => setShowModal(false)} className="text-muted hover:text-ink font-bold text-sm">
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleCreate} className="space-y-4 text-xs mt-4">
+              {formError && (
+                <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                  {formError}
+                </div>
+              )}
               <div>
-                <label className="block text-muted font-semibold mb-1">Issue Subject</label>
+                <label className="block text-muted font-semibold mb-1">Subject *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. WiFi drops in 2nd floor conference room"
+                  placeholder="e.g. Wi-Fi drops in the 2nd floor meeting room"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-rose-500 focus:outline-none"
@@ -360,39 +525,40 @@ export default function HelpdeskPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-muted font-semibold mb-1">Department Category</label>
+                  <label className="block text-muted font-semibold mb-1">Team</label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value as Ticket['category'])}
                     className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-rose-500 focus:outline-none"
                   >
-                    <option value="IT">IT Support</option>
-                    <option value="HR">HR & Payroll</option>
+                    <option value="IT">IT</option>
+                    <option value="HR">HR</option>
                     <option value="Finance">Finance</option>
-                    <option value="Admin">Admin & Facilities</option>
+                    <option value="Admin">Admin and facilities</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-muted font-semibold mb-1">Priority Level</label>
+                  <label className="block text-muted font-semibold mb-1">Priority</label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value as Ticket['priority'])}
                     className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-rose-500 focus:outline-none"
                   >
-                    <option value="LOW">Low (48 hrs SLA)</option>
-                    <option value="MEDIUM">Medium (24 hrs SLA)</option>
-                    <option value="HIGH">High (8 hrs SLA)</option>
-                    <option value="URGENT">Urgent (4 hrs SLA)</option>
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                    <option value="URGENT">Urgent</option>
                   </select>
                 </div>
               </div>
               <div>
-                <label className="block text-muted font-semibold mb-1">Additional Notes (Optional)</label>
+                <label className="block text-muted font-semibold mb-1">What is the problem? *</label>
                 <textarea
-                  rows={2}
-                  placeholder="Provide system details, error codes, or urgency context..."
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
+                  rows={3}
+                  required
+                  placeholder="What happened, since when, and any error message"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-rose-500 focus:outline-none resize-none"
                 />
               </div>
@@ -407,9 +573,9 @@ export default function HelpdeskPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-xs cursor-pointer disabled:opacity-50"
+                  className="px-5 py-2 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 cursor-pointer disabled:opacity-50"
                 >
-                  {submitting ? 'Submitting...' : 'Submit Ticket'}
+                  {submitting ? 'Submitting…' : 'Submit ticket'}
                 </button>
               </div>
             </form>

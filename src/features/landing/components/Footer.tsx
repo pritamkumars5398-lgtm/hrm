@@ -6,7 +6,7 @@ const columns = [
     heading: 'Product',
     links: ['Employee management', 'Attendance', 'Leave', 'Payroll', 'Performance', 'Reports'],
   },
-  { heading: 'Company', links: ['About', 'Customers', 'Careers', 'Contact'] },
+  { heading: 'Company', links: ['About', 'Customers', 'Contact'] },
   { heading: 'Resources', links: ['Documentation', 'Changelog', 'Status', 'Support'] },
   { heading: 'Legal', links: ['Privacy', 'Terms', 'Security', 'DPA'] },
 ]
@@ -53,7 +53,7 @@ export default function Footer() {
             />
             <button
               type="submit"
-              className="flex h-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-700 px-5 text-[12.5px] font-bold text-white shadow-sm hover:from-emerald-600 hover:to-emerald-800 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+              className="flex h-10 shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-700 px-5 text-[12.5px] font-bold text-white hover:from-emerald-600 hover:to-emerald-800 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
             >
               Subscribe
             </button>
@@ -116,21 +116,12 @@ export default function Footer() {
               <ul className="mt-4.5 space-y-3">
                 {col.links.map((l) => (
                   <li key={l}>
-                    {l === 'Careers' ? (
-                      <a
-                        href="/careers"
-                        className="text-[13.5px] text-muted font-medium hover:text-pine hover:translate-x-0.5 transform transition-all duration-200 inline-block"
-                      >
-                        {l}
-                      </a>
-                    ) : (
-                      <a
-                        href="#top"
-                        className="text-[13.5px] text-muted font-medium hover:text-pine hover:translate-x-0.5 transform transition-all duration-200 inline-block"
-                      >
-                        {l}
-                      </a>
-                    )}
+                    <a
+                      href="#top"
+                      className="text-[13.5px] text-muted font-medium hover:text-pine hover:translate-x-0.5 transform transition-all duration-200 inline-block"
+                    >
+                      {l}
+                    </a>
                   </li>
                 ))}
               </ul>

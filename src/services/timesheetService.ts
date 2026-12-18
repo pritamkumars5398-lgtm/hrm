@@ -2,6 +2,7 @@ import { hasBackend } from '@/config/env';
 import { apiClient, apiErrorMessage } from './apiClient';
 
 export type TimeRow = {
+  /** Local only. The API does not store row ids. */
   id: string;
   client: string;
   project: string;
@@ -26,7 +27,7 @@ export const timesheetService = {
   async getTimesheet(weekStartDate: string): Promise<Timesheet> {
     if (hasBackend) {
       try {
-        const { data } = await apiClient.get<Timesheet>(`/timesheets?weekStartDate=${weekStartDate}`);
+        const { data } = await apiClient.get<Timesheet>('/timesheets', { params: { weekStartDate } });
         return data;
       } catch (error) {
         throw new TimesheetError(apiErrorMessage(error, 'Could not load timesheet.'));
@@ -44,7 +45,18 @@ export const timesheetService = {
   async saveTimesheet(payload: { weekStartDate: string; rows: TimeRow[] }): Promise<Timesheet> {
     if (hasBackend) {
       try {
-        const { data } = await apiClient.post<Timesheet>('/timesheets', payload);
+        // The API rejects unknown fields, so the row's local id stays in the browser.
+        const rows = payload.rows.map(({ client, project, task, hours, isBillable }) => ({
+          client,
+          project,
+          task,
+          hours,
+          isBillable,
+        }));
+        const { data } = await apiClient.post<Timesheet>('/timesheets', {
+          weekStartDate: payload.weekStartDate,
+          rows,
+        });
         return data;
       } catch (error) {
         throw new TimesheetError(apiErrorMessage(error, 'Could not save timesheet.'));

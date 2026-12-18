@@ -109,22 +109,22 @@ export default function AuditLogsPage() {
 
       {/* Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Total Entries</span>
           <p className="text-2xl font-bold text-ink mt-1">{filtered.length}</p>
           <span className="text-[11px] text-muted mt-1 inline-block">In current view</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Allowed</span>
           <p className="text-2xl font-bold text-emerald-600 mt-1">{allows}</p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 inline-block">Successful actions</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Denied</span>
           <p className="text-2xl font-bold text-rose-600 mt-1">{denies}</p>
           <span className="text-[11px] text-rose-600 font-semibold mt-1 inline-block">Permission failures</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Unique Actors</span>
           <p className="text-2xl font-bold text-indigo-600 mt-1">
             {new Set(filtered.map(l => l.userEmail)).size}
@@ -134,7 +134,7 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Filters */}
-      <div className="bg-white rounded-xl border border-hairline shadow-sm p-4">
+      <div className="bg-white rounded-xl p-4">
         <div className="flex items-center gap-2 mb-3 text-xs font-bold text-muted uppercase">
           <Filter size={13} /> Filters
         </div>
@@ -179,7 +179,7 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Log Table */}
-      <div className="bg-white rounded-xl border border-hairline shadow-sm p-4">
+      <div className="bg-white rounded-xl p-4">
         {loading ? (
           <div className="flex items-center justify-center py-16 text-muted text-sm gap-2">
             <RefreshCw size={16} className="animate-spin" /> Loading audit logs…

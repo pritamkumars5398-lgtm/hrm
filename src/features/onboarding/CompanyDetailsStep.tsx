@@ -206,14 +206,14 @@ export default function CompanyDetailsStep({ isAdditional = false }: { isAdditio
         <div className="w-full max-w-[1000px] overflow-hidden rounded-3xl border border-gray-200/60 bg-white shadow-2xl shadow-teal-900/5 flex flex-col md:flex-row transition-all duration-300 hover:shadow-teal-900/10">
           
           {/* Left Panel: Branding & Context */}
-          <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-[#047857] via-[#059669] to-[#10b981] p-6 sm:p-10 md:w-[380px] md:shrink-0">
+          <div className="relative flex flex-col justify-between overflow-hidden bg-gradient-to-br from-pine via-pine to-pine p-6 sm:p-10 md:w-[380px] md:shrink-0">
             {/* Decorative background blurs */}
             <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl transition-transform duration-700 hover:scale-110" />
             <div className="absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-[#34d399]/20 blur-3xl transition-transform duration-700 hover:scale-110" />
             
             <div className="relative z-10">
               <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-white shadow-lg shadow-emerald-900/20">
-                <Building className="text-[#059669]" size={26} strokeWidth={2.5} />
+                <Building className="text-pine" size={26} strokeWidth={2.5} />
               </div>
               <h1 className="mb-2 text-3xl font-extrabold tracking-tight text-white drop-shadow-sm font-display">
                 New Workspace
@@ -225,8 +225,8 @@ export default function CompanyDetailsStep({ isAdditional = false }: { isAdditio
             
             <div className="relative z-10 mt-6 rounded-2xl border border-white/20 bg-white/20 p-4 backdrop-blur-lg shadow-xl">
               <div className="flex items-center gap-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white shadow-sm">
-                  <Sparkles size={18} className="text-[#059669]" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white">
+                  <Sparkles size={18} className="text-pine" />
                 </div>
                 <div>
                   <p className="text-[14px] font-semibold text-white drop-shadow-sm">{user?.name}</p>

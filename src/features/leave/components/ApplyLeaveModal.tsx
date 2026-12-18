@@ -195,7 +195,7 @@ export default function ApplyLeaveModal({
           )}
 
           {requested > 0 && (
-            <div className="tnum rounded-ctl border border-emerald-500/15 bg-emerald-500/[0.03] px-3.5 py-2.5 text-[13px] text-emerald-800 flex items-center justify-between font-semibold shadow-sm transition-all duration-300">
+            <div className="tnum rounded-ctl border border-emerald-500/15 bg-emerald-500/[0.03] px-3.5 py-2.5 text-[13px] text-emerald-800 flex items-center justify-between font-semibold transition-all duration-300">
               <span className="flex items-center gap-2">
                 <CheckCircle2 size={15} className="text-emerald-500 animate-pulse" />
                 <span>

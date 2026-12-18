@@ -35,8 +35,8 @@ export default function WhyChoose() {
           <div className="lg:col-span-5 text-left">
             <div className="lg:sticky lg:top-28">
               <Reveal>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-[#15803d] uppercase tracking-wider shadow-sm">
-                  <Sparkles size={12} className="text-[#10b981] animate-pulse" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-pine uppercase tracking-wider">
+                  <Sparkles size={12} className="text-pine animate-pulse" />
                   Why Keystone
                 </span>
               </Reveal>
@@ -44,7 +44,7 @@ export default function WhyChoose() {
               <Reveal delay={0.08}>
                 <h2 className="font-sans mt-6 text-[34px] leading-[1.1] font-extrabold tracking-[-0.03em] text-ink sm:text-[42px]">
                   Run your company from{' '}
-                  <span className="bg-gradient-to-r from-[#15803d] via-[#10b981] to-[#eab308] bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-pine via-pine to-[#eab308] bg-clip-text text-transparent">
                     one intelligent workspace.
                   </span>
                 </h2>
@@ -66,7 +66,7 @@ export default function WhyChoose() {
                   <div className="relative overflow-hidden rounded-2xl border border-hairline bg-white p-6 h-full flex flex-col justify-between">
                     <div>
                       {/* Big Gradient Stat */}
-                      <span className="tnum font-display block text-[38px] font-extrabold tracking-[-0.03em] bg-gradient-to-r from-[#15803d] to-[#10b981] bg-clip-text text-transparent">
+                      <span className="tnum font-display block text-[38px] font-extrabold tracking-[-0.03em] bg-gradient-to-r from-pine to-pine bg-clip-text text-transparent">
                         {r.stat}
                       </span>
                       

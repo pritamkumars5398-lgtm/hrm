@@ -1,141 +1,94 @@
-import { apiClient } from './apiClient'
+import { apiClient, apiErrorMessage } from './apiClient'
 import { hasBackend } from '@/config/env'
 
-export type WorkflowRule = {
+/**
+ * Approval workflows (backend: /workflows). A workflow is one module plus an
+ * ordered list of approver steps. Only one workflow per module is active.
+ * There is no demo data: without a backend the page says so.
+ */
+
+export type WorkflowModule = 'LEAVE' | 'EXPENSE' | 'TRAVEL' | 'PAYROLL' | 'RECRUITMENT' | 'ATTENDANCE'
+export type StepKind = 'ROLE' | 'EMPLOYEE' | 'REPORTING_MANAGER'
+
+export type WorkflowStep = {
+  order?: number
+  kind: StepKind
+  roleKey?: string | null
+  employeeId?: string | null
+  label?: string | null
+}
+
+export type ApprovalWorkflow = {
   id: string
   name: string
-  trigger: string
-  condition: string
-  action: string
-  status: 'ACTIVE' | 'PAUSED'
-  executedCount: number
-  lastExecutedAt?: string | null
-  createdAt?: string
-  updatedAt?: string
+  module: WorkflowModule
+  moduleLabel: string
+  description: string
+  isActive: boolean
+  steps: (WorkflowStep & { order: number; label: string })[]
+  createdAt: string
+  updatedAt: string | null
 }
 
-export type CreateWorkflowPayload = {
+export type WorkflowOptions = {
+  modules: { key: WorkflowModule; label: string }[]
+  roles: { key: string; label: string }[]
+  employees: { id: string; name: string; department: string; jobTitle: string }[]
+}
+
+export type WorkflowPayload = {
   name: string
-  trigger: string
-  condition?: string
-  action: string
+  module: WorkflowModule
+  description?: string
+  steps: WorkflowStep[]
+  isActive?: boolean
 }
 
-const SEED_WORKFLOWS: WorkflowRule[] = [
-  {
-    id: 'wf-1',
-    name: 'New Employee Equipment Provisioning',
-    trigger: 'employee.created',
-    condition: "department == 'Engineering'",
-    action: 'Send IT ticket: Assign M3 Max MacBook Pro & YubiKey',
-    status: 'ACTIVE',
-    executedCount: 14,
-    lastExecutedAt: '2026-03-12 11:20:00',
-    createdAt: '2026-01-15',
-  },
-  {
-    id: 'wf-2',
-    name: 'Leave Approval Escalation Alert',
-    trigger: 'leave.submitted',
-    condition: 'days > 3 && duration_hours > 48',
-    action: 'Notify Department Manager & Slack #hr-alerts',
-    status: 'ACTIVE',
-    executedCount: 29,
-    lastExecutedAt: '2026-03-14 09:15:00',
-    createdAt: '2026-01-20',
-  },
-  {
-    id: 'wf-3',
-    name: 'Auto Welcome Pack & Company Handbook Email',
-    trigger: 'invite.accepted',
-    condition: 'true',
-    action: 'Email PDF Handbook & Setup Checklist to personal email',
-    status: 'ACTIVE',
-    executedCount: 38,
-    lastExecutedAt: '2026-03-11 16:45:00',
-    createdAt: '2026-02-01',
-  },
-]
+export type TestRunResult = {
+  employee: { id: string; name: string; department: string }
+  ready: boolean
+  steps: {
+    order: number
+    kind: StepKind
+    label: string
+    approvers: { employeeId: string | null; userId: string; name: string; jobTitle: string | null }[]
+    problem: string | null
+  }[]
+}
 
-let mockWorkflows: WorkflowRule[] = [...SEED_WORKFLOWS]
+export class WorkflowsError extends Error {}
+
+async function call<T>(fn: () => Promise<{ data: T }>, fallback: string): Promise<T> {
+  if (!hasBackend) throw new WorkflowsError('Approval workflows need the backend.')
+  try {
+    const res = await fn()
+    return res.data
+  } catch (error) {
+    throw new WorkflowsError(apiErrorMessage(error, fallback))
+  }
+}
 
 export const workflowsService = {
-  getAll: async (): Promise<WorkflowRule[]> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.get<WorkflowRule[]>('/workflows')
-        return res.data
-      } catch {}
-    }
-    return mockWorkflows
-  },
+  getAll: () => call(() => apiClient.get<ApprovalWorkflow[]>('/workflows'), 'Could not load workflows.'),
 
-  create: async (payload: CreateWorkflowPayload): Promise<WorkflowRule> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post<WorkflowRule>('/workflows', payload)
-        return res.data
-      } catch {}
-    }
-    const newWf: WorkflowRule = {
-      id: `wf-${crypto.randomUUID().slice(0, 8)}`,
-      name: payload.name,
-      trigger: payload.trigger,
-      condition: payload.condition || 'true',
-      action: payload.action,
-      status: 'ACTIVE',
-      executedCount: 0,
-      lastExecutedAt: null,
-      createdAt: new Date().toISOString().slice(0, 10),
-    }
-    mockWorkflows = [newWf, ...mockWorkflows]
-    return newWf
-  },
+  options: () => call(() => apiClient.get<WorkflowOptions>('/workflows/options'), 'Could not load the builder options.'),
 
-  toggleStatus: async (id: string): Promise<WorkflowRule> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.patch<WorkflowRule>(`/workflows/${id}/toggle`)
-        return res.data
-      } catch {}
-    }
-    const idx = mockWorkflows.findIndex((w) => w.id === id)
-    if (idx === -1) throw new Error('Workflow not found')
-    const current = mockWorkflows[idx]!
-    const updated: WorkflowRule = {
-      ...current,
-      status: current.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE',
-    }
-    mockWorkflows[idx] = updated
-    return updated
-  },
+  create: (payload: WorkflowPayload) =>
+    call(() => apiClient.post<ApprovalWorkflow>('/workflows', payload), 'Could not save the workflow.'),
 
-  testRun: async (id: string): Promise<WorkflowRule> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post<WorkflowRule>(`/workflows/${id}/test-run`)
-        return res.data
-      } catch {}
-    }
-    const idx = mockWorkflows.findIndex((w) => w.id === id)
-    if (idx === -1) throw new Error('Workflow not found')
-    const current = mockWorkflows[idx]!
-    const updated: WorkflowRule = {
-      ...current,
-      executedCount: current.executedCount + 1,
-      lastExecutedAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
-    }
-    mockWorkflows[idx] = updated
-    return updated
-  },
+  update: (id: string, payload: Partial<WorkflowPayload>) =>
+    call(() => apiClient.patch<ApprovalWorkflow>(`/workflows/${id}`, payload), 'Could not save the workflow.'),
+
+  toggleStatus: (id: string) =>
+    call(() => apiClient.patch<ApprovalWorkflow>(`/workflows/${id}/toggle`), 'Could not change the status.'),
+
+  testRun: (id: string, employeeId: string) =>
+    call(
+      () => apiClient.post<TestRunResult>(`/workflows/${id}/test-run`, { employeeId }),
+      'Test run failed.',
+    ),
 
   delete: async (id: string): Promise<void> => {
-    if (hasBackend) {
-      try {
-        await apiClient.delete(`/workflows/${id}`)
-        return
-      } catch {}
-    }
-    mockWorkflows = mockWorkflows.filter((w) => w.id !== id)
+    await call(() => apiClient.delete(`/workflows/${id}`), 'Could not delete the workflow.')
   },
 }

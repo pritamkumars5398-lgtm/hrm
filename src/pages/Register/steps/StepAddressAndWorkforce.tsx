@@ -113,7 +113,7 @@ export function Step3AddressAndStatutory({ data, errors, onChange }: StepProps) 
       </div>
 
       {/* Office / Work Locations */}
-      <div className="rounded-xl border border-hairline bg-paper p-4 space-y-3">
+      <div className="rounded-xl bg-paper p-4 space-y-3">
         <label className="flex cursor-pointer items-center gap-2.5 text-[13.5px] font-medium text-ink">
           <input
             type="checkbox"
@@ -127,7 +127,7 @@ export function Step3AddressAndStatutory({ data, errors, onChange }: StepProps) 
         {!data.workLocationSameAsRegistered && (
           <div className="space-y-3 pt-2">
             {data.workLocations.map((loc, idx) => (
-              <div key={idx} className="rounded-xl border border-hairline bg-white p-3.5 space-y-3">
+              <div key={idx} className="rounded-xl bg-white p-3.5 space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-[12.5px] font-semibold text-ink">
                     Branch / Location #{idx + 1}
@@ -347,7 +347,7 @@ export function Step4WorkforceSetup({ data, errors, onChange }: StepProps) {
       </div>
 
       {/* Work week */}
-      <div className="space-y-3 rounded-xl border border-hairline bg-paper p-4">
+      <div className="space-y-3 rounded-xl bg-paper p-4">
         <FieldLabel label="Working days" required />
         <div className="flex flex-wrap gap-1.5">
           {WEEK_DAYS.map((day) => {
@@ -430,7 +430,7 @@ export function Step4WorkforceSetup({ data, errors, onChange }: StepProps) {
       </div>
 
       {/* Leave policy */}
-      <div className="rounded-xl border border-hairline bg-paper p-4 space-y-3">
+      <div className="rounded-xl bg-paper p-4 space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h4 className="text-[13px] font-bold text-ink">Leave Policy (days / year)</h4>
           <span className="text-[11.5px] text-muted">
@@ -466,7 +466,7 @@ export function Step4WorkforceSetup({ data, errors, onChange }: StepProps) {
       </div>
 
       {/* Payroll */}
-      <div className="rounded-xl border border-hairline bg-paper p-4 space-y-3">
+      <div className="rounded-xl bg-paper p-4 space-y-3">
         <h4 className="text-[13px] font-bold text-ink">Payroll Defaults</h4>
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField

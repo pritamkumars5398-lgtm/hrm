@@ -66,7 +66,7 @@ export default function Hero() {
           <div className="lg:col-span-5 text-left">
             <motion.p
               {...rise(0)}
-              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-1.5 text-[12px] font-bold text-muted shadow-sm"
+              className="inline-flex items-center gap-2 rounded-full border border-hairline bg-surface px-3 py-1.5 text-[12px] font-bold text-muted"
             >
               <Sparkles size={12} className="text-pine animate-pulse" />
               One workspace for your entire organisation
@@ -77,7 +77,7 @@ export default function Hero() {
               className="font-sans mt-6 text-[44px] leading-[1.05] font-extrabold tracking-[-0.04em] text-balance sm:text-[58px] text-ink"
             >
               Manage your entire company from{' '}
-              <span className="bg-gradient-to-r from-[#15803d] via-[#10b981] to-[#eab308] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-pine via-pine to-[#eab308] bg-clip-text text-transparent">
                 one workspace.
               </span>
             </motion.h1>
@@ -105,7 +105,7 @@ export default function Hero() {
                 href="#modules"
                 variant="secondary"
                 size="lg"
-                className="hover:bg-wash/70 border border-[#10b981]/15 text-[#15803d] hover:border-[#10b981]/30 transition-all duration-300 font-bold shadow-sm"
+                className="hover:bg-wash/70 border border-pine/15 text-pine hover:border-pine/30 transition-all duration-300 font-bold"
               >
                 Explore Features
               </Button>

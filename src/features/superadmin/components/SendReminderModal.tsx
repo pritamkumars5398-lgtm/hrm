@@ -86,11 +86,11 @@ export default function SendReminderModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] shadow-2xl max-w-lg w-full overflow-hidden">
+      <div className="bg-white rounded-2xl border border-hairline shadow-2xl max-w-lg w-full overflow-hidden">
         {/* Header */}
-        <div className="p-6 bg-[#0F2D2A] text-white flex items-center justify-between">
+        <div className="p-6 bg-pine-deep text-white flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-semibold text-[#C9A24B] tracking-wider uppercase">
+            <div className="text-[11px] font-semibold text-gold tracking-wider uppercase">
               COMMUNICATION DISPATCH
             </div>
             <h2 className="text-lg font-serif font-bold text-white mt-0.5">
@@ -110,7 +110,7 @@ export default function SendReminderModal({
         <div className="p-6 space-y-5">
           {/* Channel Selector */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-2">
               Delivery Channels
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -119,12 +119,12 @@ export default function SendReminderModal({
                 onClick={() => setChannel('both')}
                 className={`py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all ${
                   channel === 'both'
-                    ? 'border-[#3F9468] bg-[#52B183]/10 text-[#0F2D2A] font-semibold shadow-xs'
-                    : 'border-[#E7EAE6] text-[#6B7770] hover:border-gray-300'
+                    ? 'border-pine bg-pine/10 text-pine-deep font-semibold'
+                    : 'border-hairline text-muted hover:border-gray-300'
                 }`}
               >
                 <div className="flex items-center -space-x-1">
-                  <Mail className="w-3.5 h-3.5 text-[#3F9468]" />
+                  <Mail className="w-3.5 h-3.5 text-pine" />
                   <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
                 </div>
                 Email & WhatsApp
@@ -134,11 +134,11 @@ export default function SendReminderModal({
                 onClick={() => setChannel('email')}
                 className={`py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all ${
                   channel === 'email'
-                    ? 'border-[#3F9468] bg-[#52B183]/10 text-[#0F2D2A] font-semibold shadow-xs'
-                    : 'border-[#E7EAE6] text-[#6B7770] hover:border-gray-300'
+                    ? 'border-pine bg-pine/10 text-pine-deep font-semibold'
+                    : 'border-hairline text-muted hover:border-gray-300'
                 }`}
               >
-                <Mail className="w-3.5 h-3.5 text-[#3F9468]" />
+                <Mail className="w-3.5 h-3.5 text-pine" />
                 Email Only
               </button>
               <button
@@ -146,8 +146,8 @@ export default function SendReminderModal({
                 onClick={() => setChannel('whatsapp')}
                 className={`py-2.5 px-3 rounded-xl border text-xs font-medium flex items-center justify-center gap-2 transition-all ${
                   channel === 'whatsapp'
-                    ? 'border-[#3F9468] bg-[#52B183]/10 text-[#0F2D2A] font-semibold shadow-xs'
-                    : 'border-[#E7EAE6] text-[#6B7770] hover:border-gray-300'
+                    ? 'border-pine bg-pine/10 text-pine-deep font-semibold'
+                    : 'border-hairline text-muted hover:border-gray-300'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
@@ -158,13 +158,13 @@ export default function SendReminderModal({
 
           {/* Template Selector */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-2">
               Select Message Template
             </label>
             <select
               value={templateName}
               onChange={(e) => setTemplateName(e.target.value)}
-              className="w-full text-sm rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] px-3.5 py-2.5 text-[#14201C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#52B183]/30 focus:border-[#3F9468]"
+              className="w-full text-sm rounded-xl border border-hairline bg-paper px-3.5 py-2.5 text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
             >
               {TEMPLATE_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -176,7 +176,7 @@ export default function SendReminderModal({
 
           {/* Reason input */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-2">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-2">
               Audit Reason / Internal Note
             </label>
             <input
@@ -184,15 +184,15 @@ export default function SendReminderModal({
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="e.g. Follow-up after phone conversation regarding renewal"
-              className="w-full text-sm rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] px-3.5 py-2.5 text-[#14201C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#52B183]/30 focus:border-[#3F9468]"
+              className="w-full text-sm rounded-xl border border-hairline bg-paper px-3.5 py-2.5 text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
             />
           </div>
 
           {/* Preview Callout */}
-          <div className="rounded-xl bg-[#F8F9F7] border border-[#E7EAE6] p-3.5 text-xs text-[#6B7770] flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 text-[#3F9468] shrink-0 mt-0.5" />
+          <div className="rounded-xl bg-paper border border-hairline p-3.5 text-xs text-muted flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 text-pine shrink-0 mt-0.5" />
             <div>
-              <p className="font-medium text-[#14201C]">Branded Keystone Template</p>
+              <p className="font-medium text-ink">Branded Keystone Template</p>
               <p className="mt-0.5">
                 Variables like company name, expiration date, plan limits, and secure renewal links will be dynamically populated. Companies with opt-out flags will be safely respected.
               </p>
@@ -201,11 +201,11 @@ export default function SendReminderModal({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-gray-50 border-t border-[#E7EAE6] flex items-center justify-end gap-3">
+        <div className="p-4 bg-gray-50 border-t border-hairline flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-xs font-medium text-[#6B7770] hover:text-[#14201C] rounded-lg transition-colors"
+            className="px-4 py-2 text-xs font-medium text-muted hover:text-ink rounded-lg transition-colors"
           >
             Cancel
           </button>
@@ -213,7 +213,7 @@ export default function SendReminderModal({
             type="button"
             onClick={handleSend}
             disabled={sending}
-            className="px-5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#52B183] to-[#3A8A55] rounded-xl shadow-sm hover:opacity-95 transition-opacity disabled:opacity-50 flex items-center gap-2"
+            className="px-5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-pine to-pine rounded-xl hover:opacity-95 transition-opacity disabled:opacity-50 flex items-center gap-2"
           >
             <Send className="w-3.5 h-3.5" />
             {sending ? 'Dispatching...' : 'Dispatch Now'}

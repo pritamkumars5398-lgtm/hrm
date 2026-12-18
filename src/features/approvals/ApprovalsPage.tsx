@@ -1,6 +1,35 @@
 import { useState, useEffect, useCallback } from 'react'
-import { ShieldCheck, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, ChevronRight } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ShieldCheck, Clock, CheckCircle, XCircle, AlertCircle, RefreshCw, ChevronRight, ExternalLink } from 'lucide-react'
 import { approvalsService, type ApprovalRequest } from '@/services/approvalsService'
+
+/** Where the record behind each kind of request lives. */
+const SOURCE_PATH: Record<string, string> = {
+  Leave: '/dashboard/leave',
+  Expense: '/dashboard/expenses',
+  Travel: '/dashboard/travel',
+  Attendance: '/dashboard/attendance',
+  Payroll: '/dashboard/payroll',
+  Recruitment: '/dashboard/recruitment',
+  Forms: '/dashboard/forms',
+  Documents: '/dashboard/documents',
+}
+
+/** One readable line from the request's details (some modules store JSON). */
+function detailLine(a: ApprovalRequest): string | null {
+  const raw = a.summary ?? a.details
+  if (!raw) return null
+  try {
+    const d = JSON.parse(raw) as Record<string, unknown>
+    if (a.sourceModule === 'Attendance' && d && typeof d === 'object') {
+      return `Check-in ${String(d.checkIn ?? '—')}, check-out ${String(d.checkOut ?? '—')}${d.reason ? ` · ${String(d.reason)}` : ''}`
+    }
+    if (d && typeof d === 'object' && typeof d.reason === 'string') return d.reason
+    return null
+  } catch {
+    return raw
+  }
+}
 
 const moduleColor: Record<string, string> = {
   Leave:     'bg-blue-100 text-blue-800',
@@ -24,6 +53,7 @@ export default function ApprovalsPage() {
   const [loading, setLoading]         = useState(true)
   const [error, setError]             = useState<string | null>(null)
   const [deciding, setDeciding]       = useState<string | null>(null)  // id being decided
+  const [actionError, setActionError] = useState<string | null>(null)
 
   // reject modal
   const [rejectId, setRejectId]       = useState<string | null>(null)
@@ -44,11 +74,12 @@ export default function ApprovalsPage() {
 
   const handleApprove = async (id: string) => {
     setDeciding(id)
+    setActionError(null)
     try {
       const updated = await approvalsService.decide(id, { status: 'APPROVED' })
       setApprovals(prev => prev.filter(a => a.id !== updated.id))
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : 'Failed to approve.')
+      setActionError(e instanceof Error ? e.message : 'Could not approve that request.')
     } finally {
       setDeciding(null)
     }
@@ -58,12 +89,14 @@ export default function ApprovalsPage() {
     e.preventDefault()
     if (!rejectId || !rejectReason.trim()) return
     setDeciding(rejectId)
+    setActionError(null)
     try {
       const updated = await approvalsService.decide(rejectId, { status: 'REJECTED', rejectionReason: rejectReason })
       setApprovals(prev => prev.filter(a => a.id !== updated.id))
       setRejectId(null); setRejectReason('')
     } catch (e: unknown) {
-      alert(e instanceof Error ? e.message : 'Failed to reject.')
+      setActionError(e instanceof Error ? e.message : 'Could not reject that request.')
+      setRejectId(null)
     } finally {
       setDeciding(null)
     }
@@ -84,26 +117,26 @@ export default function ApprovalsPage() {
           </p>
         </div>
         <button onClick={load}
-          className="flex items-center gap-2 bg-teal-500 hover:bg-teal-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs shadow-md">
+          className="flex items-center gap-2 bg-teal-500 hover:bg-teal-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs">
           <RefreshCw size={14} /> Refresh
         </button>
       </div>
 
       {/* Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Total Pending</span>
           <p className="text-2xl font-bold text-amber-600 mt-1">{approvals.length}</p>
           <span className="text-[11px] text-amber-600 font-semibold mt-1 inline-block">Across all modules</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Modules with Pending</span>
           <p className="text-2xl font-bold text-indigo-600 mt-1">
             {new Set(approvals.map(a => a.sourceModule)).size}
           </p>
           <span className="text-[11px] text-indigo-600 font-semibold mt-1 inline-block">Different request types</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Status</span>
           <p className="text-2xl font-bold text-teal-600 mt-1">
             {loading ? '…' : approvals.length === 0 ? '✓' : '⏳'}
@@ -114,8 +147,14 @@ export default function ApprovalsPage() {
         </div>
       </div>
 
+      {actionError && (
+        <div role="alert" className="flex gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">
+          <AlertCircle size={16} className="mt-0.5 shrink-0" /> {actionError}
+        </div>
+      )}
+
       {/* Approvals List */}
-      <div className="bg-white rounded-xl border border-hairline shadow-sm p-4">
+      <div className="bg-white rounded-xl p-4">
         {loading ? (
           <div className="flex items-center justify-center py-16 text-muted text-sm gap-2">
             <RefreshCw size={16} className="animate-spin" /> Loading pending approvals…
@@ -135,7 +174,7 @@ export default function ApprovalsPage() {
           <div className="space-y-3">
             {approvals.map(a => (
               <div key={a.id}
-                className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 rounded-xl border border-hairline hover:border-teal-200 hover:bg-teal-50/30 transition group"
+                className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 p-4 rounded-xl hover:border-teal-200 hover:bg-teal-50/30 transition group"
               >
                 {/* Module badge */}
                 <div className="flex-shrink-0">
@@ -155,13 +194,20 @@ export default function ApprovalsPage() {
                     </span>
                   </div>
                   <p className="font-semibold text-sm text-ink mt-1 truncate">{a.title}</p>
-                  {a.summary && (
-                    <p className="text-xs text-muted mt-0.5 truncate">{a.summary}</p>
+                  {detailLine(a) && (
+                    <p className="text-xs text-muted mt-0.5 truncate">{detailLine(a)}</p>
                   )}
                   <div className="flex items-center gap-3 mt-1 text-[11px] text-muted">
-                    {a.requestedBy && <span>Requested by <strong className="text-ink">{a.requestedBy}</strong></span>}
+                    {(a.requesterName ?? a.requestedBy) && (
+                      <span>Requested by <strong className="text-ink">{a.requesterName ?? a.requestedBy}</strong></span>
+                    )}
                     <ChevronRight size={11} />
                     <span>{new Date(a.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                    {SOURCE_PATH[a.sourceModule] && (
+                      <Link to={SOURCE_PATH[a.sourceModule]!} className="inline-flex items-center gap-1 font-semibold text-teal-700 hover:underline">
+                        Open in {a.sourceModule} <ExternalLink size={10} />
+                      </Link>
+                    )}
                   </div>
                 </div>
 
@@ -208,7 +254,7 @@ export default function ApprovalsPage() {
                 <button type="button" onClick={() => setRejectId(null)}
                   className="px-4 py-2 rounded-lg border border-hairline text-muted hover:bg-wash font-semibold">Cancel</button>
                 <button type="submit" disabled={deciding === rejectId}
-                  className="px-4 py-2 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 shadow-sm disabled:opacity-60">
+                  className="px-4 py-2 rounded-lg bg-rose-600 text-white font-semibold hover:bg-rose-700 disabled:opacity-60">
                   {deciding === rejectId ? 'Processing…' : 'Confirm Reject'}
                 </button>
               </div>

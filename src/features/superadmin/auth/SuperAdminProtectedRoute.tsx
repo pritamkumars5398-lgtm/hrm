@@ -30,7 +30,7 @@ export default function SuperAdminProtectedRoute({
 
   if (checking && !user) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F8F9F7]">
+      <div className="min-h-screen flex items-center justify-center bg-paper">
         <div className="flex flex-col items-center gap-3">
           <div className="w-9 h-9 border-3 border-emerald-600/30 border-t-emerald-600 rounded-full animate-spin" />
           <p className="text-sm font-medium text-ink/70">Verifying platform credentials...</p>
@@ -51,8 +51,8 @@ export default function SuperAdminProtectedRoute({
 
     if (!isAllowed) {
       return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F8F9F7] px-4">
-          <div className="max-w-md w-full bg-white rounded-2xl border border-hairline shadow-sm p-8 text-center">
+        <div className="min-h-screen flex items-center justify-center bg-paper px-4">
+          <div className="max-w-md w-full bg-white rounded-2xl border border-hairline p-8 text-center">
             <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mx-auto mb-4 border border-rose-100">
               <ShieldAlert className="w-6 h-6" />
             </div>
@@ -63,7 +63,7 @@ export default function SuperAdminProtectedRoute({
             <div className="mt-6 flex flex-col gap-2">
               <Link
                 to={user.role === 'support' ? '/superadmin/support' : user.role === 'billing' ? '/superadmin/subscriptions' : '/superadmin'}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] text-white font-medium text-sm shadow-sm hover:opacity-95 transition-opacity"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pine to-pine text-white font-medium text-sm hover:opacity-95 transition-opacity"
               >
                 <ArrowLeft className="w-4 h-4" />
                 Return to your workspace

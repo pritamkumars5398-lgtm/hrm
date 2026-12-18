@@ -95,17 +95,12 @@ export const notificationsService = {
   async get(): Promise<NotificationsData> {
     if (!hasBackend) return { notifications: [], unreadCount: 0 }
 
+    // Only the caller's own inbox — never fall back to the admin list.
     try {
       const { data } = await apiClient.get<NotificationsData>('/my/notifications')
       return data
-    } catch {
-      // Fallback to /notifications if /my/notifications is not ready
-      try {
-        const { data } = await apiClient.get<NotificationsData>('/notifications')
-        return data
-      } catch (error) {
-        throw new NotificationsError(apiErrorMessage(error, 'We could not load your notifications.'))
-      }
+    } catch (error) {
+      throw new NotificationsError(apiErrorMessage(error, 'We could not load your notifications.'))
     }
   },
 

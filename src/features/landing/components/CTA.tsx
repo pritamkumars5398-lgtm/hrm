@@ -15,7 +15,7 @@ export default function CTA() {
           <div className="flex flex-col items-start gap-10 lg:flex-row lg:items-center lg:justify-between">
             <div className="text-left">
               {/* Custom styled badge */}
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-emerald-300 uppercase tracking-wider shadow-sm mb-5">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-white/5 px-3 py-1.5 text-[11px] font-bold text-emerald-300 uppercase tracking-wider mb-5">
                 <Sparkles size={12} className="text-emerald-300 animate-pulse" />
                 Get Started Today
               </span>
@@ -49,7 +49,7 @@ export default function CTA() {
               <Button
                 href="#modules"
                 size="lg"
-                className="border-paper/20 bg-transparent text-paper hover:bg-white/5 hover:border-paper/30 font-bold transition-all duration-300 shadow-sm"
+                className="border-paper/20 bg-transparent text-paper hover:bg-white/5 hover:border-paper/30 font-bold transition-all duration-300"
               >
                 Book a demo
               </Button>

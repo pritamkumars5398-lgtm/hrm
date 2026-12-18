@@ -12,8 +12,8 @@ export default function Testimonials() {
         {/* Premium Section Heading */}
         <div className="max-w-3xl mx-auto text-center mb-16">
           <Reveal>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-[#15803d] uppercase tracking-wider shadow-sm">
-              <Sparkles size={12} className="text-[#10b981] animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-pine uppercase tracking-wider">
+              <Sparkles size={12} className="text-pine animate-pulse" />
               Customer Reviews
             </span>
           </Reveal>
@@ -21,7 +21,7 @@ export default function Testimonials() {
           <Reveal delay={0.08}>
             <h2 className="font-sans mt-6 text-[36px] leading-[1.08] font-extrabold tracking-[-0.04em] text-ink sm:text-[46px]">
               Trusted by{' '}
-              <span className="bg-gradient-to-r from-[#15803d] via-[#10b981] to-[#eab308] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-pine via-pine to-[#eab308] bg-clip-text text-transparent">
                 growing businesses.
               </span>
             </h2>
@@ -34,7 +34,7 @@ export default function Testimonials() {
             <Reveal 
               key={t.id} 
               delay={i * 0.05} 
-              className="flex h-full flex-col justify-between rounded-2xl border border-hairline bg-white p-7 hover:border-[#10b981]/25 transition-all duration-300"
+              className="flex h-full flex-col justify-between rounded-2xl border border-hairline bg-white p-7 hover:border-pine/25 transition-all duration-300"
             >
               <figure className="flex h-full flex-col justify-between">
                 <blockquote className="font-sans text-[16px] leading-[1.55] font-semibold text-ink text-left">
@@ -47,10 +47,10 @@ export default function Testimonials() {
                     <img 
                       src={t.avatar} 
                       alt={t.name}
-                      className="size-9 shrink-0 rounded-full object-cover border border-hairline shadow-sm select-none"
+                      className="size-9 shrink-0 rounded-full object-cover border border-hairline select-none"
                     />
                   ) : (
-                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pine/15 to-emerald-500/10 text-[11px] font-bold text-pine border border-pine/10 shadow-sm uppercase select-none">
+                    <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pine/15 to-emerald-500/10 text-[11px] font-bold text-pine border border-pine/10 uppercase select-none">
                       {t.initials}
                     </span>
                   )}

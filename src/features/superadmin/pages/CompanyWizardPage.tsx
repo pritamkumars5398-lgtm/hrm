@@ -364,8 +364,8 @@ export default function CompanyWizardPage() {
 
   if (isLoadingDetail) {
     return (
-      <div className="p-12 text-center text-sm text-[#6B7770] flex items-center justify-center gap-2">
-        <Loader2 className="w-5 h-5 animate-spin text-[#3A8A55]" />
+      <div className="p-12 text-center text-sm text-muted flex items-center justify-center gap-2">
+        <Loader2 className="w-5 h-5 animate-spin text-pine" />
         <span>Loading company specifications...</span>
       </div>
     );
@@ -397,7 +397,7 @@ export default function CompanyWizardPage() {
       />
 
       {/* 2. STEPPER PROGRESS BAR */}
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] p-4 shadow-sm">
+      <div className="bg-white rounded-2xl border border-hairline p-4">
         <div className="grid grid-cols-4 gap-2">
           {steps.map((st) => {
             const Icon = st.icon;
@@ -414,26 +414,26 @@ export default function CompanyWizardPage() {
                 disabled={st.number > currentStep}
                 className={`flex items-center gap-2.5 p-2 rounded-xl text-left transition-all ${
                   isCurrent
-                    ? 'bg-emerald-50 border border-emerald-200 text-[#3A8A55]'
+                    ? 'bg-emerald-50 border border-emerald-200 text-pine'
                     : isCompleted
-                    ? 'text-[#14201C] hover:bg-[#F8F9F7] cursor-pointer'
-                    : 'text-[#6B7770]/60 opacity-60 cursor-not-allowed'
+                    ? 'text-ink hover:bg-paper cursor-pointer'
+                    : 'text-muted/60 opacity-60 cursor-not-allowed'
                 }`}
               >
                 <div
                   className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 font-bold text-xs ${
                     isCurrent
-                      ? 'bg-[#3A8A55] text-white shadow-xs'
+                      ? 'bg-pine text-white'
                       : isCompleted
                       ? 'bg-emerald-100 text-emerald-800'
-                      : 'bg-[#F8F9F7] text-[#6B7770]'
+                      : 'bg-paper text-muted'
                   }`}
                 >
                   {isCompleted ? <Check className="w-3.5 h-3.5" /> : st.number}
                 </div>
                 <div className="min-w-0 hidden sm:block">
                   <div className="text-xs font-bold truncate">{st.label}</div>
-                  <div className="text-[10px] text-[#6B7770] truncate">
+                  <div className="text-[10px] text-muted truncate">
                     {isCompleted ? 'Completed' : isCurrent ? 'In progress' : 'Pending'}
                   </div>
                 </div>
@@ -452,15 +452,15 @@ export default function CompanyWizardPage() {
       )}
 
       {/* 3. STEP CONTENT CARD */}
-      <div className="bg-white rounded-3xl border border-[#E7EAE6] p-6 sm:p-8 shadow-sm">
+      <div className="bg-white rounded-3xl border border-hairline p-6 sm:p-8">
         {/* ── STEP 1: COMPANY DETAILS ── */}
         {currentStep === 1 && (
           <div className="space-y-5">
             <div>
-              <h2 className="font-display text-xl font-bold text-[#14201C]">
+              <h2 className="font-display text-xl font-bold text-ink">
                 Company Profile & Workspace
               </h2>
-              <p className="text-xs text-[#6B7770] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Enter the primary organizational identity and unique domain slug.
               </p>
             </div>
@@ -468,7 +468,7 @@ export default function CompanyWizardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Company Name */}
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Company Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -477,17 +477,17 @@ export default function CompanyWizardPage() {
                   value={formData.name}
                   onChange={(e) => handleNameChange(e.target.value)}
                   placeholder="e.g. Alderway Technologies Pvt Ltd"
-                  className="w-full h-10 px-3.5 rounded-xl border border-[#E7EAE6] text-sm text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55]"
+                  className="w-full h-10 px-3.5 rounded-xl border border-hairline text-sm text-ink focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
                 />
               </div>
 
               {/* Slug with live availability check */}
               <div className="sm:col-span-2">
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider">
+                  <label className="block text-xs font-bold text-ink uppercase tracking-wider">
                     Workspace Slug <span className="text-rose-500">*</span>
                   </label>
-                  <span className="text-[11px] text-[#6B7770]">URL: app.keystonehrm.com/<strong>{formData.slug || 'slug'}</strong></span>
+                  <span className="text-[11px] text-muted">URL: app.keystonehrm.com/<strong>{formData.slug || 'slug'}</strong></span>
                 </div>
                 <div className="relative">
                   <input
@@ -506,12 +506,12 @@ export default function CompanyWizardPage() {
                         ? 'border-rose-400 bg-rose-50/30'
                         : slugAvailable === true
                         ? 'border-emerald-400 bg-emerald-50/30'
-                        : 'border-[#E7EAE6]'
-                    } text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30`}
+                        : 'border-hairline'
+                    } text-ink focus:outline-none focus:ring-2 focus:ring-pine/30`}
                   />
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">
                     {slugChecking ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-[#6B7770]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-muted" />
                     ) : slugAvailable === true ? (
                       <Check className="w-4 h-4 text-emerald-600" />
                     ) : slugAvailable === false ? (
@@ -524,13 +524,13 @@ export default function CompanyWizardPage() {
 
               {/* Industry */}
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Industry
                 </label>
                 <select
                   value={formData.industry}
                   onChange={(e) => updateField('industry', e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-xs font-medium text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30"
+                  className="w-full h-10 px-3 rounded-xl border border-hairline text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
                 >
                   <option value="Technology">Technology & Software</option>
                   <option value="Healthcare">Healthcare & Life Sciences</option>
@@ -545,13 +545,13 @@ export default function CompanyWizardPage() {
 
               {/* Company Size */}
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Company Headcount Size
                 </label>
                 <select
                   value={formData.size}
                   onChange={(e) => updateField('size', e.target.value)}
-                  className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-xs font-medium text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30"
+                  className="w-full h-10 px-3 rounded-xl border border-hairline text-xs font-medium text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
                 >
                   <option value="1-10">1-10 employees</option>
                   <option value="11-50">11-50 employees</option>
@@ -563,7 +563,7 @@ export default function CompanyWizardPage() {
 
               {/* City & State */}
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   City
                 </label>
                 <input
@@ -571,12 +571,12 @@ export default function CompanyWizardPage() {
                   value={formData.city}
                   onChange={(e) => updateField('city', e.target.value)}
                   placeholder="e.g. Bengaluru"
-                  className="w-full h-10 px-3.5 rounded-xl border border-[#E7EAE6] text-xs text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30"
+                  className="w-full h-10 px-3.5 rounded-xl border border-hairline text-xs text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   State / Province
                 </label>
                 <input
@@ -584,13 +584,13 @@ export default function CompanyWizardPage() {
                   value={formData.state}
                   onChange={(e) => updateField('state', e.target.value)}
                   placeholder="e.g. Karnataka"
-                  className="w-full h-10 px-3.5 rounded-xl border border-[#E7EAE6] text-xs text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30"
+                  className="w-full h-10 px-3.5 rounded-xl border border-hairline text-xs text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
                 />
               </div>
 
               {/* GST Number */}
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   GST Number (GSTIN)
                 </label>
                 <input
@@ -598,13 +598,13 @@ export default function CompanyWizardPage() {
                   value={formData.gstNumber}
                   onChange={(e) => updateField('gstNumber', e.target.value.toUpperCase())}
                   placeholder="29ABCDE1234F1Z5"
-                  className="w-full h-10 px-3.5 font-mono text-xs rounded-xl border border-[#E7EAE6] text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30"
+                  className="w-full h-10 px-3.5 font-mono text-xs rounded-xl border border-hairline text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
                 />
               </div>
 
               {/* Website */}
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Website URL
                 </label>
                 <input
@@ -612,7 +612,7 @@ export default function CompanyWizardPage() {
                   value={formData.website}
                   onChange={(e) => updateField('website', e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full h-10 px-3.5 text-xs rounded-xl border border-[#E7EAE6] text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30"
+                  className="w-full h-10 px-3.5 text-xs rounded-xl border border-hairline text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
                 />
               </div>
             </div>
@@ -623,10 +623,10 @@ export default function CompanyWizardPage() {
         {currentStep === 2 && (
           <div className="space-y-5">
             <div>
-              <h2 className="font-display text-xl font-bold text-[#14201C]">
+              <h2 className="font-display text-xl font-bold text-ink">
                 Initial HR Administrator
               </h2>
-              <p className="text-xs text-[#6B7770] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 The primary contact who will own and manage the tenant company workspace.
               </p>
             </div>
@@ -634,7 +634,7 @@ export default function CompanyWizardPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               {/* Admin Name */}
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Full Name <span className="text-rose-500">*</span>
                 </label>
                 <input
@@ -643,13 +643,13 @@ export default function CompanyWizardPage() {
                   value={formData.adminName}
                   onChange={(e) => updateField('adminName', e.target.value)}
                   placeholder="e.g. Sarah Jenkins"
-                  className="w-full h-10 px-3.5 rounded-xl border border-[#E7EAE6] text-sm text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30"
+                  className="w-full h-10 px-3.5 rounded-xl border border-hairline text-sm text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
                 />
               </div>
 
               {/* Admin Email with live availability check */}
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Work Email Address <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
@@ -669,12 +669,12 @@ export default function CompanyWizardPage() {
                         ? 'border-rose-400 bg-rose-50/30'
                         : emailAvailable === true
                         ? 'border-emerald-400 bg-emerald-50/30'
-                        : 'border-[#E7EAE6]'
-                    } text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30`}
+                        : 'border-hairline'
+                    } text-ink focus:outline-none focus:ring-2 focus:ring-pine/30`}
                   />
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">
                     {emailChecking ? (
-                      <Loader2 className="w-4 h-4 animate-spin text-[#6B7770]" />
+                      <Loader2 className="w-4 h-4 animate-spin text-muted" />
                     ) : emailAvailable === true ? (
                       <Check className="w-4 h-4 text-emerald-600" />
                     ) : emailAvailable === false ? (
@@ -687,7 +687,7 @@ export default function CompanyWizardPage() {
 
               {/* Admin Phone (E.164) */}
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Phone Number (with Country Code)
                 </label>
                 <input
@@ -695,7 +695,7 @@ export default function CompanyWizardPage() {
                   value={formData.adminPhone}
                   onChange={(e) => updateField('adminPhone', e.target.value)}
                   placeholder="+91 98765 43210"
-                  className="w-full h-10 px-3.5 font-mono text-xs rounded-xl border border-[#E7EAE6] text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30"
+                  className="w-full h-10 px-3.5 font-mono text-xs rounded-xl border border-hairline text-ink focus:outline-none focus:ring-2 focus:ring-pine/30"
                 />
               </div>
 
@@ -707,13 +707,13 @@ export default function CompanyWizardPage() {
                       type="checkbox"
                       checked={formData.sendInviteEmail}
                       onChange={(e) => updateField('sendInviteEmail', e.target.checked)}
-                      className="mt-0.5 rounded text-[#3A8A55] focus:ring-[#3A8A55]"
+                      className="mt-0.5 rounded text-pine focus:ring-pine"
                     />
                     <div>
-                      <div className="text-xs font-bold text-[#14201C]">
+                      <div className="text-xs font-bold text-ink">
                         Send invite email with set-password link
                       </div>
-                      <div className="text-[11px] text-[#6B7770] mt-0.5 leading-relaxed">
+                      <div className="text-[11px] text-muted mt-0.5 leading-relaxed">
                         A secure activation link will be dispatched to the admin. Passwords are never sent or stored in plaintext. (Logs in mock mode if email service key is not configured.)
                       </div>
                     </div>
@@ -728,10 +728,10 @@ export default function CompanyWizardPage() {
         {currentStep === 3 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-display text-xl font-bold text-[#14201C]">
+              <h2 className="font-display text-xl font-bold text-ink">
                 Select Plan & Billing Terms
               </h2>
-              <p className="text-xs text-[#6B7770] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Choose the pricing tier, billing cadence, and trial duration.
               </p>
             </div>
@@ -749,8 +749,8 @@ export default function CompanyWizardPage() {
                     }}
                     className={`rounded-2xl p-5 border-2 transition-all cursor-pointer flex flex-col justify-between ${
                       isSelected
-                        ? 'border-[#3A8A55] bg-emerald-50/30 shadow-md ring-2 ring-[#3A8A55]/20'
-                        : 'border-[#E7EAE6] bg-white hover:border-[#3A8A55]/40'
+                        ? 'border-pine bg-emerald-50/30 ring-2 ring-pine/20'
+                        : 'border-hairline bg-white hover:border-pine/40'
                     }`}
                   >
                     <div>
@@ -758,29 +758,29 @@ export default function CompanyWizardPage() {
                         <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-100/80 text-emerald-800">
                           {plan.tag}
                         </span>
-                        {isSelected && <CheckCircle2 className="w-4 h-4 text-[#3A8A55]" />}
+                        {isSelected && <CheckCircle2 className="w-4 h-4 text-pine" />}
                       </div>
 
-                      <h3 className="font-display text-lg font-bold text-[#14201C]">
+                      <h3 className="font-display text-lg font-bold text-ink">
                         {plan.name}
                       </h3>
 
                       <div className="mt-2 flex items-baseline gap-1">
-                        <span className="font-display text-2xl font-extrabold text-[#14201C]">
+                        <span className="font-display text-2xl font-extrabold text-ink">
                           {formatINR(plan.price)}
                         </span>
-                        <span className="text-xs text-[#6B7770]">/{plan.cycle}</span>
+                        <span className="text-xs text-muted">/{plan.cycle}</span>
                       </div>
 
-                      <div className="mt-3 text-xs text-[#6B7770] space-y-1">
+                      <div className="mt-3 text-xs text-muted space-y-1">
                         <div>Max {plan.employees} Employees</div>
                         <div>{plan.storage} GB File Storage</div>
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-[#E7EAE6] space-y-1.5">
+                      <div className="mt-4 pt-3 border-t border-hairline space-y-1.5">
                         {plan.highlights.map((h, i) => (
-                          <div key={i} className="text-[11px] text-[#14201C] flex items-center gap-1.5">
-                            <Check className="w-3 h-3 text-[#3A8A55] shrink-0" />
+                          <div key={i} className="text-[11px] text-ink flex items-center gap-1.5">
+                            <Check className="w-3 h-3 text-pine shrink-0" />
                             <span>{h}</span>
                           </div>
                         ))}
@@ -792,8 +792,8 @@ export default function CompanyWizardPage() {
                         type="button"
                         className={`w-full py-1.5 rounded-xl text-xs font-semibold transition-colors ${
                           isSelected
-                            ? 'bg-[#3A8A55] text-white shadow-xs'
-                            : 'bg-[#F8F9F7] text-[#14201C] border border-[#E7EAE6]'
+                            ? 'bg-pine text-white'
+                            : 'bg-paper text-ink border border-hairline'
                         }`}
                       >
                         {isSelected ? 'Selected' : 'Select'}
@@ -805,9 +805,9 @@ export default function CompanyWizardPage() {
             </div>
 
             {/* Billing Cadence & Trial Toggle */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-[#E7EAE6]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-hairline">
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Billing Cycle
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -816,8 +816,8 @@ export default function CompanyWizardPage() {
                     onClick={() => updateField('billingCycle', 'monthly')}
                     className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                       formData.billingCycle === 'monthly'
-                        ? 'border-[#3A8A55] bg-emerald-50 text-[#3A8A55]'
-                        : 'border-[#E7EAE6] text-[#6B7770]'
+                        ? 'border-pine bg-emerald-50 text-pine'
+                        : 'border-hairline text-muted'
                     }`}
                   >
                     Monthly (₹/mo)
@@ -827,8 +827,8 @@ export default function CompanyWizardPage() {
                     onClick={() => updateField('billingCycle', 'annual')}
                     className={`py-2 px-3 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
                       formData.billingCycle === 'annual'
-                        ? 'border-[#3A8A55] bg-emerald-50 text-[#3A8A55]'
-                        : 'border-[#E7EAE6] text-[#6B7770]'
+                        ? 'border-pine bg-emerald-50 text-pine'
+                        : 'border-hairline text-muted'
                     }`}
                   >
                     Annual (10% off)
@@ -837,18 +837,18 @@ export default function CompanyWizardPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Subscription Mode
                 </label>
-                <div className="flex items-center gap-3 h-10 px-3 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7]">
+                <div className="flex items-center gap-3 h-10 px-3 rounded-xl border border-hairline bg-paper">
                   <input
                     type="checkbox"
                     id="trialToggle"
                     checked={formData.isTrial}
                     onChange={(e) => updateField('isTrial', e.target.checked)}
-                    className="rounded text-[#3A8A55] focus:ring-[#3A8A55]"
+                    className="rounded text-pine focus:ring-pine"
                   />
-                  <label htmlFor="trialToggle" className="text-xs font-medium text-[#14201C] cursor-pointer">
+                  <label htmlFor="trialToggle" className="text-xs font-medium text-ink cursor-pointer">
                     Start on Free 14-day Trial (No payment upfront)
                   </label>
                 </div>
@@ -861,41 +861,41 @@ export default function CompanyWizardPage() {
         {currentStep === 4 && (
           <div className="space-y-6">
             <div>
-              <h2 className="font-display text-xl font-bold text-[#14201C]">
+              <h2 className="font-display text-xl font-bold text-ink">
                 Review Configuration & Provision
               </h2>
-              <p className="text-xs text-[#6B7770] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Verify the tenant organization specifications before creating the workspace.
               </p>
             </div>
 
-            <div className="divide-y divide-[#E7EAE6] border border-[#E7EAE6] rounded-2xl overflow-hidden">
+            <div className="divide-y divide-hairline border border-hairline rounded-2xl overflow-hidden">
               {/* Company Summary */}
-              <div className="p-4 bg-[#F8F9F7]/50 flex items-start justify-between">
+              <div className="p-4 bg-paper/50 flex items-start justify-between">
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">Company Workspace</div>
-                  <div className="font-display text-lg font-bold text-[#14201C] mt-0.5">{formData.name}</div>
-                  <div className="text-xs text-[#6B7770] font-mono mt-0.5">Slug: /{formData.slug}</div>
-                  <div className="text-xs text-[#6B7770] mt-1">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Company Workspace</div>
+                  <div className="font-display text-lg font-bold text-ink mt-0.5">{formData.name}</div>
+                  <div className="text-xs text-muted font-mono mt-0.5">Slug: /{formData.slug}</div>
+                  <div className="text-xs text-muted mt-1">
                     {formData.industry} • {formData.size} • {formData.city || 'India'}
                   </div>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCurrentStep(1)}
-                  className="text-xs font-semibold text-[#3A8A55] hover:underline"
+                  className="text-xs font-semibold text-pine hover:underline"
                 >
                   Edit
                 </button>
               </div>
 
               {/* Admin Summary */}
-              <div className="p-4 bg-[#F8F9F7]/50 flex items-start justify-between">
+              <div className="p-4 bg-paper/50 flex items-start justify-between">
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">HR Administrator</div>
-                  <div className="text-sm font-bold text-[#14201C] mt-0.5">{formData.adminName}</div>
-                  <div className="text-xs text-[#6B7770] mt-0.5">{formData.adminEmail}</div>
-                  {formData.adminPhone && <div className="text-xs text-[#6B7770]">{formData.adminPhone}</div>}
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted">HR Administrator</div>
+                  <div className="text-sm font-bold text-ink mt-0.5">{formData.adminName}</div>
+                  <div className="text-xs text-muted mt-0.5">{formData.adminEmail}</div>
+                  {formData.adminPhone && <div className="text-xs text-muted">{formData.adminPhone}</div>}
                   <div className="text-[11px] text-emerald-700 font-semibold mt-1">
                     {formData.sendInviteEmail ? '✓ Invite email will be dispatched' : '— No invite email'}
                   </div>
@@ -903,23 +903,23 @@ export default function CompanyWizardPage() {
                 <button
                   type="button"
                   onClick={() => setCurrentStep(2)}
-                  className="text-xs font-semibold text-[#3A8A55] hover:underline"
+                  className="text-xs font-semibold text-pine hover:underline"
                 >
                   Edit
                 </button>
               </div>
 
               {/* Plan Summary */}
-              <div className="p-4 bg-[#F8F9F7]/50 flex items-start justify-between">
+              <div className="p-4 bg-paper/50 flex items-start justify-between">
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">Plan & Billing</div>
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Plan & Billing</div>
                   <div className="flex items-center gap-2 mt-1">
                     <PlanBadge plan={formData.planKey} />
-                    <span className="text-xs font-semibold text-[#14201C] capitalize">
+                    <span className="text-xs font-semibold text-ink capitalize">
                       ({formData.billingCycle})
                     </span>
                   </div>
-                  <div className="text-xs text-[#6B7770] mt-1">
+                  <div className="text-xs text-muted mt-1">
                     Amount: {formatINR(formData.amount)} / {formData.billingCycle === 'annual' ? 'yr' : 'mo'}
                   </div>
                   <div className="text-[11px] font-semibold text-emerald-700 mt-1">
@@ -929,7 +929,7 @@ export default function CompanyWizardPage() {
                 <button
                   type="button"
                   onClick={() => setCurrentStep(3)}
-                  className="text-xs font-semibold text-[#3A8A55] hover:underline"
+                  className="text-xs font-semibold text-pine hover:underline"
                 >
                   Edit
                 </button>
@@ -943,12 +943,12 @@ export default function CompanyWizardPage() {
         )}
 
         {/* ── NAVIGATION BUTTONS ── */}
-        <div className="flex items-center justify-between pt-6 mt-6 border-t border-[#E7EAE6]">
+        <div className="flex items-center justify-between pt-6 mt-6 border-t border-hairline">
           {currentStep > 1 ? (
             <button
               type="button"
               onClick={handlePrev}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#14201C] hover:bg-[#F8F9F7] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-paper transition-colors cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Back</span>
@@ -956,7 +956,7 @@ export default function CompanyWizardPage() {
           ) : (
             <Link
               to="/superadmin/companies"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#6B7770] hover:text-[#14201C] transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-hairline text-xs font-semibold text-muted hover:text-ink transition-colors"
             >
               Cancel
             </Link>
@@ -966,7 +966,7 @@ export default function CompanyWizardPage() {
             <button
               type="button"
               onClick={handleNext}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] hover:from-[#439c71] hover:to-[#327749] text-white text-xs font-semibold shadow-md transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-gradient-to-r from-pine to-pine hover:from-[#439c71] hover:to-pine-deep text-white text-xs font-semibold transition-all cursor-pointer"
             >
               <span>Continue</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -976,7 +976,7 @@ export default function CompanyWizardPage() {
               type="button"
               disabled={isSubmitting}
               onClick={handleSubmit}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#3A8A55] hover:bg-[#327749] active:bg-[#28603b] text-white text-xs font-bold shadow-md transition-all disabled:opacity-50 cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-pine hover:bg-pine-deep active:bg-[#28603b] text-white text-xs font-bold transition-all disabled:opacity-50 cursor-pointer"
             >
               {isSubmitting ? (
                 <>

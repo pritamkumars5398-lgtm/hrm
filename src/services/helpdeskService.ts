@@ -1,144 +1,69 @@
-import { apiClient } from './apiClient'
-import { hasBackend } from '@/config/env'
+import { apiClient, apiErrorMessage } from './apiClient'
+
+export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED'
+
+export type TicketComment = {
+  id: string
+  author: string
+  comment: string
+  timestamp: string
+}
 
 export type Ticket = {
   id: string
   ticketNo: string
+  employeeId: string
+  employeeName: string
   subject: string
+  description: string
   category: 'HR' | 'IT' | 'Finance' | 'Admin'
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
-  status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED'
-  requestedBy: string
-  assignedTo: string
-  slaHoursLeft: number
-  notes?: string | null
+  status: TicketStatus
+  assignedToId?: string | null
+  assignedToName?: string
+  resolution?: string | null
+  comments: TicketComment[]
   createdAt: string
   updatedAt?: string
 }
 
+/** Matches CreateTicketDto. The API rejects any other field. */
 export type CreateTicketPayload = {
   subject: string
-  category: 'HR' | 'IT' | 'Finance' | 'Admin'
-  priority?: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
-  notes?: string
+  description: string
+  category: Ticket['category']
+  priority: Ticket['priority']
 }
 
-const SEED_TICKETS: Ticket[] = [
-  {
-    id: 'tkt-1',
-    ticketNo: 'HD-1042',
-    subject: 'MacBook Pro screen flickering and HDMI port issue',
-    category: 'IT',
-    priority: 'HIGH',
-    status: 'IN_PROGRESS',
-    requestedBy: 'Dan Whitfield',
-    assignedTo: 'IT Support Desk',
-    slaHoursLeft: 6,
-    notes: 'Hardware diagnostic scheduled for Thursday 2 PM.',
-    createdAt: '2026-03-12',
-  },
-  {
-    id: 'tkt-2',
-    ticketNo: 'HD-1043',
-    subject: 'Request for proof of employment letter for mortgage application',
-    category: 'HR',
-    priority: 'MEDIUM',
-    status: 'RESOLVED',
-    requestedBy: 'Aisha Rahman',
-    assignedTo: 'Marta Lindqvist',
-    slaHoursLeft: 24,
-    notes: 'Official stamped letter generated and emailed.',
-    createdAt: '2026-03-10',
-  },
-  {
-    id: 'tkt-3',
-    ticketNo: 'HD-1044',
-    subject: 'Clarification on February tax deduction on payslip',
-    category: 'Finance',
-    priority: 'LOW',
-    status: 'OPEN',
-    requestedBy: 'Lucas Meyer',
-    assignedTo: 'Payroll Ops',
-    slaHoursLeft: 42,
-    notes: 'Reviewing statutory tax slab adjustment.',
-    createdAt: '2026-03-14',
-  },
-]
+export class HelpdeskError extends Error {}
 
-let mockTickets: Ticket[] = [...SEED_TICKETS]
+async function call<T>(fn: () => Promise<{ data: T }>, fallback: string): Promise<T> {
+  try {
+    const { data } = await fn()
+    return data
+  } catch (error) {
+    throw new HelpdeskError(apiErrorMessage(error, fallback))
+  }
+}
 
 export const helpdeskService = {
-  getAll: async (search?: string, status?: string): Promise<Ticket[]> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.get<Ticket[]>('/helpdesk', {
-          params: {
-            search: search?.trim() || undefined,
-            status: status && status !== 'ALL' ? status : undefined,
-          },
-        })
-        return res.data
-      } catch {}
-    }
-    const q = (search || '').toLowerCase().trim()
-    return mockTickets.filter(
-      (t) =>
-        (!status || status === 'ALL' || t.status === status) &&
-        (!q ||
-          t.subject.toLowerCase().includes(q) ||
-          t.ticketNo.toLowerCase().includes(q) ||
-          t.requestedBy.toLowerCase().includes(q)),
-    )
-  },
+  /** Tickets the signed-in employee raised. */
+  listMine: () => call(() => apiClient.get<Ticket[]>('/helpdesk'), 'Could not load your tickets.'),
 
-  create: async (payload: CreateTicketPayload): Promise<Ticket> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post<Ticket>('/helpdesk', payload)
-        return res.data
-      } catch {}
-    }
-    const num = Math.floor(1050 + Math.random() * 500)
-    const newTicket: Ticket = {
-      id: `tkt-${crypto.randomUUID().slice(0, 8)}`,
-      ticketNo: `HD-${num}`,
-      subject: payload.subject,
-      category: payload.category,
-      priority: payload.priority || 'MEDIUM',
-      status: 'OPEN',
-      requestedBy: 'Samuel Green',
-      assignedTo: `${payload.category} Team`,
-      slaHoursLeft: 48,
-      notes: payload.notes || null,
-      createdAt: new Date().toISOString().slice(0, 10),
-    }
-    mockTickets = [newTicket, ...mockTickets]
-    return newTicket
-  },
+  /** Every ticket in the company. Needs helpdesk.manage. */
+  listAll: () => call(() => apiClient.get<Ticket[]>('/helpdesk/all'), 'Could not load tickets.'),
 
-  updateStatus: async (
-    id: string,
-    status: 'OPEN' | 'IN_PROGRESS' | 'RESOLVED' | 'CLOSED',
-  ): Promise<Ticket> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.patch<Ticket>(`/helpdesk/${id}/status`, { status })
-        return res.data
-      } catch {}
-    }
-    const idx = mockTickets.findIndex((t) => t.id === id)
-    if (idx === -1) throw new Error('Ticket not found')
-    mockTickets[idx] = { ...mockTickets[idx]!, status }
-    return mockTickets[idx]!
-  },
+  create: (payload: CreateTicketPayload) =>
+    call(() => apiClient.post<Ticket>('/helpdesk', payload), 'Could not raise the ticket.'),
 
-  delete: async (id: string): Promise<void> => {
-    if (hasBackend) {
-      try {
-        await apiClient.delete(`/helpdesk/${id}`)
-        return
-      } catch {}
-    }
-    mockTickets = mockTickets.filter((t) => t.id !== id)
-  },
+  /** Owner or helpdesk manager. RESOLVED needs a resolution note. */
+  updateStatus: (id: string, payload: { status: TicketStatus; resolution?: string; assignedToId?: string }) =>
+    call(() => apiClient.patch<Ticket>(`/helpdesk/${id}/status`, payload), 'Could not update the ticket.'),
+
+  /** Returns the ticket's full comment list. */
+  addComment: (id: string, comment: string) =>
+    call(
+      () => apiClient.post<TicketComment[]>(`/helpdesk/${id}/comment`, { comment }),
+      'Could not add the comment.',
+    ),
 }

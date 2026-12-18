@@ -137,14 +137,14 @@ export default function AuditLogsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-[#3A8A55] mb-1">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-pine mb-1">
             SECURITY & GOVERNANCE
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#14201C] flex items-center gap-2.5">
-            <ShieldAlert className="w-6 h-6 text-[#16403A]" />
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
+            <ShieldAlert className="w-6 h-6 text-pine-deep" />
             Platform Audit Trail
           </h1>
-          <p className="text-sm text-[#6B7770] mt-1">
+          <p className="text-sm text-muted mt-1">
             Immutable, append-only security logs capturing all administrative state mutations and authorizations.
           </p>
         </div>
@@ -152,24 +152,24 @@ export default function AuditLogsPage() {
         <button
           onClick={handleDownloadCsv}
           disabled={downloading}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[#E7EAE6] text-xs font-semibold text-[#14201C] hover:bg-[#F8F9F7] shadow-sm transition-all cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-hairline text-xs font-semibold text-ink hover:bg-paper transition-all cursor-pointer"
         >
-          <Download className="w-4 h-4 text-[#3A8A55]" />
+          <Download className="w-4 h-4 text-pine" />
           <span>{downloading ? 'Exporting...' : 'Export Audit CSV'}</span>
         </button>
       </div>
 
       {/* Filter / Search Bar */}
-      <div className="p-4 rounded-2xl bg-white border border-[#E7EAE6] shadow-sm space-y-3">
+      <div className="p-4 rounded-2xl bg-white border border-hairline space-y-3">
         <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-3">
           <div className="relative flex-1 min-w-[200px]">
-            <Search className="w-3.5 h-3.5 text-[#6B7770] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search by action, IP address, or company ID..."
-              className="w-full h-9 pl-8 pr-3 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] text-xs text-[#14201C] placeholder:text-[#6B7770] focus:outline-none focus:ring-1 focus:ring-[#3A8A55]"
+              className="w-full h-9 pl-8 pr-3 rounded-xl border border-hairline bg-paper text-xs text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-pine"
             />
           </div>
 
@@ -179,7 +179,7 @@ export default function AuditLogsPage() {
               setActionFilter(e.target.value);
               setPage(1);
             }}
-            className="h-9 px-3 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] text-xs font-medium text-[#14201C] focus:outline-none focus:ring-1 focus:ring-[#3A8A55]"
+            className="h-9 px-3 rounded-xl border border-hairline bg-paper text-xs font-medium text-ink focus:outline-none focus:ring-1 focus:ring-pine"
           >
             <option value="all">All Actions</option>
             {availableActions.map((act) => (
@@ -197,9 +197,9 @@ export default function AuditLogsPage() {
                 setStartDate(e.target.value);
                 setPage(1);
               }}
-              className="h-9 px-2.5 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] text-xs text-[#14201C]"
+              className="h-9 px-2.5 rounded-xl border border-hairline bg-paper text-xs text-ink"
             />
-            <span className="text-xs text-[#6B7770]">to</span>
+            <span className="text-xs text-muted">to</span>
             <input
               type="date"
               value={endDate}
@@ -207,21 +207,21 @@ export default function AuditLogsPage() {
                 setEndDate(e.target.value);
                 setPage(1);
               }}
-              className="h-9 px-2.5 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] text-xs text-[#14201C]"
+              className="h-9 px-2.5 rounded-xl border border-hairline bg-paper text-xs text-ink"
             />
           </div>
 
           <button
             type="submit"
-            className="h-9 px-4 rounded-xl bg-[#16403A] text-white text-xs font-semibold hover:bg-[#123631] transition-colors cursor-pointer"
+            className="h-9 px-4 rounded-xl bg-pine-deep text-white text-xs font-semibold hover:bg-pine-deep transition-colors cursor-pointer"
           >
             Filter
           </button>
         </form>
 
-        <div className="flex items-center justify-between text-xs text-[#6B7770] pt-1">
+        <div className="flex items-center justify-between text-xs text-muted pt-1">
           <span>
-            Total Entries: <strong className="text-[#14201C]">{total}</strong>
+            Total Entries: <strong className="text-ink">{total}</strong>
           </span>
           <span className="flex items-center gap-1.5 text-emerald-700 font-medium">
             <Lock className="w-3.5 h-3.5" /> Read-Only Security Ledger
@@ -230,21 +230,21 @@ export default function AuditLogsPage() {
       </div>
 
       {/* Audit Logs Table */}
-      <div className="rounded-2xl bg-white border border-[#E7EAE6] shadow-sm overflow-hidden">
+      <div className="rounded-2xl bg-white border border-hairline overflow-hidden">
         {loading ? (
           <div className="p-16 text-center">
-            <div className="w-6 h-6 border-2 border-[#3A8A55] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <span className="text-xs text-[#6B7770]">Retrieving audit trail...</span>
+            <div className="w-6 h-6 border-2 border-pine border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+            <span className="text-xs text-muted">Retrieving audit trail...</span>
           </div>
         ) : logs.length === 0 ? (
-          <div className="p-16 text-center text-[#6B7770] text-sm">
+          <div className="p-16 text-center text-muted text-sm">
             No audit records found matching your filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E7EAE6] text-[10px] font-bold uppercase tracking-wider text-[#6B7770] bg-[#F8F9F7]">
+                <tr className="border-b border-hairline text-[10px] font-bold uppercase tracking-wider text-muted bg-paper">
                   <th className="py-3 px-4 w-10"></th>
                   <th className="py-3 px-4">Timestamp (IST)</th>
                   <th className="py-3 px-4">Staff Actor</th>
@@ -253,7 +253,7 @@ export default function AuditLogsPage() {
                   <th className="py-3 px-4">IP Address</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7EAE6] text-xs">
+              <tbody className="divide-y divide-hairline text-xs">
                 {logs.map((log) => {
                   const isExpanded = expandedId === log.id;
                   const hasDiff = Boolean(log.before || log.after);
@@ -263,29 +263,29 @@ export default function AuditLogsPage() {
                       <tr
                         onClick={() => hasDiff && toggleExpand(log.id)}
                         className={`transition-colors ${
-                          hasDiff ? 'cursor-pointer hover:bg-[#F8F9F7]' : ''
-                        } ${isExpanded ? 'bg-[#F8F9F7]' : ''}`}
+                          hasDiff ? 'cursor-pointer hover:bg-paper' : ''
+                        } ${isExpanded ? 'bg-paper' : ''}`}
                       >
                         <td className="py-3 px-4 text-center">
                           {hasDiff ? (
                             isExpanded ? (
-                              <ChevronUp className="w-4 h-4 text-[#6B7770] mx-auto" />
+                              <ChevronUp className="w-4 h-4 text-muted mx-auto" />
                             ) : (
-                              <ChevronDown className="w-4 h-4 text-[#6B7770] mx-auto" />
+                              <ChevronDown className="w-4 h-4 text-muted mx-auto" />
                             )
                           ) : null}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[#6B7770]">
+                        <td className="py-3 px-4 font-mono text-muted">
                           {formatDate(log.createdAt)}
                         </td>
                         <td className="py-3 px-4">
-                          <div className="font-semibold text-[#14201C]">
+                          <div className="font-semibold text-ink">
                             {log.actor?.name || 'System / Automated'}
                           </div>
-                          <div className="text-[11px] text-[#6B7770] flex items-center gap-1.5">
+                          <div className="text-[11px] text-muted flex items-center gap-1.5">
                             <span>{log.actor?.email || 'internal'}</span>
                             {log.actor?.role && (
-                              <span className="uppercase text-[9px] px-1.5 py-0.2 bg-[#E7EAE6] rounded text-[#14201C] font-semibold">
+                              <span className="uppercase text-[9px] px-1.5 py-0.2 bg-hairline rounded text-ink font-semibold">
                                 {log.actor.role}
                               </span>
                             )}
@@ -294,16 +294,16 @@ export default function AuditLogsPage() {
                         <td className="py-3 px-4">{getActionBadge(log.action)}</td>
                         <td className="py-3 px-4">
                           {log.companyName ? (
-                            <span className="font-medium text-[#14201C]">{log.companyName}</span>
+                            <span className="font-medium text-ink">{log.companyName}</span>
                           ) : log.companyId ? (
-                            <span className="font-mono text-[11px] text-[#6B7770]">
+                            <span className="font-mono text-[11px] text-muted">
                               {log.companyId}
                             </span>
                           ) : (
-                            <span className="text-[#6B7770] italic">—</span>
+                            <span className="text-muted italic">—</span>
                           )}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[11px] text-[#6B7770]">
+                        <td className="py-3 px-4 font-mono text-[11px] text-muted">
                           {log.ip || '127.0.0.1'}
                         </td>
                       </tr>
@@ -312,16 +312,16 @@ export default function AuditLogsPage() {
                       <AnimatePresence>
                         {isExpanded && hasDiff && (
                           <tr>
-                            <td colSpan={6} className="p-0 border-b border-[#E7EAE6] bg-[#F8F9F7]">
+                            <td colSpan={6} className="p-0 border-b border-hairline bg-paper">
                               <motion.div
                                 initial={{ opacity: 0, height: 0 }}
                                 animate={{ opacity: 1, height: 'auto' }}
                                 exit={{ opacity: 0, height: 0 }}
                                 className="p-4 sm:p-6"
                               >
-                                <div className="text-xs font-bold uppercase tracking-wider text-[#14201C] mb-3 flex items-center justify-between">
+                                <div className="text-xs font-bold uppercase tracking-wider text-ink mb-3 flex items-center justify-between">
                                   <span>State Mutation Difference (Before vs After)</span>
-                                  <span className="font-mono text-[11px] text-[#6B7770]">
+                                  <span className="font-mono text-[11px] text-muted">
                                     Log ID: {log.id}
                                   </span>
                                 </div>
@@ -368,7 +368,7 @@ export default function AuditLogsPage() {
 
         {/* Pagination Bar */}
         {totalPages > 1 && (
-          <div className="p-4 border-t border-[#E7EAE6] flex items-center justify-between text-xs text-[#6B7770]">
+          <div className="p-4 border-t border-hairline flex items-center justify-between text-xs text-muted">
             <div>
               Page <strong>{page}</strong> of <strong>{totalPages}</strong>
             </div>
@@ -376,14 +376,14 @@ export default function AuditLogsPage() {
               <button
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
-                className="px-3 py-1.5 rounded-lg border border-[#E7EAE6] bg-[#F8F9F7] text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-hairline bg-paper text-xs font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Previous
               </button>
               <button
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
-                className="px-3 py-1.5 rounded-lg border border-[#E7EAE6] bg-[#F8F9F7] text-xs font-semibold disabled:opacity-40 cursor-pointer"
+                className="px-3 py-1.5 rounded-lg border border-hairline bg-paper text-xs font-semibold disabled:opacity-40 cursor-pointer"
               >
                 Next
               </button>

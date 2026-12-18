@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
-import { Sparkles, Bell, LogOut, Menu, Settings, User, Building, Check, CheckCheck, ChevronDown, Plus, Megaphone } from 'lucide-react'
+import { Sparkles, Bell, LogOut, Menu, Settings, User, Check, CheckCheck, ChevronDown, Plus, Megaphone, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
+import Logo from '@/shared/components/Logo'
 import Card from '@/shared/components/Card'
 import GlobalSearch from '@/shared/components/GlobalSearch'
 import { useAuthStore, type SessionUser } from '@/features/auth/store/authStore'
@@ -54,7 +55,8 @@ export default function Topbar({
   const { notifications, unreadCount, load: loadNotifications, markRead, markAllRead, receiveRealtime } = useNotificationsStore()
 
   const [openMenu, setOpenMenu] = useState<'profile' | 'notifications' | 'workspaces' | null>(null)
-  const ref = useDismiss(() => setOpenMenu(null))
+  const ref = useDismiss(() => setOpenMenu((m) => (m === 'workspaces' ? null : m)))
+  const rightRef = useDismiss(() => setOpenMenu((m) => (m === 'workspaces' ? m : null)))
 
   useEffect(() => {
     void loadNotifications()
@@ -96,61 +98,59 @@ export default function Topbar({
   }
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 border-b border-hairline bg-paper px-4 sm:px-6">
-      {/* Mobile Menu button */}
-      <button
-        type="button"
-        onClick={onOpenSidebar}
-        aria-label="Open menu"
-        className="inline-flex size-9 items-center justify-center rounded-ctl border border-hairline lg:hidden"
-      >
-        <Menu size={17} />
-      </button>
-
-      {/* Desktop Collapse Toggle button */}
-      {onToggleSidebar && (
+    <header className="sticky top-0 z-40 flex h-12 shrink-0 items-center gap-2 bg-wash/90 px-2 backdrop-blur-md sm:px-3 lg:pl-0">
+      {/* Left: menu toggles, logo, workspace switcher */}
+      <div ref={ref} className="flex min-w-0 items-center gap-1.5">
         <button
           type="button"
-          onClick={onToggleSidebar}
-          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          className="hidden size-9 items-center justify-center rounded-ctl border border-hairline text-muted transition-colors hover:bg-wash hover:text-ink lg:inline-flex"
+          onClick={onOpenSidebar}
+          aria-label="Open menu"
+          className="inline-flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink lg:hidden"
         >
-          <Menu size={17} className={`transition-transform duration-200 ${sidebarCollapsed ? 'rotate-180' : ''}`} />
+          <Menu size={16} />
         </button>
-      )}
 
-      {/* Global Command / Search bar */}
-      <GlobalSearch userRole={user.role} userPermissions={user.permissions} />
+        {onToggleSidebar && (
+          /* Same width as the rail below, so the toggle sits right above the rail icons. */
+          <div className="hidden w-16 shrink-0 justify-center lg:flex">
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink"
+          >
+            {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+          </button>
+          </div>
+        )}
 
-      <div ref={ref} className="ml-auto flex items-center gap-1.5">
-        {/* Workspace Switcher — static label for single-company users, dropdown for multi-company */}
-        <div className="relative mr-1">
-          {user.memberships.length <= 1 ? (
-            <div className="flex items-center gap-2 rounded-ctl border border-hairline bg-surface px-3 py-1.5 text-[13px] font-medium text-ink">
-              <Building size={14} className="text-muted" />
-              <span className="truncate max-w-[140px]">
-                {user.memberships.find((m) => m.organizationId === user.activeOrganizationId)?.organizationName || 'Workspace'}
-              </span>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setOpenMenu((m) => (m === 'workspaces' ? null : 'workspaces'))}
-              aria-label="Switch workspace"
-              aria-expanded={openMenu === 'workspaces'}
-              className="flex items-center gap-2 rounded-ctl border border-hairline bg-surface px-3 py-1.5 text-[13px] font-medium transition-colors hover:border-pine hover:bg-wash"
-            >
-              <Building size={14} className="text-muted" />
-              <span className="truncate max-w-[120px]">
-                {user.memberships.find((m) => m.organizationId === user.activeOrganizationId)?.organizationName || 'Workspace'}
-              </span>
-              <ChevronDown size={14} className="text-muted" />
-            </button>
-          )}
+        <Link to="/dashboard" aria-label="Keystone home" className="hidden h-8 items-center px-1 sm:inline-flex">
+          <Logo className="gap-1.5 [&>span:last-child]:text-[16px] [&>span:last-child]:leading-none [&>svg]:size-[18px]" />
+        </Link>
+
+        <span className="mx-1 hidden h-4 w-px bg-hairline sm:block" aria-hidden="true" />
+
+        <div className="relative min-w-0">
+          <button
+            type="button"
+            onClick={() => setOpenMenu((m) => (m === 'workspaces' ? null : 'workspaces'))}
+            aria-label="Switch workspace"
+            aria-expanded={openMenu === 'workspaces'}
+            className="flex h-8 min-w-0 cursor-pointer items-center gap-2 rounded-lg px-1.5 transition-colors hover:bg-surface"
+          >
+            <span className="inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-pine text-[11px] font-semibold text-white">
+              {(user.memberships.find((m) => m.organizationId === user.activeOrganizationId)?.organizationName || 'Workspace').charAt(0).toUpperCase()}
+            </span>
+            <span className="max-w-[180px] truncate text-[13px] leading-none font-semibold text-ink">
+              {user.memberships.find((m) => m.organizationId === user.activeOrganizationId)?.organizationName || 'Workspace'}
+            </span>
+            <ChevronDown size={14} className="shrink-0 text-muted" />
+          </button>
 
           {openMenu === 'workspaces' && (
-            <Card overlay flush className="absolute right-0 mt-2 w-64 z-50">
-              <p className="border-b border-hairline px-4 py-2.5 text-[12px] font-semibold text-muted tracking-wider">
+            <Card overlay flush className="animate-enter absolute left-0 z-50 mt-2 w-64">
+              <p className="border-b border-hairline px-4 py-2.5 text-[12px] font-semibold text-muted">
                 Workspaces
               </p>
               <ul className="py-1">
@@ -161,17 +161,21 @@ export default function Topbar({
                       <button
                         type="button"
                         onClick={() => {
+                          if (isActive) return setOpenMenu(null)
                           useAuthStore.getState().setActiveOrg(m.organizationId)
                           setOpenMenu(null)
-                          // Force reload to refresh data for new workspace
+                          // Reload so every module loads the new company's data.
                           window.location.href = '/dashboard'
                         }}
-                        className={`flex w-full items-center justify-between px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-wash ${
-                          isActive ? 'bg-pine-tint/30 font-medium text-pine-deep' : 'text-ink'
+                        className={`flex w-full items-center gap-2.5 px-4 py-2 text-left text-[13px] transition-colors hover:bg-wash ${
+                          isActive ? 'font-medium text-ink' : 'text-ink'
                         }`}
                       >
-                        <span className="truncate">{m.organizationName || 'Unknown Company'}</span>
-                        {isActive && <Check size={14} className="text-pine shrink-0" />}
+                        <span className="inline-flex size-5 shrink-0 items-center justify-center rounded bg-pine-tint text-[11px] font-semibold text-pine">
+                          {(m.organizationName || '?').charAt(0).toUpperCase()}
+                        </span>
+                        <span className="flex-1 truncate">{m.organizationName || 'Unknown company'}</span>
+                        {isActive && <Check size={14} className="shrink-0 text-pine" />}
                       </button>
                     </li>
                   )
@@ -184,28 +188,32 @@ export default function Topbar({
                     setOpenMenu(null)
                     navigate('/dashboard/add-company')
                   }}
-                  className="flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-left text-[13px] text-pine transition-colors hover:bg-pine-tint/30"
+                  className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] text-pine transition-colors hover:bg-pine-tint/40"
                 >
                   <Plus size={15} />
-                  Add Company
+                  Add company
                 </button>
               </div>
             </Card>
           )}
         </div>
+      </div>
 
-                {/* HR AI Copilot Trigger */}
+      {/* Centre: search pill with Ask AI, like ClickUp */}
+      <div className="mx-auto hidden w-full max-w-[520px] items-center rounded-xl bg-surface pr-1 focus-within:ring-2 focus-within:ring-pine/20 md:flex [&>div]:max-w-none [&_input]:h-8 [&_input]:border-0 [&_input]:bg-transparent [&_input]:focus:ring-0">
+        <GlobalSearch userRole={user.role} userPermissions={user.permissions} />
         <button
           type="button"
           onClick={() => useCopilotDrawer.getState().toggleCopilot()}
-          aria-label="Open HR Copilot"
-          title="Open HR AI Copilot"
-          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-ctl text-xs font-semibold text-pine bg-pine-tint hover:bg-pine hover:text-white transition cursor-pointer"
+          aria-label="Ask AI"
+          className="inline-flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded-lg bg-wash px-2 text-[12px] font-medium text-ink transition hover:bg-pine-tint hover:text-pine"
         >
-          <Sparkles size={14} />
-          <span className="hidden md:inline">HR Copilot</span>
+          Ask AI
+          <Sparkles size={13} className="text-gold" />
         </button>
+      </div>
 
+      <div ref={rightRef} className="ml-auto flex items-center gap-0.5 md:ml-0">
         {/* Notifications */}
         <div className="relative">
           <button
@@ -213,16 +221,16 @@ export default function Topbar({
             onClick={() => setOpenMenu((m) => (m === 'notifications' ? null : 'notifications'))}
             aria-label="Notifications"
             aria-expanded={openMenu === 'notifications'}
-            className="relative inline-flex size-9 items-center justify-center rounded-ctl text-muted transition-colors hover:bg-wash hover:text-ink"
+            className="relative inline-flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-ink"
           >
             <Bell size={17} />
             {unreadCount > 0 && (
-              <span className="absolute top-2 right-2 size-1.5 rounded-full bg-pine" />
+              <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-gold ring-2 ring-wash" />
             )}
           </button>
 
           {openMenu === 'notifications' && (
-            <Card overlay flush className="absolute right-0 mt-2 w-80">
+            <Card overlay flush className="animate-enter absolute right-0 mt-2 w-80">
               <div className="flex items-center justify-between border-b border-hairline px-4 py-2.5">
                 <p className="text-[12px] font-semibold">
                   Notifications
@@ -312,24 +320,24 @@ export default function Topbar({
             onClick={() => setOpenMenu((m) => (m === 'profile' ? null : 'profile'))}
             aria-label="Account menu"
             aria-expanded={openMenu === 'profile'}
-            className="flex items-center gap-2 rounded-ctl py-1 pr-2 pl-1 transition-colors hover:bg-wash"
+            className="flex items-center rounded-lg p-1 transition-colors hover:bg-surface"
           >
             {user.name.includes('Priya') ? (
               <img
                 src="/priya_avatar.png"
                 alt={user.name}
-                className="size-7 rounded-full object-cover border border-hairline-strong shadow-sm"
+                className="size-6 rounded-full object-cover border border-hairline-strong"
               />
             ) : (
-              <span className="inline-flex size-7 items-center justify-center rounded-full bg-pine text-[11px] font-semibold text-white">
+              <span className="inline-flex size-6 items-center justify-center rounded-full bg-pine text-[10px] font-semibold text-white">
                 {user.avatarInitials}
               </span>
             )}
-            <span className="hidden text-[13px] font-medium sm:block">{user.name}</span>
+            
           </button>
 
           {openMenu === 'profile' && (
-            <Card overlay flush className="absolute right-0 mt-2 w-56">
+            <Card overlay flush className="animate-enter absolute right-0 mt-2 w-56">
               <div className="border-b border-hairline px-4 py-3">
                 <p className="truncate text-[13px] font-medium">{user.name}</p>
                 <p className="truncate text-[12px] text-muted">{user.email}</p>

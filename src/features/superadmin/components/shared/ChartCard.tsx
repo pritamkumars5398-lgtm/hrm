@@ -20,14 +20,14 @@ export default function ChartCard({
   className = '',
 }: ChartCardProps) {
   return (
-    <div className={`rounded-2xl border border-[#E7EAE6] bg-white p-5 sm:p-6 shadow-sm ${className}`}>
+    <div className={`rounded-2xl border border-hairline bg-white p-5 sm:p-6 ${className}`}>
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
         <div>
-          <h3 className="font-display text-lg font-bold text-[#14201C] tracking-tight">
+          <h3 className="font-display text-lg font-bold text-ink tracking-tight">
             {title}
           </h3>
           {subtitle && (
-            <p className="text-xs text-[#6B7770] mt-0.5">{subtitle}</p>
+            <p className="text-xs text-muted mt-0.5">{subtitle}</p>
           )}
         </div>
 

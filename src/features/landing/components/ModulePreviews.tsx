@@ -11,7 +11,7 @@ const cell = 'px-4 py-3.5 text-[13px]'
 
 function Avatar({ initials }: { initials: string }) {
   return (
-    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pine/15 to-emerald-500/10 text-[10.5px] font-bold text-pine border border-pine/10 shadow-sm uppercase select-none">
+    <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-pine/15 to-emerald-500/10 text-[10.5px] font-bold text-pine border border-pine/10 uppercase select-none">
       {initials}
     </span>
   )
@@ -70,9 +70,9 @@ export function AttendancePreview() {
     3, 0, 0, 0, 0, 0, 3, 3, 0, 1, 0, 0, 0, 3, 3, 0, 0, 2, 2, 0, 3, 3, 0, 0, 0, 1, 0, 3, 3, 0,
   ]
   const fill = [
-    'bg-pine shadow-sm shadow-pine/20', 
-    'bg-ochre shadow-sm shadow-ochre/20', 
-    'bg-clay shadow-sm shadow-clay/20', 
+    'bg-pine shadow-pine/20', 
+    'bg-ochre shadow-ochre/20', 
+    'bg-clay shadow-clay/20', 
     'bg-hairline-strong/30'
   ]
 
@@ -143,7 +143,7 @@ export function LeavePreview() {
         ))}
       </div>
 
-      <div className="mt-5 rounded-xl border border-hairline bg-wash/30 p-3.5 shadow-sm">
+      <div className="mt-5 rounded-xl border border-hairline bg-wash/30 p-3.5">
         <div className="flex items-center gap-2.5">
           <Avatar initials="SO" />
           <div className="min-w-0 flex-1">
@@ -152,7 +152,7 @@ export function LeavePreview() {
           </div>
         </div>
         <div className="mt-3.5 flex gap-2">
-          <span className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-pine text-[12px] font-bold text-white shadow-sm hover:bg-pine-deep hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer">
+          <span className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-pine text-[12px] font-bold text-white hover:bg-pine-deep hover:scale-[1.02] active:scale-95 transition-all duration-200 cursor-pointer">
             <Check size={13} strokeWidth={3} /> Approve
           </span>
           <span className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg border border-hairline-strong bg-surface text-[12px] font-bold hover:bg-wash/80 transition-all duration-200 cursor-pointer">
@@ -223,7 +223,7 @@ export function PerformancePreview() {
                 {[1, 2, 3, 4, 5].map((n) => (
                   <span
                     key={n}
-                    className={`size-2 rounded-full shadow-sm transition-all duration-300 ${n <= p.rating ? 'bg-pine' : 'bg-hairline-strong/60'}`}
+                    className={`size-2 rounded-full transition-all duration-300 ${n <= p.rating ? 'bg-pine' : 'bg-hairline-strong/60'}`}
                   />
                 ))}
               </span>
@@ -252,7 +252,7 @@ export function ReportsPreview() {
 
   return (
     <div className="p-4">
-      <div className="grid grid-cols-3 divide-x divide-hairline rounded-xl border border-hairline bg-surface shadow-sm">
+      <div className="grid grid-cols-3 divide-x divide-hairline rounded-xl border border-hairline bg-surface">
         {[
           ['Headcount', '248'],
           ['Attrition', '4.1%'],

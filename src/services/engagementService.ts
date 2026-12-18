@@ -1,18 +1,29 @@
-import { apiClient } from './apiClient'
+import { apiClient, apiErrorMessage } from './apiClient'
 import { hasBackend } from '@/config/env'
+
+/**
+ * Company feed, kudos, comments and pulse surveys (backend: /engagement).
+ * Errors are thrown with a readable message. The small demo data below is
+ * used only when there is no backend at all (local demo mode).
+ */
+
+export type PostType = 'KUDOS' | 'GENERAL' | 'ANNOUNCEMENT'
 
 export type EngagementPost = {
   id: string
+  type: PostType
   author: string
+  authorUserId?: string
   role: string
-  type: 'KUDOS' | 'ANNOUNCEMENT' | 'BIRTHDAY' | 'ANNIVERSARY'
   content: string
   targetUser?: string | null
+  targetEmployeeId?: string | null
   badge?: string | null
   likes: number
-  likedBy?: string[]
+  likedByMe?: boolean
   commentsCount?: number
   createdAt: string
+  canDelete?: boolean
 }
 
 export type Celebration = {
@@ -23,131 +34,187 @@ export type Celebration = {
   date: string
 }
 
+export type PulseSurvey = {
+  id: string
+  question: string
+  options: string[]
+  createdByName: string
+  createdAt: string
+  closesAt: string | null
+  isOpen: boolean
+  myVote: number | null
+  totalVotes: number
+  /** Vote count per option. Only managers get this; null for everyone else. */
+  results: number[] | null
+}
+
 export type EngagementResponse = {
   feed: EngagementPost[]
   celebrations: Celebration[]
+  surveys?: PulseSurvey[]
+  canModerate?: boolean
+}
+
+export type Colleague = {
+  id: string
+  name: string
+  department: string
+  jobTitle: string
+  isMe: boolean
+}
+
+export type FeedComment = {
+  id: string
+  postId: string
+  author: string
+  authorUserId: string
+  content: string
+  createdAt: string
+  canDelete: boolean
 }
 
 export type CreatePostPayload = {
+  type: PostType
   content: string
-  type?: 'KUDOS' | 'ANNOUNCEMENT' | 'BIRTHDAY' | 'ANNIVERSARY'
-  targetUser?: string
+  targetEmployeeId?: string
   badge?: string
 }
 
-const SEED_FEED: EngagementPost[] = [
+export type CreateSurveyPayload = {
+  question: string
+  options: string[]
+  closesAt?: string
+}
+
+export class EngagementError extends Error {}
+
+async function call<T>(fn: () => Promise<{ data: T }>, fallback: string): Promise<T> {
+  try {
+    const res = await fn()
+    return res.data
+  } catch (error) {
+    throw new EngagementError(apiErrorMessage(error, fallback))
+  }
+}
+
+// ── Local demo mode only (no backend configured) ──
+let demoFeed: EngagementPost[] = [
   {
-    id: 'post-1',
-    author: 'Priya Nair',
-    role: 'Founder & CEO',
+    id: 'demo-1',
     type: 'KUDOS',
-    content: 'Huge shoutout to the Engineering team for shipping the biometric mobile attendance & open-source mapping sync ahead of schedule! Exceptional dedication.',
-    targetUser: 'Samuel Okafor',
-    badge: 'Visionary Delivery',
-    likes: 18,
-    commentsCount: 4,
-    createdAt: '2026-03-14',
-  },
-  {
-    id: 'post-2',
-    author: 'Marta Lindqvist',
-    role: 'HR Manager',
-    type: 'ANNOUNCEMENT',
-    content: 'Annual health checkup camp and wellness vouchers will be distributed starting next Monday. Book your 30-min slot on the health portal.',
-    likes: 24,
-    commentsCount: 7,
-    createdAt: '2026-03-12',
-  },
-  {
-    id: 'post-3',
-    author: 'Samuel Green',
-    role: 'Engineering Manager',
-    type: 'KUDOS',
-    content: 'Thank you Aisha for resolving the high-priority client payment webhook incident in record time over the weekend!',
-    targetUser: 'Aisha Rahman',
-    badge: 'Impact Player',
-    likes: 12,
-    commentsCount: 2,
-    createdAt: '2026-03-10',
+    author: 'Demo User',
+    role: 'Team Lead',
+    content: 'Thanks for shipping the release on time!',
+    targetUser: 'A Colleague',
+    badge: 'Team Player',
+    likes: 2,
+    likedByMe: false,
+    commentsCount: 0,
+    createdAt: new Date().toISOString(),
+    canDelete: true,
   },
 ]
-
-const SEED_CELEBRATIONS: Celebration[] = [
-  {
-    id: 'cel-1',
-    name: 'Chloe Dubois',
-    type: 'BIRTHDAY',
-    subtitle: 'Turns 28 today! 🎂',
-    date: 'Today',
-  },
-  {
-    id: 'cel-2',
-    name: 'Tom Okada',
-    type: 'ANNIVERSARY',
-    subtitle: '3 years at Keystone 🏅',
-    date: 'Tomorrow',
-  },
-]
-
-let mockFeed: EngagementPost[] = [...SEED_FEED]
 
 export const engagementService = {
   getAll: async (): Promise<EngagementResponse> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.get<EngagementResponse>('/engagement')
-        return res.data
-      } catch {}
-    }
-    return {
-      feed: mockFeed,
-      celebrations: SEED_CELEBRATIONS,
-    }
+    if (!hasBackend) return { feed: demoFeed, celebrations: [], surveys: [], canModerate: true }
+    return call(() => apiClient.get<EngagementResponse>('/engagement'), 'Could not load the feed.')
+  },
+
+  people: async (): Promise<Colleague[]> => {
+    if (!hasBackend) return []
+    return call(() => apiClient.get<Colleague[]>('/engagement/people'), 'Could not load colleagues.')
   },
 
   create: async (payload: CreatePostPayload): Promise<EngagementPost> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post<EngagementPost>('/engagement', payload)
-        return res.data
-      } catch {}
+    if (!hasBackend) {
+      const post: EngagementPost = {
+        id: `demo-${Date.now()}`,
+        type: payload.type,
+        author: 'You',
+        role: '',
+        content: payload.content,
+        targetUser: payload.targetEmployeeId ? 'A Colleague' : null,
+        badge: payload.badge ?? null,
+        likes: 0,
+        likedByMe: false,
+        commentsCount: 0,
+        createdAt: new Date().toISOString(),
+        canDelete: true,
+      }
+      demoFeed = [post, ...demoFeed]
+      return post
     }
-    const newPost: EngagementPost = {
-      id: `post-${crypto.randomUUID().slice(0, 8)}`,
-      author: 'Priya Nair',
-      role: 'Founder & CEO',
-      type: payload.type || 'KUDOS',
-      content: payload.content,
-      targetUser: payload.targetUser || null,
-      badge: payload.badge || null,
-      likes: 1,
-      commentsCount: 0,
-      createdAt: new Date().toISOString().slice(0, 10),
-    }
-    mockFeed = [newPost, ...mockFeed]
-    return newPost
+    return call(() => apiClient.post<EngagementPost>('/engagement', payload), 'Could not post.')
   },
 
   like: async (id: string): Promise<EngagementPost> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post<EngagementPost>(`/engagement/${id}/like`)
-        return res.data
-      } catch {}
+    if (!hasBackend) {
+      demoFeed = demoFeed.map((p) =>
+        p.id === id
+          ? { ...p, likedByMe: !p.likedByMe, likes: p.likes + (p.likedByMe ? -1 : 1) }
+          : p,
+      )
+      return demoFeed.find((p) => p.id === id)!
     }
-    const idx = mockFeed.findIndex((p) => p.id === id)
-    if (idx === -1) throw new Error('Post not found')
-    mockFeed[idx] = { ...mockFeed[idx]!, likes: mockFeed[idx]!.likes + 1 }
-    return mockFeed[idx]!
+    return call(() => apiClient.post<EngagementPost>(`/engagement/${id}/like`), 'Could not save your like.')
   },
 
   delete: async (id: string): Promise<void> => {
-    if (hasBackend) {
-      try {
-        await apiClient.delete(`/engagement/${id}`)
-        return
-      } catch {}
+    if (!hasBackend) {
+      demoFeed = demoFeed.filter((p) => p.id !== id)
+      return
     }
-    mockFeed = mockFeed.filter((p) => p.id !== id)
+    await call(() => apiClient.delete(`/engagement/${id}`), 'Could not delete the post.')
+  },
+
+  comments: async (postId: string): Promise<FeedComment[]> => {
+    if (!hasBackend) return []
+    return call(
+      () => apiClient.get<FeedComment[]>(`/engagement/${postId}/comments`),
+      'Could not load comments.',
+    )
+  },
+
+  addComment: async (postId: string, content: string): Promise<FeedComment> => {
+    if (!hasBackend) throw new EngagementError('Comments need the backend.')
+    return call(
+      () => apiClient.post<FeedComment>(`/engagement/${postId}/comments`, { content }),
+      'Could not add the comment.',
+    )
+  },
+
+  deleteComment: async (postId: string, commentId: string): Promise<void> => {
+    if (!hasBackend) return
+    await call(
+      () => apiClient.delete(`/engagement/${postId}/comments/${commentId}`),
+      'Could not delete the comment.',
+    )
+  },
+
+  createSurvey: async (payload: CreateSurveyPayload): Promise<PulseSurvey> => {
+    if (!hasBackend) throw new EngagementError('Surveys need the backend.')
+    return call(() => apiClient.post<PulseSurvey>('/engagement/surveys', payload), 'Could not start the survey.')
+  },
+
+  vote: async (surveyId: string, optionIndex: number): Promise<PulseSurvey> => {
+    if (!hasBackend) throw new EngagementError('Surveys need the backend.')
+    return call(
+      () => apiClient.post<PulseSurvey>(`/engagement/surveys/${surveyId}/vote`, { optionIndex }),
+      'Could not save your vote.',
+    )
+  },
+
+  closeSurvey: async (surveyId: string): Promise<PulseSurvey> => {
+    if (!hasBackend) throw new EngagementError('Surveys need the backend.')
+    return call(
+      () => apiClient.post<PulseSurvey>(`/engagement/surveys/${surveyId}/close`),
+      'Could not close the survey.',
+    )
+  },
+
+  deleteSurvey: async (surveyId: string): Promise<void> => {
+    if (!hasBackend) return
+    await call(() => apiClient.delete(`/engagement/surveys/${surveyId}`), 'Could not delete the survey.')
   },
 }

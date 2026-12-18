@@ -31,7 +31,7 @@ class SuperAdminErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorB
   render() {
     if (this.state.hasError) {
       return (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-6 text-rose-900 shadow-sm space-y-3">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 p-6 text-rose-900 space-y-3">
           <div className="flex items-center gap-2.5 font-bold text-sm">
             <span className="flex size-7 items-center justify-center rounded-lg bg-rose-100 text-rose-700 font-bold">⚠️</span>
             <span>Unable to render page content</span>
@@ -74,7 +74,7 @@ export default function SuperAdminLayout() {
 
   return (
     <ToastProvider>
-      <div className="min-h-screen bg-[#F8F9F7] text-[#14201C] flex flex-col font-sans antialiased">
+      <div className="min-h-screen bg-paper text-ink flex flex-col font-sans antialiased">
         <div className="flex-1 flex overflow-hidden">
           {/* Desktop Sidebar */}
           <div className="hidden lg:block shrink-0">

@@ -196,13 +196,13 @@ export default function EnquiriesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">
+          <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
             INBOUND SALES & WORKSPACE REQUESTS
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#14201C] mt-1">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink mt-1">
             Enquiries & Sales Leads
           </h1>
-          <p className="text-xs text-[#6B7770] mt-1">
+          <p className="text-xs text-muted mt-1">
             Track prospective enterprise customers, schedule demos, and convert inbound leads to tenant workspaces.
           </p>
         </div>
@@ -211,7 +211,7 @@ export default function EnquiriesPage() {
           <button
             type="button"
             onClick={handleExportCsv}
-            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-[#14201C] bg-white border border-[#E7EAE6] hover:bg-gray-50 transition-colors flex items-center gap-2 cursor-pointer shadow-xs"
+            className="px-3.5 py-2 rounded-xl text-xs font-semibold text-ink bg-white border border-hairline hover:bg-gray-50 transition-colors flex items-center gap-2 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             Export CSV
@@ -247,7 +247,7 @@ export default function EnquiriesPage() {
             label="Converted"
             value={stats.converted}
             icon={UserCheck}
-            iconColor="text-[#3A8A55]"
+            iconColor="text-pine"
             iconBg="bg-emerald-50 border-emerald-100"
           />
           <StatCard
@@ -261,26 +261,26 @@ export default function EnquiriesPage() {
       )}
 
       {/* Controls: Search & View Switcher */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-[#E7EAE6] shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-hairline">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7770]" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
             type="text"
             placeholder="Search leads by name, email, company, phone..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55]"
+            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-hairline bg-paper focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
           />
         </div>
 
-        <div className="flex items-center gap-1.5 p-1 bg-[#F8F9F7] rounded-xl border border-[#E7EAE6]">
+        <div className="flex items-center gap-1.5 p-1 bg-paper rounded-xl border border-hairline">
           <button
             type="button"
             onClick={() => setViewMode('kanban')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               viewMode === 'kanban'
-                ? 'bg-white text-[#0F2D2A] shadow-xs'
-                : 'text-[#6B7770] hover:text-[#14201C]'
+                ? 'bg-white text-pine-deep'
+                : 'text-muted hover:text-ink'
             }`}
           >
             <Kanban className="w-3.5 h-3.5" />
@@ -291,8 +291,8 @@ export default function EnquiriesPage() {
             onClick={() => setViewMode('table')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
               viewMode === 'table'
-                ? 'bg-white text-[#0F2D2A] shadow-xs'
-                : 'text-[#6B7770] hover:text-[#14201C]'
+                ? 'bg-white text-pine-deep'
+                : 'text-muted hover:text-ink'
             }`}
           >
             <TableIcon className="w-3.5 h-3.5" />
@@ -309,11 +309,11 @@ export default function EnquiriesPage() {
             return (
               <div
                 key={col.id}
-                className="bg-[#F8F9F7] rounded-2xl border border-[#E7EAE6] p-3 flex flex-col min-h-[500px]"
+                className="bg-paper rounded-2xl border border-hairline p-3 flex flex-col min-h-[500px]"
               >
                 {/* Column Header */}
-                <div className="flex items-center justify-between pb-3 mb-2 border-b border-[#E7EAE6]">
-                  <span className="font-bold text-xs text-[#14201C]">{col.label}</span>
+                <div className="flex items-center justify-between pb-3 mb-2 border-b border-hairline">
+                  <span className="font-bold text-xs text-ink">{col.label}</span>
                   <span
                     className={`text-[11px] font-bold px-2 py-0.5 rounded-full ${col.badgeBg} ${col.badgeText}`}
                   >
@@ -324,39 +324,39 @@ export default function EnquiriesPage() {
                 {/* Cards Container */}
                 <div className="flex-1 space-y-2.5 overflow-y-auto">
                   {colEnquiries.length === 0 ? (
-                    <div className="py-8 text-center text-xs text-[#6B7770]">No leads in this stage</div>
+                    <div className="py-8 text-center text-xs text-muted">No leads in this stage</div>
                   ) : (
                     colEnquiries.map((enquiry) => (
                       <div
                         key={enquiry.id}
                         onClick={() => openDrawer(enquiry)}
-                        className="bg-white rounded-xl border border-[#E7EAE6] p-3.5 shadow-xs hover:border-[#3A8A55]/50 transition-all cursor-pointer space-y-2.5 group"
+                        className="bg-white rounded-xl border border-hairline p-3.5 hover:border-pine/50 transition-all cursor-pointer space-y-2.5 group"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <h4 className="text-xs font-bold text-[#14201C] group-hover:text-[#3A8A55] transition-colors">
+                          <h4 className="text-xs font-bold text-ink group-hover:text-pine transition-colors">
                             {enquiry.name}
                           </h4>
                           {enquiry.planInterest && (
-                            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-[#3A8A55] border border-emerald-100">
+                            <span className="text-[10px] font-bold uppercase px-1.5 py-0.5 rounded bg-emerald-50 text-pine border border-emerald-100">
                               {enquiry.planInterest}
                             </span>
                           )}
                         </div>
 
                         {enquiry.company && (
-                          <div className="text-[11px] text-[#6B7770] flex items-center gap-1.5">
-                            <Building2 className="w-3 h-3 text-[#3A8A55]" />
+                          <div className="text-[11px] text-muted flex items-center gap-1.5">
+                            <Building2 className="w-3 h-3 text-pine" />
                             <span className="truncate">{enquiry.company}</span>
                           </div>
                         )}
 
-                        <div className="text-[11px] text-[#6B7770] flex items-center gap-1.5">
+                        <div className="text-[11px] text-muted flex items-center gap-1.5">
                           <Mail className="w-3 h-3" />
                           <span className="truncate">{enquiry.email}</span>
                         </div>
 
                         {enquiry.employeeCount && (
-                          <div className="text-[10px] text-[#6B7770] font-semibold">
+                          <div className="text-[10px] text-muted font-semibold">
                             Team: {enquiry.employeeCount}
                           </div>
                         )}
@@ -374,9 +374,9 @@ export default function EnquiriesPage() {
                           </div>
                         )}
 
-                        <div className="pt-2 border-t border-[#E7EAE6] flex items-center justify-between text-[10px] text-[#6B7770]">
+                        <div className="pt-2 border-t border-hairline flex items-center justify-between text-[10px] text-muted">
                           <span>{formatDateIST(enquiry.createdAt)}</span>
-                          <span className="text-[#3A8A55] font-bold group-hover:underline flex items-center gap-0.5">
+                          <span className="text-pine font-bold group-hover:underline flex items-center gap-0.5">
                             Details <ChevronRight className="w-3 h-3" />
                           </span>
                         </div>
@@ -390,11 +390,11 @@ export default function EnquiriesPage() {
         </div>
       ) : (
         /* ── TABLE VIEW ── */
-        <div className="bg-white rounded-3xl border border-[#E7EAE6] shadow-sm overflow-hidden">
+        <div className="bg-white rounded-3xl border border-hairline overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E7EAE6] bg-[#F8F9F7] text-[10px] font-bold uppercase tracking-wider text-[#6B7770]">
+                <tr className="border-b border-hairline bg-paper text-[10px] font-bold uppercase tracking-wider text-muted">
                   <th className="py-3 px-4">Lead Name</th>
                   <th className="py-3 px-4">Company</th>
                   <th className="py-3 px-4">Contact</th>
@@ -405,10 +405,10 @@ export default function EnquiriesPage() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7EAE6] text-xs">
+              <tbody className="divide-y divide-hairline text-xs">
                 {filteredEnquiries.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-8 text-center text-[#6B7770]">
+                    <td colSpan={8} className="py-8 text-center text-muted">
                       No enquiries match query.
                     </td>
                   </tr>
@@ -419,13 +419,13 @@ export default function EnquiriesPage() {
                       onClick={() => openDrawer(e)}
                       className="hover:bg-gray-50 transition-colors cursor-pointer"
                     >
-                      <td className="py-3.5 px-4 font-bold text-[#14201C]">{e.name}</td>
-                      <td className="py-3.5 px-4 text-[#6B7770]">{e.company || '—'}</td>
+                      <td className="py-3.5 px-4 font-bold text-ink">{e.name}</td>
+                      <td className="py-3.5 px-4 text-muted">{e.company || '—'}</td>
                       <td className="py-3.5 px-4">
-                        <div className="text-[#14201C]">{e.email}</div>
-                        <div className="text-[11px] text-[#6B7770]">{e.phone || '—'}</div>
+                        <div className="text-ink">{e.email}</div>
+                        <div className="text-[11px] text-muted">{e.phone || '—'}</div>
                       </td>
-                      <td className="py-3.5 px-4 text-[#6B7770]">{e.employeeCount || e.teamSize || '—'}</td>
+                      <td className="py-3.5 px-4 text-muted">{e.employeeCount || e.teamSize || '—'}</td>
                       <td className="py-3.5 px-4">
                         <span className="font-semibold text-emerald-800 capitalize">
                           {e.planInterest || 'Standard'}
@@ -434,12 +434,12 @@ export default function EnquiriesPage() {
                       <td className="py-3.5 px-4">
                         <StatusPill status={e.status} />
                       </td>
-                      <td className="py-3.5 px-4 text-[#6B7770]">{formatDateIST(e.createdAt)}</td>
+                      <td className="py-3.5 px-4 text-muted">{formatDateIST(e.createdAt)}</td>
                       <td className="py-3.5 px-4 text-right" onClick={(ev) => ev.stopPropagation()}>
                         <button
                           type="button"
                           onClick={() => handleConvertToCompany(e)}
-                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white bg-[#52B183] hover:bg-[#3A8A55] transition-colors cursor-pointer"
+                          className="px-2.5 py-1 rounded-lg text-[11px] font-bold text-white bg-pine hover:bg-pine transition-colors cursor-pointer"
                         >
                           Convert
                         </button>
@@ -459,20 +459,20 @@ export default function EnquiriesPage() {
           <div className="bg-white w-full max-w-lg h-full overflow-y-auto p-6 shadow-2xl flex flex-col justify-between">
             <div className="space-y-6">
               {/* Drawer Header */}
-              <div className="flex items-start justify-between border-b border-[#E7EAE6] pb-4">
+              <div className="flex items-start justify-between border-b border-hairline pb-4">
                 <div>
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
                     LEAD PROFILE & TIMELINE
                   </div>
-                  <h3 className="text-xl font-bold text-[#14201C] mt-1">
+                  <h3 className="text-xl font-bold text-ink mt-1">
                     {selectedEnquiry.name}
                   </h3>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs text-[#6B7770]">Stage:</span>
+                    <span className="text-xs text-muted">Stage:</span>
                     <select
                       value={selectedEnquiry.status}
                       onChange={(e) => handleUpdateStatus(selectedEnquiry, e.target.value)}
-                      className="text-xs font-bold rounded-lg border border-[#E7EAE6] px-2 py-1 outline-none bg-[#F8F9F7] cursor-pointer"
+                      className="text-xs font-bold rounded-lg border border-hairline px-2 py-1 outline-none bg-paper cursor-pointer"
                     >
                       <option value="new">New Inbound</option>
                       <option value="contacted">Contacted</option>
@@ -493,40 +493,40 @@ export default function EnquiriesPage() {
               </div>
 
               {/* Lead Attributes */}
-              <div className="grid grid-cols-2 gap-4 text-xs p-4 rounded-2xl bg-[#F8F9F7] border border-[#E7EAE6]">
+              <div className="grid grid-cols-2 gap-4 text-xs p-4 rounded-2xl bg-paper border border-hairline">
                 <div>
-                  <span className="text-[#6B7770]">Work Email:</span>
-                  <div className="font-semibold text-[#14201C] truncate">{selectedEnquiry.email}</div>
+                  <span className="text-muted">Work Email:</span>
+                  <div className="font-semibold text-ink truncate">{selectedEnquiry.email}</div>
                 </div>
                 <div>
-                  <span className="text-[#6B7770]">Phone Number:</span>
-                  <div className="font-semibold text-[#14201C]">{selectedEnquiry.phone || '—'}</div>
+                  <span className="text-muted">Phone Number:</span>
+                  <div className="font-semibold text-ink">{selectedEnquiry.phone || '—'}</div>
                 </div>
                 <div>
-                  <span className="text-[#6B7770]">Company:</span>
-                  <div className="font-semibold text-[#14201C]">{selectedEnquiry.company || '—'}</div>
+                  <span className="text-muted">Company:</span>
+                  <div className="font-semibold text-ink">{selectedEnquiry.company || '—'}</div>
                 </div>
                 <div>
-                  <span className="text-[#6B7770]">Headcount:</span>
-                  <div className="font-semibold text-[#14201C]">{selectedEnquiry.employeeCount || '—'}</div>
+                  <span className="text-muted">Headcount:</span>
+                  <div className="font-semibold text-ink">{selectedEnquiry.employeeCount || '—'}</div>
                 </div>
                 <div>
-                  <span className="text-[#6B7770]">Plan Interest:</span>
+                  <span className="text-muted">Plan Interest:</span>
                   <div className="font-semibold text-emerald-700 capitalize">
                     {selectedEnquiry.planInterest || 'Standard'}
                   </div>
                 </div>
                 <div>
-                  <span className="text-[#6B7770]">Source:</span>
-                  <div className="font-semibold text-[#14201C]">{selectedEnquiry.source}</div>
+                  <span className="text-muted">Source:</span>
+                  <div className="font-semibold text-ink">{selectedEnquiry.source}</div>
                 </div>
               </div>
 
               {/* Message from lead */}
               {selectedEnquiry.message && (
                 <div className="space-y-1">
-                  <div className="text-xs font-bold text-[#14201C]">Inquiry Message</div>
-                  <div className="p-3.5 rounded-xl border border-[#E7EAE6] text-xs bg-white text-[#4B5563] leading-relaxed">
+                  <div className="text-xs font-bold text-ink">Inquiry Message</div>
+                  <div className="p-3.5 rounded-xl border border-hairline text-xs bg-white text-[#4B5563] leading-relaxed">
                     {selectedEnquiry.message}
                   </div>
                 </div>
@@ -534,20 +534,20 @@ export default function EnquiriesPage() {
 
               {/* Scheduled Follow-up Date */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#14201C]">
+                <label className="block text-xs font-bold text-ink">
                   Schedule Follow-up Date
                 </label>
                 <input
                   type="date"
                   value={drawerFollowUp}
                   onChange={(e) => setDrawerFollowUp(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-[#E7EAE6] text-xs focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55] outline-none"
+                  className="w-full p-2.5 rounded-xl border border-hairline text-xs focus:ring-2 focus:ring-pine/30 focus:border-pine outline-none"
                 />
               </div>
 
               {/* Internal Notes */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-[#14201C]">
+                <label className="block text-xs font-bold text-ink">
                   Internal Notes & Sales Next Steps
                 </label>
                 <textarea
@@ -555,37 +555,37 @@ export default function EnquiriesPage() {
                   value={drawerNotes}
                   onChange={(e) => setDrawerNotes(e.target.value)}
                   placeholder="Record meeting notes, stakeholder names, expected close date..."
-                  className="w-full p-3 rounded-xl border border-[#E7EAE6] text-xs focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55] outline-none leading-relaxed"
+                  className="w-full p-3 rounded-xl border border-hairline text-xs focus:ring-2 focus:ring-pine/30 focus:border-pine outline-none leading-relaxed"
                 />
               </div>
 
               {/* Activity Timeline */}
-              <div className="space-y-2 pt-2 border-t border-[#E7EAE6]">
-                <div className="text-xs font-bold text-[#14201C]">Activity Timeline</div>
+              <div className="space-y-2 pt-2 border-t border-hairline">
+                <div className="text-xs font-bold text-ink">Activity Timeline</div>
                 <div className="space-y-2 max-h-40 overflow-y-auto">
                   {selectedEnquiry.timeline && selectedEnquiry.timeline.length > 0 ? (
                     selectedEnquiry.timeline.map((item, idx) => (
-                      <div key={idx} className="text-[11px] p-2 rounded-lg bg-[#F8F9F7] border border-[#E7EAE6]">
-                        <div className="flex items-center justify-between text-[#6B7770]">
-                          <span className="font-semibold text-[#14201C]">{item.actor}</span>
+                      <div key={idx} className="text-[11px] p-2 rounded-lg bg-paper border border-hairline">
+                        <div className="flex items-center justify-between text-muted">
+                          <span className="font-semibold text-ink">{item.actor}</span>
                           <span>{formatDateTimeIST(item.timestamp)}</span>
                         </div>
                         <div className="text-gray-700 mt-0.5">{item.note || item.action}</div>
                       </div>
                     ))
                   ) : (
-                    <div className="text-xs text-[#6B7770]">No recent activity recorded.</div>
+                    <div className="text-xs text-muted">No recent activity recorded.</div>
                   )}
                 </div>
               </div>
             </div>
 
             {/* Drawer Bottom Actions */}
-            <div className="pt-6 border-t border-[#E7EAE6] flex items-center justify-between gap-3">
+            <div className="pt-6 border-t border-hairline flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => handleConvertToCompany(selectedEnquiry)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-[#52B183] to-[#3A8A55] hover:opacity-95 shadow-sm flex items-center gap-2 cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-pine to-pine hover:opacity-95 flex items-center gap-2 cursor-pointer"
               >
                 <UserCheck className="w-4 h-4" />
                 Convert to Company
@@ -595,7 +595,7 @@ export default function EnquiriesPage() {
                 type="button"
                 disabled={isSavingDrawer}
                 onClick={handleSaveDrawer}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-[#0F2D2A] hover:bg-[#16403A] shadow-sm flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-pine-deep hover:bg-pine-deep flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <Save className="w-3.5 h-3.5" />
                 {isSavingDrawer ? 'Saving...' : 'Save Notes'}
@@ -608,18 +608,18 @@ export default function EnquiriesPage() {
       {/* ── MARK LOST REASON MODAL ── */}
       {lostModalEnquiry && (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-[#E7EAE6] space-y-4">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-hairline space-y-4">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#14201C]">
+              <h3 className="font-display text-lg font-bold text-ink">
                 Mark Lead as Lost
               </h3>
-              <p className="text-xs text-[#6B7770] mt-1">
+              <p className="text-xs text-muted mt-1">
                 Please specify the reason why <strong>{lostModalEnquiry.name}</strong> was marked as lost. This information helps refine our pricing and sales pipeline.
               </p>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[#14201C] mb-1.5">
+              <label className="block text-xs font-bold text-ink mb-1.5">
                 Lost Reason *
               </label>
               <textarea
@@ -628,7 +628,7 @@ export default function EnquiriesPage() {
                 value={lostReason}
                 onChange={(e) => setLostReason(e.target.value)}
                 placeholder="e.g. Budget constraints, selected alternative vendor, lack of feature X, unresponsive..."
-                className="w-full p-3 rounded-xl border border-[#E7EAE6] text-xs focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 outline-none leading-relaxed"
+                className="w-full p-3 rounded-xl border border-hairline text-xs focus:ring-2 focus:ring-rose-500/30 focus:border-rose-500 outline-none leading-relaxed"
               />
             </div>
 
@@ -636,7 +636,7 @@ export default function EnquiriesPage() {
               <button
                 type="button"
                 onClick={() => setLostModalEnquiry(null)}
-                className="px-4 py-2 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#14201C] hover:bg-gray-50"
+                className="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-gray-50"
               >
                 Cancel
               </button>

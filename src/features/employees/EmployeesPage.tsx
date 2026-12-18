@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   ArrowDown,
@@ -80,7 +80,17 @@ export default function EmployeesPage() {
   const canAddEmployee = user?.role === 'OWNER' || user?.role === 'HR'
   const { status, result, query, error, fetch, setQuery, toggleSort, reset } = useEmployeeStore()
   const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const openId = searchParams.get('open')
+    if (!openId) return
+    setSelectedId(openId)
+    const next = new URLSearchParams(searchParams)
+    next.delete('open')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
   const [searchInput, setSearchInput] = useState(query.search)
 
   const [departments, setDepartments] = useState<Array<{ value: string; label: string }>>(() => [
@@ -149,7 +159,7 @@ export default function EmployeesPage() {
             <button
               onClick={() => void fetch()}
               disabled={isBusy}
-              className="inline-flex h-10 items-center justify-center rounded-ctl border border-hairline-strong bg-surface hover:bg-wash px-3.5 text-[13px] font-semibold text-ink transition-colors cursor-pointer shadow-sm disabled:opacity-50"
+              className="inline-flex h-10 items-center justify-center rounded-ctl border border-hairline-strong bg-surface hover:bg-wash px-3.5 text-[13px] font-semibold text-ink transition-colors cursor-pointer disabled:opacity-50"
             >
               Refresh
             </button>
@@ -164,19 +174,19 @@ export default function EmployeesPage() {
 
       {/* Metrics */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Total Directory Size</span>
           <p className="text-2xl font-bold text-ink mt-1">
             {((result as any)?.activeCount || 0) + ((result as any)?.inactiveCount || 0)}
           </p>
           <span className="text-[11px] text-muted font-semibold mt-1 inline-block">Registered profiles</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Active Employees</span>
           <p className="text-2xl font-bold text-emerald-600 mt-1">{(result as any)?.activeCount || 0}</p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 inline-block">Currently in company</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <span className="text-muted text-xs font-medium">Inactive / Former</span>
           <p className="text-2xl font-bold text-slate-500 mt-1">{(result as any)?.inactiveCount || 0}</p>
           <span className="text-[11px] text-slate-500 font-semibold mt-1 inline-block">Exit archives</span>
@@ -184,10 +194,10 @@ export default function EmployeesPage() {
       </div>
 
       {/* Mode Switcher Tabs */}
-      <div className="mt-6 flex items-center gap-2 bg-wash/60 p-1.5 rounded-xl border border-hairline w-fit">
+      <div className="mt-6 flex items-center gap-2 bg-wash/60 p-1.5 rounded-xl w-fit">
         <button
           onClick={() => setQuery({ page: 1 })}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-ink shadow-xs`}
+          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer bg-white text-ink`}
         >
           Directory Table
         </button>

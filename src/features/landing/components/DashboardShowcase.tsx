@@ -21,7 +21,7 @@ function DashboardMock() {
             </div>
             <span className="text-[11.5px] font-medium text-muted/80 font-mono tracking-tight ml-4">keystone-app.com/dashboard</span>
           </div>
-          <span className="inline-flex size-6 items-center justify-center rounded-full bg-gradient-to-br from-pine to-emerald-600 text-[10px] font-bold text-white shadow-sm select-none">
+          <span className="inline-flex size-6 items-center justify-center rounded-full bg-gradient-to-br from-pine to-emerald-600 text-[10px] font-bold text-white select-none">
             PN
           </span>
         </div>
@@ -60,7 +60,7 @@ function DashboardMock() {
                 whileInView={{ height: `${h}%` }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.8, delay: i * 0.04, ease: [0.16, 1, 0.3, 1] }}
-                className={`flex-1 rounded-t-[3px] ${h < 40 ? 'bg-hairline-strong/60' : 'bg-gradient-to-t from-[#15803d] to-[#10b981]'}`}
+                className={`flex-1 rounded-t-[3px] ${h < 40 ? 'bg-hairline-strong/60' : 'bg-gradient-to-t from-pine to-pine'}`}
               />
             ))}
           </div>
@@ -109,8 +109,8 @@ export default function DashboardShowcase() {
           {/* Left: Text Panel */}
           <div className="lg:col-span-5 text-left">
             <Reveal>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#10b981]/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-[#15803d] uppercase tracking-wider shadow-sm">
-                <Activity size={12} className="text-[#10b981] animate-pulse" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-pine/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-pine uppercase tracking-wider">
+                <Activity size={12} className="text-pine animate-pulse" />
                 Live Operations Pulse
               </span>
             </Reveal>
@@ -118,7 +118,7 @@ export default function DashboardShowcase() {
             <Reveal delay={0.08}>
               <h2 className="font-sans mt-6 text-[34px] leading-[1.08] font-extrabold tracking-[-0.04em] text-ink sm:text-[42px]">
                 Your company's vital signs,{' '}
-                <span className="bg-gradient-to-r from-[#15803d] via-[#10b981] to-[#eab308] bg-clip-text text-transparent">
+                <span className="bg-gradient-to-r from-pine via-pine to-[#eab308] bg-clip-text text-transparent">
                   all in one place.
                 </span>
               </h2>
@@ -136,7 +136,7 @@ export default function DashboardShowcase() {
                   icon: Users,
                   title: 'Real-time headcounts',
                   desc: 'Track employee growth, departures, and active departments as organizational changes happen.',
-                  color: 'bg-emerald-500/10 text-[#15803d]',
+                  color: 'bg-emerald-500/10 text-pine',
                 },
                 {
                   icon: CalendarRange,
@@ -149,7 +149,7 @@ export default function DashboardShowcase() {
                 return (
                   <Reveal key={item.title} delay={0.2 + idx * 0.08}>
                     <div className="flex gap-4 group">
-                      <div className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${item.color} shadow-sm group-hover:scale-105 transition-transform duration-200`}>
+                      <div className={`flex size-9 shrink-0 items-center justify-center rounded-xl ${item.color} group-hover:scale-105 transition-transform duration-200`}>
                         <Icon size={18} />
                       </div>
                       <div>

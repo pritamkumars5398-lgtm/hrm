@@ -176,14 +176,16 @@ export default function MonthlyPayrollView({ canManage }: Props) {
                       <td className="hidden px-4 py-3.5 sm:table-cell">
                         <Badge
                           tone={
-                            row.status === 'FINALIZED'
+                            row.status === 'FINALIZED' || row.status === 'PAID'
                               ? 'success'
                               : row.status === 'PENDING_APPROVAL'
                                 ? 'warning'
                                 : 'neutral'
                           }
                         >
-                          {row.status === 'FINALIZED'
+                          {row.status === 'PAID'
+                            ? 'Paid'
+                            : row.status === 'FINALIZED'
                             ? 'Finalized'
                             : row.status === 'PENDING_APPROVAL'
                               ? 'Pending Approval'

@@ -137,8 +137,8 @@ export default function PlanAndBillingPage() {
       border: 'border-purple-800/40',
     },
     gold: {
-      gradient: 'from-[#0F2D2A] via-[#16403A] to-[#1F4E46] text-white',
-      badgeBg: 'bg-[#C9A24B]/20 text-[#E5C16C] border-[#C9A24B]/30',
+      gradient: 'from-pine-deep via-pine-deep to-[#1F4E46] text-white',
+      badgeBg: 'bg-gold/20 text-[#E5C16C] border-gold/30',
       border: 'border-emerald-800/40',
     },
     silver: {
@@ -155,7 +155,7 @@ export default function PlanAndBillingPage() {
       {/* Toast Feedback */}
       {feedback && (
         <div
-          className={`p-4 rounded-xl border flex items-center justify-between text-sm font-medium shadow-xs ${
+          className={`p-4 rounded-xl border flex items-center justify-between text-sm font-medium ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -209,7 +209,7 @@ export default function PlanAndBillingPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Current Plan Card */}
         <div
-          className={`rounded-2xl p-6 shadow-md border flex flex-col justify-between relative overflow-hidden bg-gradient-to-br ${style.gradient} ${style.border}`}
+          className={`rounded-2xl p-6 border flex flex-col justify-between relative overflow-hidden bg-gradient-to-br ${style.gradient} ${style.border}`}
         >
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
@@ -279,7 +279,7 @@ export default function PlanAndBillingPage() {
         </div>
 
         {/* Quota & Resource Usage Meters */}
-        <div className="lg:col-span-2 rounded-2xl border border-hairline bg-surface p-6 shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-2 rounded-2xl bg-surface p-6 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-display text-base font-semibold text-ink flex items-center gap-2">
@@ -366,7 +366,7 @@ export default function PlanAndBillingPage() {
       </div>
 
       {/* Bottom Section: Invoices History Table */}
-      <div className="rounded-2xl border border-hairline bg-surface p-6 shadow-xs">
+      <div className="rounded-2xl bg-surface p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
           <div>
             <h3 className="font-display text-base font-semibold text-ink flex items-center gap-2">

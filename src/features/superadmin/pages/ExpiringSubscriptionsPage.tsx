@@ -91,7 +91,7 @@ export default function ExpiringSubscriptionsPage() {
               setSingleTargetCompany(null);
               setReminderModalOpen(true);
             }}
-            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-[#52B183] to-[#3A8A55] shadow-sm hover:opacity-95 flex items-center gap-2 self-start sm:self-auto"
+            className="px-4 py-2.5 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-pine to-pine hover:opacity-95 flex items-center gap-2 self-start sm:self-auto"
           >
             <Send className="w-3.5 h-3.5" />
             Bulk Send Reminder ({selectedIds.length} selected)
@@ -100,23 +100,23 @@ export default function ExpiringSubscriptionsPage() {
       </div>
 
       {/* FILTER & SEARCH BAR */}
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] p-4 shadow-xs flex items-center justify-between gap-4">
+      <div className="bg-white rounded-2xl border border-hairline p-4 flex items-center justify-between gap-4">
         <div className="flex-1 relative">
-          <Search className="w-4 h-4 text-[#6B7770] absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && fetchExpiring()}
             placeholder="Search expiring accounts by company name or admin email..."
-            className="w-full text-xs rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] pl-10 pr-4 py-2.5 text-[#14201C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#52B183]/30"
+            className="w-full text-xs rounded-xl border border-hairline bg-paper pl-10 pr-4 py-2.5 text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30"
           />
         </div>
 
         <button
           type="button"
           onClick={fetchExpiring}
-          className="p-2 text-[#6B7770] hover:text-[#14201C] hover:bg-gray-100 rounded-lg transition-colors"
+          className="p-2 text-muted hover:text-ink hover:bg-gray-100 rounded-lg transition-colors"
           title="Refresh"
         >
           <RotateCw className="w-4 h-4" />
@@ -124,11 +124,11 @@ export default function ExpiringSubscriptionsPage() {
       </div>
 
       {/* EXPIRING TABLE */}
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-hairline overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E7EAE6] text-[11px] font-semibold text-[#6B7770] uppercase tracking-wider bg-[#F8F9F7]/50">
+              <tr className="border-b border-hairline text-[11px] font-semibold text-muted uppercase tracking-wider bg-paper/50">
                 <th className="py-3 px-4 w-10">
                   <input
                     type="checkbox"
@@ -137,7 +137,7 @@ export default function ExpiringSubscriptionsPage() {
                       selectedIds.length === (subscriptions || []).length
                     }
                     onChange={handleSelectAll}
-                    className="rounded text-[#52B183] focus:ring-[#52B183]"
+                    className="rounded text-pine focus:ring-pine"
                   />
                 </th>
                 <th className="py-3 px-4">Company</th>
@@ -148,16 +148,16 @@ export default function ExpiringSubscriptionsPage() {
                 <th className="py-3 px-4 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7EAE6]">
+            <tbody className="divide-y divide-hairline">
               {loading ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-sm text-[#6B7770]">
+                  <td colSpan={7} className="py-12 text-center text-sm text-muted">
                     Loading expiring subscriptions...
                   </td>
                 </tr>
               ) : !subscriptions || subscriptions.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="py-12 text-center text-sm text-[#6B7770]">
+                  <td colSpan={7} className="py-12 text-center text-sm text-muted">
                     No accounts currently expiring in the next 15 days.
                   </td>
                 </tr>
@@ -169,8 +169,8 @@ export default function ExpiringSubscriptionsPage() {
                   return (
                     <tr
                       key={sub.id}
-                      className={`hover:bg-[#F8F9F7]/70 transition-colors ${
-                        isChecked ? 'bg-[#52B183]/5' : ''
+                      className={`hover:bg-paper/70 transition-colors ${
+                        isChecked ? 'bg-pine/5' : ''
                       }`}
                     >
                       <td className="py-3.5 px-4">
@@ -178,17 +178,17 @@ export default function ExpiringSubscriptionsPage() {
                           type="checkbox"
                           checked={isChecked}
                           onChange={() => handleToggleSelect(sub.companyId)}
-                          className="rounded text-[#52B183] focus:ring-[#52B183]"
+                          className="rounded text-pine focus:ring-pine"
                         />
                       </td>
                       <td className="py-3.5 px-4">
-                        <div className="font-semibold text-[#14201C]">{sub.companyName}</div>
-                        <div className="text-[11px] text-[#6B7770] font-mono">{sub.adminEmail}</div>
+                        <div className="font-semibold text-ink">{sub.companyName}</div>
+                        <div className="text-[11px] text-muted font-mono">{sub.adminEmail}</div>
                       </td>
                       <td className="py-3.5 px-4">
                         <PlanBadge plan={sub.planKey} />
                       </td>
-                      <td className="py-3.5 px-4 font-medium text-[#14201C]">
+                      <td className="py-3.5 px-4 font-medium text-ink">
                         {new Date(sub.endDate).toLocaleDateString('en-IN', {
                           timeZone: 'Asia/Kolkata',
                           day: '2-digit',
@@ -215,16 +215,16 @@ export default function ExpiringSubscriptionsPage() {
                               setSingleTargetCompany({ id: sub.companyId, name: sub.companyName });
                               setReminderModalOpen(true);
                             }}
-                            className="px-2.5 py-1 text-xs font-semibold text-[#0F2D2A] bg-white border border-[#E7EAE6] rounded-lg hover:bg-gray-50 transition-colors shadow-2xs flex items-center gap-1"
+                            className="px-2.5 py-1 text-xs font-semibold text-pine-deep bg-white border border-hairline rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-1"
                           >
-                            <Bell className="w-3 h-3 text-[#3F9468]" />
+                            <Bell className="w-3 h-3 text-pine" />
                             Send Reminder
                           </button>
 
                           <button
                             type="button"
                             onClick={() => handleRenew(sub)}
-                            className="px-2.5 py-1 text-xs font-semibold text-white bg-[#52B183] rounded-lg hover:opacity-95 transition-opacity"
+                            className="px-2.5 py-1 text-xs font-semibold text-white bg-pine rounded-lg hover:opacity-95 transition-opacity"
                           >
                             Renew
                           </button>

@@ -73,7 +73,7 @@ export default function Modal({ open, onClose, title, description, children }: M
             /* §7.2 narrow exception: a faint shadow, because a border alone doesn't
                read as "above" the dimmed page behind it. `shadow-overlay` is the
                one sanctioned shadow token — never a raw value. */
-            className="relative w-full max-w-sm rounded-card border border-hairline bg-surface shadow-overlay outline-none"
+            className="relative w-full max-w-sm rounded-card bg-surface shadow-overlay outline-none"
           >
             <div className="flex items-start justify-between gap-4 border-b border-hairline p-5">
               <div>

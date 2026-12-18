@@ -15,6 +15,7 @@ import EmployeesPage from '@/features/employees/EmployeesPage'
 import AddEmployeePage from '@/features/employees/components/AddEmployeePage'
 import ProfilePage from '@/features/employees/ProfilePage'
 import FormerEmployeesPage from '@/features/employees/FormerEmployeesPage'
+import OffboardingPage from '@/features/offboarding/OffboardingPage'
 import AttendancePage from '@/features/attendance/AttendancePage'
 import LeavePage from '@/features/leave/LeavePage'
 import PayrollPage from '@/features/payroll/PayrollPage'
@@ -34,6 +35,9 @@ import TravelPage from '@/features/travel/TravelPage'
 import HelpdeskPage from '@/features/helpdesk/HelpdeskPage'
 import ApprovalsPage from '@/features/approvals/ApprovalsPage'
 import AuditLogsPage from '@/features/auditlogs/AuditLogsPage'
+import ApiKeysPage from '@/features/developers/ApiKeysPage'
+import McpPage from '@/features/developers/McpPage'
+import IntegrationsPage from '@/features/integrations/IntegrationsPage'
 import LMSPage from '@/features/lms/LMSPage'
 import EngagementPage from '@/features/engagement/EngagementPage'
 import CommunicationPage from '@/features/communication/CommunicationPage'
@@ -41,6 +45,7 @@ import AnnouncementsPage from '@/features/communication/AnnouncementsPage'
 import ProjectsPage from '@/features/projects/ProjectsPage'
 import WorkflowsPage from '@/features/workflows/WorkflowsPage'
 import CompliancePage from '@/features/compliance/CompliancePage'
+import CareersPage from '@/features/careers/CareersPage'
 import AICopilotPage from '@/features/ai/AICopilotPage'
 import OnboardingTrackerPage from '@/features/onboarding/OnboardingTrackerPage'
 import FormsListPage from '@/features/forms/FormsListPage'
@@ -77,10 +82,13 @@ import { registerWorkspaceGetter } from '@/services/apiClient'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { authService } from '@/services/authService'
 import { hasBackend } from '@/config/env'
+import { wireStoreResetOnSessionChange } from '@/shared/utils/resetStores'
 
 // Wire up the active workspace so every API request includes X-Workspace-Id.
 // This runs once at module-load time before any request is made.
 registerWorkspaceGetter(() => useAuthStore.getState().user?.activeOrganizationId)
+// Logout, login as someone else, or a company switch wipes every feature store.
+wireStoreResetOnSessionChange()
 
 export default function App() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -110,6 +118,8 @@ export default function App() {
       <Route path="/register" element={<RegisterPage />} />
       <Route path="/signup" element={<Navigate to="/register" replace />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      {/* Public, no login: one company's open jobs and apply form. */}
+      <Route path="/careers/:orgSlug" element={<CareersPage />} />
 
       <Route
         path="/onboarding"
@@ -139,21 +149,23 @@ export default function App() {
         <Route index element={<DashboardHome />} />
         
         <Route path="profile" element={<ProfilePage />} />
-        <Route path="former-employees" element={<FormerEmployeesPage />} />
+        <Route path="former-employees" element={<RequireModule permission="employees.view"><FormerEmployeesPage /></RequireModule>} />
+        {/* Open to everyone: employees resign here; HR sees all exits (page is role-aware). */}
+        <Route path="offboarding" element={<OffboardingPage />} />
         
         <Route path="add-company" element={<CompanyDetailsStep isAdditional />} />
         <Route path="team" element={<RequireModule module="team"><TeamMembersPage /></RequireModule>} />
-        <Route path="employees" element={<EmployeesPage />} />
-        <Route path="employees/new" element={<RequireModule allowedRoles={['OWNER', 'HR']}><AddEmployeePage /></RequireModule>} />
+        <Route path="employees" element={<RequireModule module="employees"><EmployeesPage /></RequireModule>} />
+        <Route path="employees/new" element={<RequireModule permission="employees.manage"><AddEmployeePage /></RequireModule>} />
         
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="leave" element={<LeavePage />} />
         <Route path="payroll" element={<RequireModule module="payroll"><PayrollPage /></RequireModule>} />
         <Route path="payroll/payslip/:employeeId" element={<RequireModule module="payroll"><PayslipPage /></RequireModule>} />
         <Route path="payslip" element={<MyPayslipPage />} />
-        <Route path="performance" element={<PerformancePage />} />
-        <Route path="documents" element={<DocumentsPage />} />
-        <Route path="reports" element={<ReportsPage />} />
+        <Route path="performance" element={<RequireModule module="performance"><PerformancePage /></RequireModule>} />
+        <Route path="documents" element={<RequireModule module="documents"><DocumentsPage /></RequireModule>} />
+        <Route path="reports" element={<RequireModule module="reports"><ReportsPage /></RequireModule>} />
         <Route path="settings" element={<RequireModule module="settings" ownerOnly><SettingsPage /></RequireModule>} />
         <Route path="billing" element={<RequireModule module="billing"><PlanAndBillingPage /></RequireModule>} />
         <Route path="support" element={<HelpAndSupportPage />} />
@@ -166,8 +178,11 @@ export default function App() {
         <Route path="expenses" element={<RequireModule module="expenses"><ExpensesPage /></RequireModule>} />
         <Route path="travel" element={<RequireModule module="travel"><TravelPage /></RequireModule>} />
         <Route path="helpdesk" element={<HelpdeskPage />} />
-        <Route path="approvals" element={<ApprovalsPage />} />
-        <Route path="audit-logs" element={<RequireModule ownerOnly><AuditLogsPage /></RequireModule>} />
+        <Route path="approvals" element={<RequireModule module="approvals"><ApprovalsPage /></RequireModule>} />
+        <Route path="audit-logs" element={<RequireModule module="audit-logs" ownerOnly><AuditLogsPage /></RequireModule>} />
+        <Route path="developers/api-keys" element={<RequireModule module="api-keys" permission="developers.manage"><ApiKeysPage /></RequireModule>} />
+        <Route path="developers/mcp" element={<RequireModule module="mcp" permission="developers.manage"><McpPage /></RequireModule>} />
+        <Route path="integrations" element={<RequireModule module="integrations" permission={['settings.manage', 'employees.manage']}><IntegrationsPage /></RequireModule>} />
         <Route path="lms" element={<LMSPage />} />
         <Route path="engagement" element={<EngagementPage />} />
         <Route path="communication" element={<CommunicationPage />} />

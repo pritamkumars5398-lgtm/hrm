@@ -26,7 +26,7 @@ export default function RolesPermissions() {
         <Button 
           to="/dashboard/team" 
           size="sm"
-          className="font-bold shadow-sm"
+          className="font-bold"
         >
           Manage Team Permissions
         </Button>

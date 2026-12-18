@@ -414,7 +414,7 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
       {/* LEFT COLUMN: COMPOSE FORM (7 Cols) */}
       <div className="lg:col-span-7 space-y-5">
         {/* Quick Templates Shelf */}
-        <Card className="p-4 bg-white/90 border border-black/5 shadow-2xs">
+        <Card className="p-4 bg-white/90 border border-black/5">
           <div className="flex items-center justify-between mb-2.5">
             <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-muted">
               <Sparkles className="w-3.5 h-3.5 text-amber-500" />
@@ -429,7 +429,7 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
                 key={tmpl.id}
                 type="button"
                 onClick={() => selectTemplate(tmpl)}
-                className="shrink-0 px-3 py-1.5 rounded-xl border border-black/5 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-semibold text-ink transition flex items-center gap-1.5 shadow-2xs hover:shadow-xs active:scale-95"
+                className="shrink-0 px-3 py-1.5 rounded-xl border border-black/5 bg-slate-50 hover:bg-emerald-50 hover:border-emerald-300 text-xs font-semibold text-ink transition flex items-center gap-1.5 hover:shadow-xs active:scale-95"
               >
                 <span>{TYPE_CONFIGS[tmpl.type].emoji}</span>
                 <span>{tmpl.name}</span>
@@ -439,7 +439,7 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
         </Card>
 
         {/* Main Compose Card */}
-        <Card className="p-5 bg-white border border-black/5 shadow-xs space-y-4">
+        <Card className="p-5 bg-white border border-black/5 space-y-4">
           {/* Notification Type Selector Chips */}
           <div>
             <label className="text-[11px] font-extrabold uppercase tracking-wider text-muted block mb-2">
@@ -459,7 +459,7 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
                     }}
                     className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${
                       isSelected
-                        ? `${conf.color} ring-2 ring-emerald-600/20 shadow-xs font-bold scale-[1.02]`
+                        ? `${conf.color} ring-2 ring-emerald-600/20 font-bold scale-[1.02]`
                         : 'border-black/5 bg-white text-ink-muted hover:text-ink hover:bg-slate-50'
                     }`}
                   >
@@ -581,10 +581,10 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
                     className={`py-2 rounded-xl text-xs font-bold border transition ${
                       priority === p
                         ? p === 'URGENT'
-                          ? 'bg-red-500 text-white border-red-500 shadow-2xs'
+                          ? 'bg-red-500 text-white border-red-500'
                           : p === 'HIGH'
-                          ? 'bg-amber-500 text-white border-amber-500 shadow-2xs'
-                          : 'bg-emerald-700 text-white border-emerald-700 shadow-2xs'
+                          ? 'bg-amber-500 text-white border-amber-500'
+                          : 'bg-emerald-700 text-white border-emerald-700'
                         : 'border-black/5 bg-slate-50 text-ink hover:bg-slate-100'
                     }`}
                   >
@@ -864,7 +864,7 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
 
       {/* RIGHT COLUMN: LIVE INTERACTIVE PREVIEW PANEL (5 Cols) */}
       <div className="lg:col-span-5 space-y-4 lg:sticky lg:top-4">
-        <Card className="p-4 bg-slate-900 text-white border-0 shadow-md rounded-2xl">
+        <Card className="p-4 bg-slate-900 text-white border-0 rounded-2xl">
           <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-3">
             <div className="flex items-center gap-2">
               <Eye className="w-4 h-4 text-emerald-400" />
@@ -879,7 +879,7 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
                 type="button"
                 onClick={() => setPreviewTab('PUSH')}
                 className={`px-2.5 py-1 rounded-md transition ${
-                  previewTab === 'PUSH' ? 'bg-emerald-600 text-white shadow-xs' : 'text-white/60 hover:text-white'
+                  previewTab === 'PUSH' ? 'bg-emerald-600 text-white' : 'text-white/60 hover:text-white'
                 }`}
               >
                 Mobile Push
@@ -888,7 +888,7 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
                 type="button"
                 onClick={() => setPreviewTab('IN_APP')}
                 className={`px-2.5 py-1 rounded-md transition ${
-                  previewTab === 'IN_APP' ? 'bg-emerald-600 text-white shadow-xs' : 'text-white/60 hover:text-white'
+                  previewTab === 'IN_APP' ? 'bg-emerald-600 text-white' : 'text-white/60 hover:text-white'
                 }`}
               >
                 In-App Card
@@ -937,7 +937,7 @@ export default function ComposeTab({ onSuccess, initialDraft }: ComposeTabProps)
               </div>
 
               <div
-                className={`p-3.5 rounded-2xl text-ink space-y-2 shadow-md transition ${
+                className={`p-3.5 rounded-2xl text-ink space-y-2 transition ${
                   type === 'HOLIDAY'
                     ? 'bg-[#FDF8EC] border border-amber-300'
                     : 'bg-white border border-black/10'

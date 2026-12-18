@@ -39,22 +39,22 @@ export default function SuperAdminPage() {
 
       {/* Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-hairline">
           <span className="text-muted text-xs font-medium">Total Active Tenants</span>
           <p className="text-2xl font-bold text-ink mt-1">{tenants.length}</p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 inline-block">99.99% Uptime</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-hairline">
           <span className="text-muted text-xs font-medium">Total Monthly Recurring (MRR)</span>
           <p className="text-2xl font-bold text-rose-600 mt-1">₹{totalMRR.toLocaleString()}</p>
           <span className="text-[11px] text-rose-600 font-semibold mt-1 inline-block">ARR: ₹{(totalMRR * 12).toLocaleString()}</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-hairline">
           <span className="text-muted text-xs font-medium">Total Platform Employees</span>
           <p className="text-2xl font-bold text-indigo-600 mt-1">{totalEmployees}</p>
           <span className="text-[11px] text-indigo-600 font-semibold mt-1 inline-block">Active ESS Users</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl border border-hairline">
           <span className="text-muted text-xs font-medium">Database Health</span>
           <p className="text-2xl font-bold text-emerald-600 mt-1">Healthy</p>
           <span className="text-[11px] text-emerald-600 font-semibold mt-1 inline-block">MongoDB / Redis Synced</span>
@@ -62,7 +62,7 @@ export default function SuperAdminPage() {
       </div>
 
       {/* Tenants Table */}
-      <div className="bg-white rounded-2xl border border-hairline shadow-sm p-4 space-y-4">
+      <div className="bg-white rounded-2xl border border-hairline p-4 space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-bold text-sm text-ink">Provisioned Organizations</h3>
           <div className="relative w-64">

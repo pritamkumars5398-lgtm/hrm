@@ -242,20 +242,20 @@ export default function AnnouncementsPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-[#3A8A55] mb-1">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-pine mb-1">
             COMMUNICATION & NOTICES
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#14201C]">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink">
             Platform Announcements
           </h1>
-          <p className="text-sm text-[#6B7770] mt-1">
+          <p className="text-sm text-muted mt-1">
             Publish fleet-wide banners, scheduled maintenance notices, and product updates across customer companies.
           </p>
         </div>
 
         <button
           onClick={handleOpenCreate}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] text-white font-semibold text-sm shadow-sm hover:opacity-95 transition-all cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pine to-pine text-white font-semibold text-sm hover:opacity-95 transition-all cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>New Announcement</span>
@@ -265,7 +265,7 @@ export default function AnnouncementsPage() {
       {/* KPI Cards */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-3.5">
         {[
-          { label: 'ALL NOTICES', val: stats.total, color: 'text-[#14201C]' },
+          { label: 'ALL NOTICES', val: stats.total, color: 'text-ink' },
           { label: 'LIVE NOW', val: stats.live, color: 'text-emerald-600' },
           { label: 'SCHEDULED', val: stats.scheduled, color: 'text-indigo-600' },
           { label: 'DRAFTS', val: stats.draft, color: 'text-gray-600' },
@@ -273,9 +273,9 @@ export default function AnnouncementsPage() {
         ].map((kpi, idx) => (
           <div
             key={idx}
-            className="p-3.5 rounded-xl bg-white border border-[#E7EAE6] shadow-sm flex flex-col justify-between"
+            className="p-3.5 rounded-xl bg-white border border-hairline flex flex-col justify-between"
           >
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B7770]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-muted">
               {kpi.label}
             </span>
             <span className={`text-xl font-bold mt-1 ${kpi.color}`}>{kpi.val}</span>
@@ -284,7 +284,7 @@ export default function AnnouncementsPage() {
       </div>
 
       {/* Filters Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-white border border-[#E7EAE6] shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl bg-white border border-hairline">
         <div className="flex flex-wrap items-center gap-2">
           {['all', 'live', 'scheduled', 'draft', 'ended'].map((st) => (
             <button
@@ -292,8 +292,8 @@ export default function AnnouncementsPage() {
               onClick={() => setStatusFilter(st)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
                 statusFilter === st
-                  ? 'bg-[#16403A] text-white'
-                  : 'bg-[#F8F9F7] text-[#6B7770] hover:text-[#14201C]'
+                  ? 'bg-pine-deep text-white'
+                  : 'bg-paper text-muted hover:text-ink'
               }`}
             >
               {st}
@@ -305,7 +305,7 @@ export default function AnnouncementsPage() {
           <select
             value={severityFilter}
             onChange={(e) => setSeverityFilter(e.target.value)}
-            className="h-9 px-3 rounded-lg border border-[#E7EAE6] bg-[#F8F9F7] text-xs font-medium text-[#14201C] focus:outline-none focus:ring-1 focus:ring-[#3A8A55]"
+            className="h-9 px-3 rounded-lg border border-hairline bg-paper text-xs font-medium text-ink focus:outline-none focus:ring-1 focus:ring-pine"
           >
             <option value="all">All Severities</option>
             <option value="info">Info</option>
@@ -315,13 +315,13 @@ export default function AnnouncementsPage() {
           </select>
 
           <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#6B7770] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <Search className="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="Search notices..."
-              className="h-9 pl-8 pr-3 rounded-lg border border-[#E7EAE6] bg-[#F8F9F7] text-xs text-[#14201C] placeholder:text-[#6B7770] focus:outline-none focus:ring-1 focus:ring-[#3A8A55] w-48 sm:w-64"
+              className="h-9 pl-8 pr-3 rounded-lg border border-hairline bg-paper text-xs text-ink placeholder:text-muted focus:outline-none focus:ring-1 focus:ring-pine w-48 sm:w-64"
             />
           </div>
         </div>
@@ -329,9 +329,9 @@ export default function AnnouncementsPage() {
 
       {/* Announcements List */}
       {loading ? (
-        <div className="p-12 text-center bg-white rounded-2xl border border-[#E7EAE6]">
-          <div className="w-6 h-6 border-2 border-[#3A8A55] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-          <span className="text-xs text-[#6B7770]">Loading platform announcements...</span>
+        <div className="p-12 text-center bg-white rounded-2xl border border-hairline">
+          <div className="w-6 h-6 border-2 border-pine border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+          <span className="text-xs text-muted">Loading platform announcements...</span>
         </div>
       ) : announcements.length === 0 ? (
         <EmptyState
@@ -354,14 +354,14 @@ export default function AnnouncementsPage() {
               key={ann.id}
               initial={{ opacity: 0, y: 4 }}
               animate={{ opacity: 1, y: 0 }}
-              className="p-5 rounded-2xl bg-white border border-[#E7EAE6] shadow-sm hover:border-[#3A8A55]/30 transition-all flex flex-col md:flex-row md:items-center md:justify-between gap-4"
+              className="p-5 rounded-2xl bg-white border border-hairline hover:border-pine/30 transition-all flex flex-col md:flex-row md:items-center md:justify-between gap-4"
             >
               <div className="space-y-2 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   {getSeverityBadge(ann.severity)}
                   {getStatusPill(ann.status)}
 
-                  <span className="text-xs font-semibold text-[#6B7770] bg-[#F8F9F7] px-2.5 py-0.5 rounded-full border border-[#E7EAE6]">
+                  <span className="text-xs font-semibold text-muted bg-paper px-2.5 py-0.5 rounded-full border border-hairline">
                     Audience:{' '}
                     {ann.audience === 'all'
                       ? 'All Companies'
@@ -370,21 +370,21 @@ export default function AnnouncementsPage() {
                       : `${ann.targetCompanyIds.length} Companies`}
                   </span>
 
-                  <span className="text-xs text-[#6B7770] bg-[#F8F9F7] px-2.5 py-0.5 rounded-full border border-[#E7EAE6]">
+                  <span className="text-xs text-muted bg-paper px-2.5 py-0.5 rounded-full border border-hairline">
                     Delivery: {ann.delivery === 'both' ? 'Banner + Email' : ann.delivery}
                   </span>
                 </div>
 
-                <h3 className="font-display text-lg font-bold text-[#14201C]">{ann.title}</h3>
+                <h3 className="font-display text-lg font-bold text-ink">{ann.title}</h3>
 
                 <p className="text-sm text-[#4A5550] line-clamp-2 max-w-3xl leading-relaxed">
                   {ann.body}
                 </p>
 
-                <div className="flex flex-wrap items-center gap-4 text-xs text-[#6B7770] pt-1">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-muted pt-1">
                   {ann.startDate && (
                     <span className="inline-flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-[#3A8A55]" />
+                      <Calendar className="w-3.5 h-3.5 text-pine" />
                       Starts: {new Date(ann.startDate).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
                     </span>
                   )}
@@ -399,10 +399,10 @@ export default function AnnouncementsPage() {
               </div>
 
               {/* Actions */}
-              <div className="flex items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-[#E7EAE6]">
+              <div className="flex items-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-hairline">
                 <button
                   onClick={() => handleOpenEdit(ann)}
-                  className="p-2 rounded-lg text-[#6B7770] hover:text-[#14201C] hover:bg-[#F8F9F7] transition-colors cursor-pointer"
+                  className="p-2 rounded-lg text-muted hover:text-ink hover:bg-paper transition-colors cursor-pointer"
                   title="Edit announcement"
                 >
                   <Edit2 className="w-4 h-4" />
@@ -410,7 +410,7 @@ export default function AnnouncementsPage() {
 
                 <button
                   onClick={() => handleDuplicate(ann.id)}
-                  className="p-2 rounded-lg text-[#6B7770] hover:text-[#14201C] hover:bg-[#F8F9F7] transition-colors cursor-pointer"
+                  className="p-2 rounded-lg text-muted hover:text-ink hover:bg-paper transition-colors cursor-pointer"
                   title="Duplicate announcement"
                 >
                   <Copy className="w-4 h-4" />
@@ -441,19 +441,19 @@ export default function AnnouncementsPage() {
       {/* CREATE / EDIT MODAL */}
       {showModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] shadow-xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-[#E7EAE6] flex items-center justify-between bg-[#F8F9F7]">
+          <div className="bg-white rounded-2xl border border-hairline shadow-xl w-full max-w-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-6 py-4 border-b border-hairline flex items-center justify-between bg-paper">
               <div>
-                <h3 className="font-display text-lg font-bold text-[#14201C]">
+                <h3 className="font-display text-lg font-bold text-ink">
                   {editingId ? 'Edit Announcement' : 'Compose Platform Notice'}
                 </h3>
-                <p className="text-xs text-[#6B7770]">
+                <p className="text-xs text-muted">
                   Configure audience targeting, severity, and delivery schedules.
                 </p>
               </div>
               <button
                 onClick={() => setShowModal(false)}
-                className="text-[#6B7770] hover:text-[#14201C] p-1 cursor-pointer"
+                className="text-muted hover:text-ink p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -461,7 +461,7 @@ export default function AnnouncementsPage() {
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                   Title *
                 </label>
                 <input
@@ -470,19 +470,19 @@ export default function AnnouncementsPage() {
                   onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                   placeholder="e.g. Scheduled Maintenance: Database Upgrade this Sunday"
                   required
-                  className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-sm text-[#14201C] focus:outline-none focus:ring-1 focus:ring-[#3A8A55]"
+                  className="w-full h-10 px-3 rounded-xl border border-hairline text-sm text-ink focus:outline-none focus:ring-1 focus:ring-pine"
                 />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                     Severity *
                   </label>
                   <select
                     value={formData.severity}
                     onChange={(e) => setFormData({ ...formData, severity: e.target.value as any })}
-                    className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-sm bg-white text-[#14201C]"
+                    className="w-full h-10 px-3 rounded-xl border border-hairline text-sm bg-white text-ink"
                   >
                     <option value="info">Information (Blue)</option>
                     <option value="maintenance">Maintenance (Amber)</option>
@@ -492,13 +492,13 @@ export default function AnnouncementsPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                     Delivery Channel *
                   </label>
                   <select
                     value={formData.delivery}
                     onChange={(e) => setFormData({ ...formData, delivery: e.target.value as any })}
-                    className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-sm bg-white text-[#14201C]"
+                    className="w-full h-10 px-3 rounded-xl border border-hairline text-sm bg-white text-ink"
                   >
                     <option value="banner">In-App Banner Only</option>
                     <option value="email">Email Notification Only</option>
@@ -508,7 +508,7 @@ export default function AnnouncementsPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                   Notice Content / Rich Message *
                 </label>
                 <textarea
@@ -517,13 +517,13 @@ export default function AnnouncementsPage() {
                   onChange={(e) => setFormData({ ...formData, body: e.target.value })}
                   placeholder="Provide clear details, expected downtime window, or feature instructions..."
                   required
-                  className="w-full p-3 rounded-xl border border-[#E7EAE6] text-sm text-[#14201C] focus:outline-none focus:ring-1 focus:ring-[#3A8A55]"
+                  className="w-full p-3 rounded-xl border border-hairline text-sm text-ink focus:outline-none focus:ring-1 focus:ring-pine"
                 />
               </div>
 
               {/* Target Audience */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                   Audience Targeting
                 </label>
                 <div className="grid grid-cols-3 gap-2 mb-2">
@@ -534,8 +534,8 @@ export default function AnnouncementsPage() {
                       onClick={() => setFormData({ ...formData, audience: aud as any })}
                       className={`py-2 text-xs font-semibold rounded-lg border uppercase tracking-wider cursor-pointer ${
                         formData.audience === aud
-                          ? 'border-[#16403A] bg-[#16403A] text-white'
-                          : 'border-[#E7EAE6] bg-[#F8F9F7] text-[#6B7770]'
+                          ? 'border-pine-deep bg-pine-deep text-white'
+                          : 'border-hairline bg-paper text-muted'
                       }`}
                     >
                       {aud === 'all' ? 'All Companies' : aud === 'plan' ? 'By Plan' : 'Select Orgs'}
@@ -544,9 +544,9 @@ export default function AnnouncementsPage() {
                 </div>
 
                 {formData.audience === 'plan' && (
-                  <div className="flex gap-4 p-3 rounded-xl bg-[#F8F9F7] border border-[#E7EAE6]">
+                  <div className="flex gap-4 p-3 rounded-xl bg-paper border border-hairline">
                     {['silver', 'gold', 'platinum'].map((p) => (
-                      <label key={p} className="flex items-center gap-1.5 text-xs text-[#14201C] cursor-pointer">
+                      <label key={p} className="flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                         <input
                           type="checkbox"
                           checked={formData.targetPlans?.includes(p)}
@@ -565,9 +565,9 @@ export default function AnnouncementsPage() {
                 )}
 
                 {formData.audience === 'selected' && (
-                  <div className="p-3 rounded-xl bg-[#F8F9F7] border border-[#E7EAE6] max-h-36 overflow-y-auto space-y-1">
+                  <div className="p-3 rounded-xl bg-paper border border-hairline max-h-36 overflow-y-auto space-y-1">
                     {companies.map((c) => (
-                      <label key={c.id} className="flex items-center gap-2 text-xs text-[#14201C] cursor-pointer">
+                      <label key={c.id} className="flex items-center gap-2 text-xs text-ink cursor-pointer">
                         <input
                           type="checkbox"
                           checked={formData.targetCompanyIds?.includes(c.id)}
@@ -589,37 +589,37 @@ export default function AnnouncementsPage() {
               {/* Timing */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                     Start / Publish Time
                   </label>
                   <input
                     type="datetime-local"
                     value={formData.startDate || ''}
                     onChange={(e) => setFormData({ ...formData, startDate: e.target.value })}
-                    className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-xs bg-white text-[#14201C]"
+                    className="w-full h-10 px-3 rounded-xl border border-hairline text-xs bg-white text-ink"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                     End / Expiry Time (Optional)
                   </label>
                   <input
                     type="datetime-local"
                     value={formData.endDate || ''}
                     onChange={(e) => setFormData({ ...formData, endDate: e.target.value })}
-                    className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-xs bg-white text-[#14201C]"
+                    className="w-full h-10 px-3 rounded-xl border border-hairline text-xs bg-white text-ink"
                   />
                 </div>
               </div>
 
               {/* Status */}
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                   Publication Status
                 </label>
                 <div className="flex gap-4">
-                  <label className="flex items-center gap-1.5 text-xs text-[#14201C] cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                     <input
                       type="radio"
                       name="status"
@@ -628,7 +628,7 @@ export default function AnnouncementsPage() {
                     />
                     <span>Publish Immediately</span>
                   </label>
-                  <label className="flex items-center gap-1.5 text-xs text-[#14201C] cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                     <input
                       type="radio"
                       name="status"
@@ -637,7 +637,7 @@ export default function AnnouncementsPage() {
                     />
                     <span>Schedule for Later</span>
                   </label>
-                  <label className="flex items-center gap-1.5 text-xs text-[#14201C] cursor-pointer">
+                  <label className="flex items-center gap-1.5 text-xs text-ink cursor-pointer">
                     <input
                       type="radio"
                       name="status"
@@ -649,18 +649,18 @@ export default function AnnouncementsPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-4 border-t border-[#E7EAE6]">
+              <div className="flex items-center justify-end gap-3 pt-4 border-t border-hairline">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#6B7770] hover:text-[#14201C] cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold text-muted hover:text-ink cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-all cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-pine to-pine text-white text-xs font-semibold hover:opacity-95 transition-all cursor-pointer"
                 >
                   {submitting ? 'Saving...' : editingId ? 'Update Notice' : 'Broadcast Notice'}
                 </button>

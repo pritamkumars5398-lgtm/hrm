@@ -1,6 +1,21 @@
 import { hasBackend } from '@/config/env';
 import { apiClient, apiErrorMessage } from './apiClient';
 
+export const ASSET_CATEGORIES = [
+  'Laptop',
+  'Desktop',
+  'Monitor',
+  'Mobile',
+  'Tablet',
+  'ID Card',
+  'Access Card',
+  'Furniture',
+  'Vehicle',
+  'SIM',
+  'Accessory',
+  'License',
+] as const;
+
 export type Asset = {
   id: string;
   assetTag: string;

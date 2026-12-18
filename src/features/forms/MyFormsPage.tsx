@@ -5,7 +5,7 @@ import { useFormStore } from './store/formStore'
 
 export default function MyFormsPage() {
   const user = useAuthStore((s) => s.user)!
-  const { forms, loading, fetchForms, hasUserSubmitted } = useFormStore()
+  const { forms, loading, error, fetchForms, hasUserSubmitted } = useFormStore()
 
   useEffect(() => {
     fetchForms()
@@ -20,8 +20,14 @@ export default function MyFormsPage() {
 
       {loading && <p className="text-[13px] text-muted">Loading forms…</p>}
 
-      {!loading && forms.length === 0 && (
-        <div className="bg-white p-8 rounded-2xl border border-hairline text-center text-[13px] text-muted">
+      {error && (
+        <div role="alert" className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs">
+          {error}
+        </div>
+      )}
+
+      {!loading && !error && forms.length === 0 && (
+        <div className="bg-white p-8 rounded-2xl text-center text-[13px] text-muted">
           No forms have been published for you yet.
         </div>
       )}
@@ -31,7 +37,7 @@ export default function MyFormsPage() {
           const submitted = Boolean(hasUserSubmitted(f.id, user.name))
 
           return (
-            <div key={f.id} className="bg-white p-5 rounded-2xl border border-hairline shadow-sm flex items-center justify-between">
+            <div key={f.id} className="bg-white p-5 rounded-2xl flex items-center justify-between">
               <div>
                 <h3 className="font-bold text-sm text-ink">{f.title}</h3>
                 <p className="text-xs text-muted mt-1">
@@ -49,7 +55,7 @@ export default function MyFormsPage() {
                 {!submitted && (
                   <Link
                     to={`/dashboard/forms/fill/${f.id}`}
-                    className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-xs"
+                    className="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-4 py-2 rounded-xl text-xs"
                   >
                     Fill Form
                   </Link>

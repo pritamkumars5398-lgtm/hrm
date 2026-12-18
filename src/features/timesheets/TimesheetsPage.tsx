@@ -2,7 +2,6 @@ import { useState, useEffect, useCallback } from 'react'
 import {
   Timer,
   CheckCircle,
-  Clock,
   Plus,
   Save,
   Send,
@@ -13,19 +12,25 @@ import {
   Check,
   XCircle,
   AlertCircle,
-  RotateCcw,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import {
-  timesheetsService,
+  timesheetService,
   type TimeRow,
   type Timesheet,
-} from '@/services/timesheetsService'
+} from '@/services/timesheetService'
+import { employeeService } from '@/services/employeeService'
+import { apiErrorMessage } from '@/services/apiClient'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { hasPermission } from '@/shared/config/navigation'
+import { Tabs, TabPanel } from '@/shared/components/Tabs'
+
+const newRowId = () => `row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 
 /** A fresh, empty line for a new week */
 const blankRow = (): TimeRow => ({
-  id: `row-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+  id: newRowId(),
   client: '',
   project: '',
   task: '',
@@ -33,53 +38,82 @@ const blankRow = (): TimeRow => ({
   isBillable: true,
 })
 
+/** Monday of the week holding `date`, as YYYY-MM-DD in the user's local time. */
+function mondayOf(date: Date): string {
+  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate())
+  const shift = (d.getDay() + 6) % 7
+  d.setDate(d.getDate() - shift)
+  const mm = String(d.getMonth() + 1).padStart(2, '0')
+  const dd = String(d.getDate()).padStart(2, '0')
+  return `${d.getFullYear()}-${mm}-${dd}`
+}
+
+function addWeeks(weekStart: string, weeks: number): string {
+  const [y, m, d] = weekStart.split('-').map(Number)
+  return mondayOf(new Date(y!, m! - 1, d! + weeks * 7))
+}
+
+function formatWeek(weekStart: string): string {
+  const [y, m, d] = weekStart.split('-').map(Number)
+  return new Date(y!, m! - 1, d!).toLocaleDateString([], {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  })
+}
+
+const billableOf = (rows: TimeRow[] | undefined) =>
+  (rows ?? [])
+    .filter((r) => r.isBillable)
+    .reduce((acc, r) => acc + r.hours.reduce((a, b) => a + (Number(b) || 0), 0), 0)
+
 export default function TimesheetsPage() {
   const user = useAuthStore((s) => s.user)
+  // Same rule as the API: the module's manage key, or HR's employees.manage.
   const canApprove =
-    user?.role === 'OWNER' ||
-    user?.role === 'HR' ||
-    user?.role === 'MANAGER' ||
-    hasPermission(user?.permissions ?? [], 'timesheets.manage')
+    hasPermission(user?.permissions, 'timesheets.manage') ||
+    hasPermission(user?.permissions, 'employees.manage')
 
   const [activeTab, setActiveTab] = useState<'my' | 'approvals'>('my')
+  const [error, setError] = useState<string | null>(null)
 
   // My Timesheet State
+  const thisWeek = mondayOf(new Date())
+  const [weekStartDate, setWeekStartDate] = useState<string>(thisWeek)
   const [timesheetId, setTimesheetId] = useState<string>('')
   const [rows, setRows] = useState<TimeRow[]>(() => [blankRow()])
-  const [status, setStatus] = useState<'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED'>('DRAFT')
-  const [rejectionReason, setRejectionReason] = useState<string>('')
-  const [weekStartDate, setWeekStartDate] = useState<string>('')
+  const [status, setStatus] = useState<Timesheet['status']>('DRAFT')
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [approvingId, setApprovingId] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   // Team Approvals State
   const [allTimesheets, setAllTimesheets] = useState<Timesheet[]>([])
   const [loadingApprovals, setLoadingApprovals] = useState(false)
+  const [myEmployeeId, setMyEmployeeId] = useState<string | null>(null)
 
-  // Rejection Dialog State
-  const [rejectModalOpen, setRejectModalOpen] = useState(false)
+  // Return (reject) dialog
   const [targetRejectId, setTargetRejectId] = useState<string | null>(null)
-  const [reasonInput, setReasonInput] = useState('')
   const [rejecting, setRejecting] = useState(false)
 
   const days = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+  const locked = status === 'APPROVED' || status === 'SUBMITTED'
 
-  const loadMyTimesheet = useCallback(async () => {
+  const loadMyTimesheet = useCallback(async (week: string) => {
     try {
       setLoading(true)
-      const data = await timesheetsService.getCurrent()
-      if (data) {
-        setTimesheetId(data.id)
-        setStatus(data.status)
-        setWeekStartDate(data.weekStartDate)
-        setRejectionReason(data.rejectionReason || '')
-        if (data.rows && data.rows.length > 0) {
-          setRows(data.rows)
-        }
-      }
+      setError(null)
+      const data = await timesheetService.getTimesheet(week)
+      setTimesheetId(data.id)
+      setStatus(data.status)
+      setRows(
+        data.rows && data.rows.length > 0
+          ? data.rows.map((r) => ({ ...r, id: newRowId() }))
+          : [blankRow()],
+      )
     } catch (err) {
-      console.error('Timesheet load failed', err)
+      setError(apiErrorMessage(err, 'Could not load your timesheet.'))
     } finally {
       setLoading(false)
     }
@@ -89,21 +123,28 @@ export default function TimesheetsPage() {
     if (!canApprove) return
     try {
       setLoadingApprovals(true)
-      const list = await timesheetsService.getAll()
+      const list = await timesheetService.listAllTimesheets()
       setAllTimesheets(list)
     } catch (err) {
-      console.error('Failed to load team timesheets', err)
+      setError(apiErrorMessage(err, 'Could not load team timesheets.'))
     } finally {
       setLoadingApprovals(false)
     }
   }, [canApprove])
 
   useEffect(() => {
-    loadMyTimesheet()
-    if (canApprove) {
-      loadTeamApprovals()
-    }
-  }, [loadMyTimesheet, loadTeamApprovals, canApprove])
+    void loadMyTimesheet(weekStartDate)
+  }, [loadMyTimesheet, weekStartDate])
+
+  useEffect(() => {
+    if (!canApprove) return
+    void loadTeamApprovals()
+    // Used to hide Approve on your own sheet. The server refuses it as well.
+    employeeService
+      .getMe()
+      .then((me) => setMyEmployeeId(me.id))
+      .catch(() => setMyEmployeeId(null))
+  }, [loadTeamApprovals, canApprove])
 
   const handleHourChange = (rowId: string, dayIdx: number, val: number) => {
     setRows((prev) =>
@@ -133,16 +174,39 @@ export default function TimesheetsPage() {
     setRows((prev) => prev.filter((r) => r.id !== rowId))
   }
 
+  /** The API needs client, project and task on every row. */
+  const filledRows = () => {
+    const kept = rows.filter(
+      (r) => r.client.trim() || r.project.trim() || r.task.trim() || r.hours.some((h) => h > 0),
+    )
+    const incomplete = kept.find((r) => !r.client.trim() || !r.project.trim() || !r.task.trim())
+    if (incomplete) {
+      throw new Error('Fill in client, project and task on every row you use.')
+    }
+    return kept.map((r) => ({
+      ...r,
+      client: r.client.trim(),
+      project: r.project.trim(),
+      task: r.task.trim(),
+    }))
+  }
+
+  const saveRows = async () => {
+    const saved = await timesheetService.saveTimesheet({ weekStartDate, rows: filledRows() })
+    setTimesheetId(saved.id)
+    setStatus(saved.status)
+    return saved
+  }
+
   const handleSaveDraft = async () => {
     try {
       setSaving(true)
-      const saved = await timesheetsService.save(rows, weekStartDate)
-      setTimesheetId(saved.id)
-      setStatus(saved.status)
-      alert('Timesheet saved successfully!')
+      setError(null)
+      setNotice(null)
+      await saveRows()
+      setNotice('Saved.')
     } catch (err) {
-      console.error('Failed to save timesheet', err)
-      alert('Could not save the timesheet.')
+      setError(apiErrorMessage(err, 'Could not save the timesheet.'))
     } finally {
       setSaving(false)
     }
@@ -151,79 +215,56 @@ export default function TimesheetsPage() {
   const handleSubmit = async () => {
     try {
       setSaving(true)
-      const saved = await timesheetsService.save(rows, weekStartDate)
-      setTimesheetId(saved.id)
-      const submitted = await timesheetsService.submit(saved.id)
+      setError(null)
+      setNotice(null)
+      const saved = await saveRows()
+      const submitted = await timesheetService.updateStatus(saved.id, 'SUBMITTED')
       setStatus(submitted.status)
-      setRejectionReason('')
-      alert('Timesheet submitted for manager approval!')
-      loadTeamApprovals()
+      setNotice('Sent to your manager for approval.')
+      void loadTeamApprovals()
     } catch (err) {
-      console.error('Failed to submit timesheet', err)
-      alert('Could not submit the timesheet.')
+      setError(apiErrorMessage(err, 'Could not submit the timesheet.'))
     } finally {
       setSaving(false)
     }
   }
 
-  const handleApprove = async (idToApprove: string) => {
+  /** Optimistic decision; rolls back and shows the error if the server refuses. */
+  const decide = async (id: string, next: 'APPROVED' | 'REJECTED') => {
+    const previous = allTimesheets.find((t) => t.id === id)?.status
+    setError(null)
+    setAllTimesheets((prev) => prev.map((t) => (t.id === id ? { ...t, status: next } : t)))
     try {
-      setApprovingId(idToApprove)
-      const approved = await timesheetsService.approve(idToApprove)
-      if (idToApprove === timesheetId) {
-        setStatus(approved.status)
-      }
-      setAllTimesheets((prev) =>
-        prev.map((t) => (t.id === idToApprove ? { ...t, status: 'APPROVED' } : t)),
-      )
-      alert('Timesheet approved and locked!')
+      await timesheetService.updateStatus(id, next)
+      if (id === timesheetId) setStatus(next)
+      return true
     } catch (err) {
-      console.error('Failed to approve timesheet', err)
-      alert('Could not approve the timesheet.')
-    } finally {
-      setApprovingId(null)
+      if (previous) {
+        setAllTimesheets((prev) => prev.map((t) => (t.id === id ? { ...t, status: previous } : t)))
+      }
+      setError(apiErrorMessage(err, `Could not ${next === 'APPROVED' ? 'approve' : 'return'} the timesheet.`))
+      return false
     }
   }
 
-  const openRejectModal = (id: string) => {
-    setTargetRejectId(id)
-    setReasonInput('')
-    setRejectModalOpen(true)
+  const handleApprove = async (idToApprove: string) => {
+    setApprovingId(idToApprove)
+    await decide(idToApprove, 'APPROVED')
+    setApprovingId(null)
   }
 
   const confirmReject = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!targetRejectId) return
-    try {
-      setRejecting(true)
-      const rejected = await timesheetsService.reject(targetRejectId, reasonInput.trim())
-      if (targetRejectId === timesheetId) {
-        setStatus(rejected.status)
-        setRejectionReason(rejected.rejectionReason || reasonInput.trim())
-      }
-      setAllTimesheets((prev) =>
-        prev.map((t) =>
-          t.id === targetRejectId
-            ? { ...t, status: 'REJECTED', rejectionReason: reasonInput.trim() }
-            : t,
-        ),
-      )
-      setRejectModalOpen(false)
-      alert('Timesheet returned to employee for revisions.')
-    } catch (err) {
-      console.error('Reject failed', err)
-      alert('Failed to return timesheet.')
-    } finally {
-      setRejecting(false)
-      setTargetRejectId(null)
-    }
+    setRejecting(true)
+    await decide(targetRejectId, 'REJECTED')
+    setRejecting(false)
+    setTargetRejectId(null)
   }
 
   const calculateTotal = (row: TimeRow) => row.hours.reduce((a, b) => a + (Number(b) || 0), 0)
   const grandTotal = rows.reduce((acc, r) => acc + calculateTotal(r), 0)
-  const billableTotal = rows
-    .filter((r) => r.isBillable)
-    .reduce((acc, r) => acc + calculateTotal(r), 0)
+  const billableTotal = billableOf(rows)
 
   const pendingApprovals = allTimesheets.filter((t) => t.status === 'SUBMITTED')
 
@@ -245,47 +286,46 @@ export default function TimesheetsPage() {
 
         {/* Tab Switcher for Managers / Owners */}
         {canApprove && (
-          <div className="flex items-center bg-wash p-1 rounded-ctl border border-hairline text-xs font-semibold">
-            <button
-              onClick={() => setActiveTab('my')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-ctl transition cursor-pointer ${
-                activeTab === 'my'
-                  ? 'bg-surface text-ink font-bold shadow-2xs'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              <User size={13} /> My Timesheet
-            </button>
-            <button
-              onClick={() => setActiveTab('approvals')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-ctl transition cursor-pointer relative ${
-                activeTab === 'approvals'
-                  ? 'bg-surface text-ink font-bold shadow-2xs'
-                  : 'text-muted hover:text-ink'
-              }`}
-            >
-              <Users size={13} /> Team Approvals
-              {pendingApprovals.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-amber-500 text-white">
-                  {pendingApprovals.length}
-                </span>
-              )}
-            </button>
-          </div>
+          <Tabs
+            variant="pill"
+            aria-label="Timesheet view"
+            tabs={[
+              { key: 'my', label: 'My Timesheet', icon: User },
+              {
+                key: 'approvals',
+                label: 'Team Approvals',
+                icon: Users,
+                count: pendingApprovals.length > 0 ? pendingApprovals.length : null,
+              },
+            ]}
+            value={activeTab}
+            onChange={setActiveTab}
+          />
         )}
       </div>
 
+      {error && (
+        <div
+          role="alert"
+          className="p-3 bg-rose-50 border border-rose-200 rounded-card flex items-center gap-2 text-xs text-rose-800"
+        >
+          <AlertCircle size={15} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <TabPanel tabKey={activeTab === 'approvals' && canApprove ? 'approvals' : 'my'}>
       {activeTab === 'approvals' && canApprove ? (
         /* Team Approvals Tab */
         <div className="space-y-4">
-          <div className="bg-surface rounded-card border border-hairline p-4">
+          <div className="bg-surface rounded-card p-4">
             <h2 className="text-sm font-bold text-ink mb-1">Pending Team Submissions</h2>
             <p className="text-xs text-muted">
               Review, approve or return weekly timesheets submitted by your direct reports and department team.
             </p>
           </div>
 
-          <div className="bg-surface rounded-card border border-hairline overflow-hidden">
+          <div className="bg-surface rounded-card overflow-hidden">
             {loadingApprovals ? (
               <div className="p-8 text-center text-xs text-muted">
                 <Loader2 size={18} className="animate-spin mx-auto mb-2 text-pine" />
@@ -315,19 +355,13 @@ export default function TimesheetsPage() {
                           {ts.employeeName || 'Team Member'}
                         </td>
                         <td className="p-3 text-muted">
-                          {ts.weekStartDate
-                            ? new Date(ts.weekStartDate).toLocaleDateString([], {
-                                month: 'short',
-                                day: 'numeric',
-                                year: 'numeric',
-                              })
-                            : 'Current Week'}
+                          {ts.weekStartDate ? formatWeek(ts.weekStartDate) : '—'}
                         </td>
                         <td className="p-3 text-center font-bold text-ink">
                           {ts.totalHours ?? 0} hrs
                         </td>
                         <td className="p-3 text-center text-muted">
-                          {ts.billableHours ?? 0} hrs
+                          {billableOf(ts.rows)} hrs
                         </td>
                         <td className="p-3 text-center">
                           <span
@@ -345,10 +379,12 @@ export default function TimesheetsPage() {
                           </span>
                         </td>
                         <td className="p-3 text-right">
-                          {ts.status === 'SUBMITTED' ? (
+                          {ts.status === 'SUBMITTED' && myEmployeeId && ts.employeeId === myEmployeeId ? (
+                            <span className="text-[11px] text-muted">Your own sheet</span>
+                          ) : ts.status === 'SUBMITTED' ? (
                             <div className="flex items-center justify-end gap-1.5">
                               <button
-                                onClick={() => openRejectModal(ts.id)}
+                                onClick={() => setTargetRejectId(ts.id)}
                                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-ctl border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold text-xs cursor-pointer"
                               >
                                 <XCircle size={12} />
@@ -357,7 +393,7 @@ export default function TimesheetsPage() {
                               <button
                                 onClick={() => handleApprove(ts.id)}
                                 disabled={approvingId === ts.id}
-                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-ctl bg-pine hover:bg-pine-deep text-white font-bold text-xs cursor-pointer shadow-xs disabled:opacity-50"
+                                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-ctl bg-pine hover:bg-pine-deep text-white font-bold text-xs cursor-pointer disabled:opacity-50"
                               >
                                 {approvingId === ts.id ? (
                                   <Loader2 size={12} className="animate-spin" />
@@ -386,29 +422,26 @@ export default function TimesheetsPage() {
       ) : (
         /* My Timesheet Tab */
         <div className="space-y-6">
-          {/* Edge Case Rejection Banner */}
           {status === 'REJECTED' && (
             <div className="p-4 bg-rose-50 border border-rose-200 rounded-card flex items-start gap-3 text-rose-900">
               <AlertCircle size={18} className="text-rose-600 shrink-0 mt-0.5" />
               <div>
-                <h4 className="text-xs font-bold text-rose-950">
-                  Timesheet Returned by Manager for Revision
-                </h4>
-                <p className="text-xs mt-0.5 text-rose-800">
-                  Reason:{' '}
-                  <span className="font-semibold italic">
-                    "{rejectionReason || 'Please adjust the logged hours and resubmit.'}"
-                  </span>
-                </p>
+                <h4 className="text-xs font-bold text-rose-950">Your manager sent this timesheet back</h4>
                 <p className="text-[11px] text-rose-700 mt-1">
-                  You can modify your project rows below and click "Resubmit for Approval".
+                  Fix the rows below and press "Resubmit for approval".
                 </p>
               </div>
             </div>
           )}
 
+          {notice && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-card text-xs text-emerald-800">
+              {notice}
+            </div>
+          )}
+
           {/* Action Ribbon */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-surface rounded-card border border-hairline">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-surface rounded-card">
             <div className="flex items-center gap-3">
               <span
                 className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
@@ -423,9 +456,31 @@ export default function TimesheetsPage() {
               >
                 Status: {status}
               </span>
-              <span className="text-xs text-muted">
-                Week: {weekStartDate ? new Date(weekStartDate).toLocaleDateString() : 'Current Cycle'}
-              </span>
+              <div className="flex items-center gap-1 text-xs text-muted">
+                <button
+                  onClick={() => {
+                    setNotice(null)
+                    setWeekStartDate((w) => addWeeks(w, -1))
+                  }}
+                  className="p-1 rounded hover:bg-wash cursor-pointer"
+                  title="Previous week"
+                >
+                  <ChevronLeft size={14} />
+                </button>
+                <span className="font-semibold text-ink">Week of {formatWeek(weekStartDate)}</span>
+                <button
+                  onClick={() => {
+                    setNotice(null)
+                    setWeekStartDate((w) => addWeeks(w, 1))
+                  }}
+                  disabled={weekStartDate >= thisWeek}
+                  className="p-1 rounded hover:bg-wash cursor-pointer disabled:opacity-30"
+                  title="Next week"
+                >
+                  <ChevronRight size={14} />
+                </button>
+                {loading && <Loader2 size={12} className="animate-spin text-pine" />}
+              </div>
             </div>
 
             <div className="flex items-center gap-2">
@@ -433,45 +488,28 @@ export default function TimesheetsPage() {
                 <>
                   <button
                     onClick={handleSaveDraft}
-                    disabled={saving}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-ctl border border-hairline bg-surface hover:bg-wash text-xs font-semibold text-ink transition cursor-pointer"
+                    disabled={saving || loading}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-ctl border border-hairline bg-surface hover:bg-wash text-xs font-semibold text-ink transition cursor-pointer disabled:opacity-50"
                   >
-                    <Save size={13} /> {saving ? 'Saving...' : 'Save Draft'}
+                    <Save size={13} /> {saving ? 'Saving…' : 'Save draft'}
                   </button>
                   <button
                     onClick={handleSubmit}
-                    disabled={saving}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-ctl bg-pine hover:bg-pine-deep text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                    disabled={saving || loading}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-ctl bg-pine hover:bg-pine-deep text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
                   >
-                    <Send size={13} /> {status === 'REJECTED' ? 'Resubmit for Approval' : 'Submit for Approval'}
+                    <Send size={13} /> {status === 'REJECTED' ? 'Resubmit for approval' : 'Submit for approval'}
                   </button>
                 </>
               )}
-              {status === 'SUBMITTED' && canApprove && (
-                <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => openRejectModal(timesheetId)}
-                    className="flex items-center gap-1 px-3 py-1.5 rounded-ctl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold transition cursor-pointer"
-                  >
-                    <XCircle size={13} /> Return
-                  </button>
-                  <button
-                    onClick={() => handleApprove(timesheetId)}
-                    disabled={approvingId === timesheetId}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-ctl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer shadow-xs"
-                  >
-                    <CheckCircle size={13} /> Manager Approve
-                  </button>
-                </div>
-              )}
-              {status === 'SUBMITTED' && !canApprove && (
+              {status === 'SUBMITTED' && (
                 <span className="text-xs text-amber-700 font-medium bg-amber-50 px-2.5 py-1 rounded-ctl border border-amber-200">
-                  Awaiting Manager Approval
+                  Waiting for manager approval
                 </span>
               )}
               {status === 'APPROVED' && (
                 <span className="inline-flex items-center gap-1 text-xs text-emerald-700 font-bold bg-emerald-50 px-2.5 py-1 rounded-ctl border border-emerald-200">
-                  <CheckCircle size={13} /> Approved & Locked
+                  <CheckCircle size={13} /> Approved and locked
                 </span>
               )}
             </div>
@@ -479,19 +517,19 @@ export default function TimesheetsPage() {
 
           {/* Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-surface p-4 rounded-card border border-hairline shadow-2xs">
+            <div className="bg-surface p-4 rounded-card">
               <span className="text-muted text-xs font-medium">Total Weekly Hours</span>
               <p className="text-xl font-bold text-ink mt-1">{grandTotal} hrs</p>
               <span className="text-[11px] text-muted">Target: 40 hrs</span>
             </div>
-            <div className="bg-surface p-4 rounded-card border border-hairline shadow-2xs">
+            <div className="bg-surface p-4 rounded-card">
               <span className="text-muted text-xs font-medium">Billable Hours</span>
               <p className="text-xl font-bold text-pine mt-1">{billableTotal} hrs</p>
               <span className="text-[11px] text-muted">
                 {grandTotal > 0 ? Math.round((billableTotal / grandTotal) * 100) : 0}% Billable
               </span>
             </div>
-            <div className="bg-surface p-4 rounded-card border border-hairline shadow-2xs">
+            <div className="bg-surface p-4 rounded-card">
               <span className="text-muted text-xs font-medium">Timesheet Status</span>
               <p
                 className={`text-xl font-bold mt-1 ${
@@ -507,13 +545,13 @@ export default function TimesheetsPage() {
                 {status}
               </p>
               <span className="text-[11px] text-muted">
-                {status === 'APPROVED' ? 'Locked for Payroll' : 'Editable'}
+                {locked ? 'Locked' : 'Editable'}
               </span>
             </div>
           </div>
 
           {/* Grid Table */}
-          <div className="bg-surface rounded-card border border-hairline overflow-hidden shadow-2xs">
+          <div className="bg-surface rounded-card overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
@@ -536,7 +574,7 @@ export default function TimesheetsPage() {
                       <td className="p-3">
                         <input
                           type="text"
-                          disabled={status === 'APPROVED'}
+                          disabled={locked}
                           placeholder="Client name"
                           value={row.client}
                           onChange={(e) => handleRowFieldChange(row.id, 'client', e.target.value)}
@@ -544,7 +582,7 @@ export default function TimesheetsPage() {
                         />
                         <input
                           type="text"
-                          disabled={status === 'APPROVED'}
+                          disabled={locked}
                           placeholder="Project name"
                           value={row.project}
                           onChange={(e) => handleRowFieldChange(row.id, 'project', e.target.value)}
@@ -554,7 +592,7 @@ export default function TimesheetsPage() {
                       <td className="p-3">
                         <input
                           type="text"
-                          disabled={status === 'APPROVED'}
+                          disabled={locked}
                           placeholder="What did you work on?"
                           value={row.task}
                           onChange={(e) => handleRowFieldChange(row.id, 'task', e.target.value)}
@@ -564,7 +602,7 @@ export default function TimesheetsPage() {
                       <td className="p-3">
                         <button
                           type="button"
-                          disabled={status === 'APPROVED'}
+                          disabled={locked}
                           onClick={() =>
                             setRows((prev) =>
                               prev.map((r) =>
@@ -588,7 +626,7 @@ export default function TimesheetsPage() {
                             step="0.5"
                             min="0"
                             max="24"
-                            disabled={status === 'APPROVED'}
+                            disabled={locked}
                             value={h}
                             onChange={(e) =>
                               handleHourChange(row.id, dayIdx, parseFloat(e.target.value) || 0)
@@ -601,7 +639,7 @@ export default function TimesheetsPage() {
                         {calculateTotal(row)}h
                       </td>
                       <td className="p-2 text-center">
-                        {status !== 'APPROVED' && rows.length > 1 && (
+                        {!locked && rows.length > 1 && (
                           <button
                             onClick={() => handleDeleteRow(row.id)}
                             className="text-muted hover:text-rose-600 transition p-1 cursor-pointer"
@@ -620,7 +658,7 @@ export default function TimesheetsPage() {
             <div className="p-3.5 bg-wash/40 border-t border-hairline flex items-center justify-between">
               <button
                 onClick={handleAddRow}
-                disabled={status === 'APPROVED'}
+                disabled={locked}
                 className="flex items-center gap-1.5 text-xs font-bold text-pine hover:text-pine-deep cursor-pointer disabled:opacity-50"
               >
                 <Plus size={14} /> Add Project Row
@@ -634,50 +672,34 @@ export default function TimesheetsPage() {
           </div>
         </div>
       )}
+      </TabPanel>
 
-      {/* Return / Rejection Reason Modal */}
-      {rejectModalOpen && (
+      {/* Return dialog */}
+      {targetRejectId && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-2xs p-4">
           <div className="bg-surface border border-hairline w-full max-w-md p-5 rounded-card shadow-overlay text-ink">
             <h3 className="text-sm font-bold text-ink flex items-center gap-2 mb-1">
               <XCircle size={16} className="text-rose-600" />
-              Return Timesheet for Revisions
+              Send this timesheet back?
             </h3>
             <p className="text-xs text-muted mb-4">
-              Specify what needs to be adjusted so the employee can correct their logged hours.
+              The employee can fix it and submit again. Tell them what to change.
             </p>
-
-            <form onSubmit={confirmReject} className="space-y-3">
-              <div>
-                <label className="block text-[11.5px] font-semibold text-ink mb-1">
-                  Feedback / Reason for Return
-                </label>
-                <textarea
-                  required
-                  rows={3}
-                  placeholder="e.g. Wednesday client hours exceed the 8h billing cap; please verify task breakdown."
-                  value={reasonInput}
-                  onChange={(e) => setReasonInput(e.target.value)}
-                  className="w-full p-2.5 rounded-ctl border border-hairline text-xs text-ink focus:border-rose-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex justify-end gap-2 pt-2 border-t border-hairline">
-                <button
-                  type="button"
-                  onClick={() => setRejectModalOpen(false)}
-                  className="px-3 py-1.5 rounded-ctl border border-hairline text-muted hover:bg-wash text-xs font-medium cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={rejecting || !reasonInput.trim()}
-                  className="px-4 py-1.5 rounded-ctl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
-                >
-                  {rejecting ? 'Returning...' : 'Send Back to Employee'}
-                </button>
-              </div>
+            <form onSubmit={confirmReject} className="flex justify-end gap-2 pt-2 border-t border-hairline">
+              <button
+                type="button"
+                onClick={() => setTargetRejectId(null)}
+                className="px-3 py-1.5 rounded-ctl border border-hairline text-muted hover:bg-wash text-xs font-medium cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={rejecting}
+                className="px-4 py-1.5 rounded-ctl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+              >
+                {rejecting ? 'Sending back…' : 'Send back'}
+              </button>
             </form>
           </div>
         </div>

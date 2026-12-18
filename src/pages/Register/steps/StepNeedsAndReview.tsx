@@ -241,7 +241,7 @@ export function Step6Review({
     <div className="space-y-4">
       <div className="space-y-3">
         {sections.map((sec) => (
-          <div key={sec.step} className="rounded-xl border border-hairline bg-paper p-3.5">
+          <div key={sec.step} className="rounded-xl bg-paper p-3.5">
             <div className="mb-2 flex items-center justify-between">
               <h4 className="text-[13px] font-bold text-ink">{sec.title}</h4>
               <button
@@ -264,7 +264,7 @@ export function Step6Review({
         ))}
       </div>
 
-      <div className="space-y-2.5 rounded-xl border border-hairline bg-white p-4">
+      <div className="space-y-2.5 rounded-xl bg-white p-4">
         <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-ink">
           <input
             type="checkbox"

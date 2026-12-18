@@ -168,7 +168,7 @@ export default function AttendanceSettings() {
             }`}
           >
             <span
-              className={`absolute top-0.5 size-5 rounded-full bg-white transition-[left] duration-200 shadow-sm ${
+              className={`absolute top-0.5 size-5 rounded-full bg-white transition-[left] duration-200 ${
                 enabled ? 'left-[1.375rem]' : 'left-0.5'
               }`}
             />
@@ -208,7 +208,7 @@ export default function AttendanceSettings() {
           </div>
 
           {/* Interactive Visual Map Box */}
-          <div className="relative rounded-card border border-hairline overflow-hidden bg-wash h-72 sm:h-80 shadow-2xs">
+          <div className="relative rounded-card overflow-hidden bg-wash h-72 sm:h-80">
             {hasPoint ? (
               <>
                 <iframe
@@ -227,12 +227,12 @@ export default function AttendanceSettings() {
                       height: `${Math.min(220, Math.max(90, (radius / 1000) * 120 + 90))}px`,
                     }}
                   >
-                    <div className="size-4 rounded-full bg-pine border-2 border-white shadow-md animate-pulse" />
+                    <div className="size-4 rounded-full bg-pine border-2 border-white animate-pulse" />
                   </div>
                 </div>
 
                 {/* Floating Map Legend Overlay */}
-                <div className="absolute bottom-3 left-3 bg-surface/95 backdrop-blur-xs border border-hairline px-3 py-1.5 rounded-ctl text-[11px] shadow-sm flex items-center gap-2">
+                <div className="absolute bottom-3 left-3 bg-surface/95 backdrop-blur-xs border border-hairline px-3 py-1.5 rounded-ctl text-[11px] flex items-center gap-2">
                   <span className="size-2 rounded-full bg-pine animate-ping" />
                   <span className="font-bold text-ink">Geofence Radius: {radius} metres</span>
                 </div>
@@ -270,7 +270,7 @@ export default function AttendanceSettings() {
                   onClick={() => setRadius(p.val)}
                   className={`p-3 rounded-card border text-left transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-pine-tint border-pine text-pine-deep shadow-2xs'
+                      ? 'bg-pine-tint border-pine text-pine-deep'
                       : 'bg-surface border-hairline hover:bg-wash text-ink'
                   }`}
                 >
@@ -294,7 +294,7 @@ export default function AttendanceSettings() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-wash/50 rounded-card border border-hairline">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 bg-wash/50 rounded-card">
             <div>
               <label className="block text-[11px] font-bold text-ink mb-1">Latitude</label>
               <input

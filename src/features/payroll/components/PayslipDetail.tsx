@@ -15,7 +15,7 @@ type Props = {
   payslip: Payslip
   canManage: boolean
   onSaveDraft: (employeeId: string, payload: PayslipDraftPayload) => Promise<Payslip>
-  onSubmitApproval: (employeeId: string) => Promise<Payslip>
+  onSubmitApproval: (employeeId: string, options?: { allowEarly?: boolean }) => Promise<Payslip>
 }
 
 type Form = {
@@ -42,6 +42,7 @@ export default function PayslipDetail({ payslip, canManage, onSaveDraft, onSubmi
   const [submitting, setSubmitting] = useState(false)
   const [downloadError, setDownloadError] = useState<string | null>(null)
   const [downloading, setDownloading] = useState(false)
+  const [payEarly, setPayEarly] = useState(false)
 
   const {
     register,
@@ -85,7 +86,8 @@ export default function PayslipDetail({ payslip, canManage, onSaveDraft, onSubmi
   const lopDeduction = payslip.lopDeduction
   const grossEarnings = structureGross + bonus + incentive + reimbursement + otherEarnings
   const totalDeductions = incomeTax + otherDeduction + lopDeduction
-  const netSalary = grossEarnings - totalDeductions
+  // Never below zero; the server flags it as a warning when it would be.
+  const netSalary = Math.max(0, grossEarnings - totalDeductions)
 
   // The PDF must always match what's on screen — including unsaved edits — not
   // whatever was last persisted. Finalized payslips aren't editable, so the form
@@ -104,7 +106,10 @@ export default function PayslipDetail({ payslip, canManage, onSaveDraft, onSubmi
     netSalary,
   }
 
-  const isFinalized = payslip.status === 'FINALIZED'
+  const isPaid = payslip.status === 'PAID'
+  const isFinalized = payslip.status === 'FINALIZED' || isPaid
+  const now = new Date()
+  const monthNotOver = payslip.month >= `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
   const isPendingApproval = payslip.status === 'PENDING_APPROVAL'
   const isEditable = canManage && !isFinalized && !isPendingApproval
 
@@ -139,7 +144,7 @@ export default function PayslipDetail({ payslip, canManage, onSaveDraft, onSubmi
       // screen — propagates on failure (unlike the form's own onSubmit), so a failed
       // save never silently proceeds to lock in stale numbers.
       await persistDraft(getValues())
-      await onSubmitApproval(payslip.employeeId)
+      await onSubmitApproval(payslip.employeeId, { allowEarly: monthNotOver && payEarly })
       setConfirmingSubmit(false)
     } catch (err) {
       setSubmitError(err instanceof PayslipError ? err.message : 'We could not submit that payslip for approval.')
@@ -175,7 +180,7 @@ export default function PayslipDetail({ payslip, canManage, onSaveDraft, onSubmi
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <Badge tone={isFinalized ? 'success' : isPendingApproval ? 'warning' : 'neutral'}>
-          {isFinalized ? 'Finalized' : isPendingApproval ? 'Pending Approval' : 'Draft'}
+          {isPaid ? 'Paid' : isFinalized ? 'Finalized' : isPendingApproval ? 'Pending Approval' : 'Draft'}
         </Badge>
         {isFinalized && payslip.finalizedAt && (
           <span className="flex items-center gap-1.5 text-[12px] text-muted">
@@ -209,6 +214,17 @@ export default function PayslipDetail({ payslip, canManage, onSaveDraft, onSubmi
           <p className="text-[13px] leading-relaxed text-clay">
             No salary structure has been set for this employee yet — set one up under Salary Structures before finalizing payroll.
           </p>
+        </div>
+      )}
+
+      {(payslip.warnings ?? []).length > 0 && (
+        <div className="flex gap-2.5 rounded-ctl border border-ochre/30 bg-ochre-tint/40 p-3">
+          <AlertCircle size={15} className="mt-px shrink-0 text-ochre-deep" />
+          <ul className="space-y-0.5 text-[13px] leading-relaxed text-ochre-deep">
+            {(payslip.warnings ?? []).map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -269,7 +285,8 @@ export default function PayslipDetail({ payslip, canManage, onSaveDraft, onSubmi
                 Loss of pay
                 {payslip.unpaidDays > 0 && (
                   <span className="ml-1.5 text-[11px] text-muted/80">
-                    ({payslip.unpaidDays} of {payslip.daysInMonth} days)
+                    ({payslip.unpaidDays} of {payslip.daysInMonth} days
+                    {payslip.notEmployedDays ? `, ${payslip.notEmployedDays} before joining or after leaving` : ''})
                   </span>
                 )}
               </span>
@@ -328,6 +345,17 @@ export default function PayslipDetail({ payslip, canManage, onSaveDraft, onSubmi
                 ) : (
                   <span className="flex items-center gap-2">
                     <span className="text-[12.5px] text-muted">Locks inputs and requests owner review.</span>
+                    {monthNotOver && (
+                      <label className="inline-flex items-center gap-1.5 text-[12.5px] text-ink">
+                        <input
+                          type="checkbox"
+                          checked={payEarly}
+                          onChange={(e) => setPayEarly(e.target.checked)}
+                          className="size-4 accent-pine"
+                        />
+                        Pay before month end
+                      </label>
+                    )}
                     <Button type="button" variant="secondary" onClick={() => setConfirmingSubmit(false)} disabled={submitting}>
                       Cancel
                     </Button>

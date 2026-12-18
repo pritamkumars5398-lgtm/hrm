@@ -18,6 +18,7 @@ import {
   type CreateTicketPayload,
 } from '@/services/tenantTicketsService';
 import Button from '@/shared/components/Button';
+import { Tabs, TabPanel } from '@/shared/components/Tabs';
 
 export default function HelpAndSupportPage() {
   const [tickets, setTickets] = useState<SupportTicket[]>([]);
@@ -130,7 +131,7 @@ export default function HelpAndSupportPage() {
       {/* Toast Feedback */}
       {feedback && (
         <div
-          className={`p-4 rounded-xl border flex items-center justify-between text-sm font-medium shadow-xs ${
+          className={`p-4 rounded-xl border flex items-center justify-between text-sm font-medium ${
             feedback.type === 'success'
               ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
               : 'bg-rose-50 border-rose-200 text-rose-900'
@@ -176,24 +177,22 @@ export default function HelpAndSupportPage() {
       </div>
 
       {/* Filters */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-        {['all', 'open', 'in_progress', 'resolved', 'closed'].map((st) => (
-          <button
-            key={st}
-            onClick={() => setStatusFilter(st)}
-            className={`px-3 py-1.5 rounded-lg border font-semibold capitalize transition-all cursor-pointer ${
-              statusFilter === st
-                ? 'bg-pine text-white border-pine shadow-xs'
-                : 'bg-surface text-muted border-hairline hover:border-hairline-strong'
-            }`}
-          >
-            {st.replace('_', ' ')}
-          </button>
-        ))}
+      <div className="overflow-x-auto pb-1">
+        <Tabs
+          variant="pill"
+          aria-label="Filter tickets by status"
+          tabs={['all', 'open', 'in_progress', 'resolved', 'closed'].map((st) => ({
+            key: st,
+            label: <span className="capitalize">{st.replace('_', ' ')}</span>,
+          }))}
+          value={statusFilter}
+          onChange={setStatusFilter}
+        />
       </div>
 
       {/* Tickets List */}
-      <div className="rounded-2xl border border-hairline bg-surface shadow-xs overflow-hidden">
+      <TabPanel tabKey={statusFilter}>
+      <div className="rounded-2xl bg-surface overflow-hidden">
         {loading ? (
           <div className="p-8 space-y-4 animate-pulse">
             <div className="h-10 bg-slate-200 rounded" />
@@ -287,6 +286,7 @@ export default function HelpAndSupportPage() {
           </div>
         )}
       </div>
+      </TabPanel>
 
       {/* New Ticket Modal */}
       {createModalOpen && (
@@ -423,7 +423,7 @@ export default function HelpAndSupportPage() {
             <div className="flex-1 overflow-y-auto p-5 space-y-4">
               {/* Original ticket issue */}
               {selectedTicket.description && (
-                <div className="p-3.5 rounded-xl border border-hairline bg-wash/30 text-xs">
+                <div className="p-3.5 rounded-xl bg-wash/30 text-xs">
                   <div className="flex items-center justify-between text-muted mb-1 text-[11px]">
                     <span className="font-bold text-ink">Original Ticket Description</span>
                     <span>

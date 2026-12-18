@@ -71,8 +71,8 @@ export default function PayslipPage() {
     return saved
   }
 
-  const submitApproval = async (id: string) => {
-    const saved = await payslipService.submitApproval(id, month)
+  const submitApproval = async (id: string, options?: { allowEarly?: boolean }) => {
+    const saved = await payslipService.submitApproval(id, month, options)
     setPayslip(saved)
     setChanged(true)
     return saved

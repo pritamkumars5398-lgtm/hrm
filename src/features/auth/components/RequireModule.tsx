@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ShieldOff, Sparkles, CheckCircle2 } from 'lucide-react'
 import { useAuthStore } from '../store/authStore'
-import { canAccess, type ModuleKey } from '@/shared/config/navigation'
+import { canAccess, hasPermission, type ModuleKey } from '@/shared/config/navigation'
 import { tenantBillingService } from '@/services/tenantBillingService'
 
 /**
@@ -17,28 +17,36 @@ export default function RequireModule({
   module,
   ownerOnly,
   allowedRoles,
+  permission,
   children,
 }: {
   module?: ModuleKey
   ownerOnly?: boolean
   allowedRoles?: Array<'OWNER' | 'HR' | 'MANAGER' | 'EMPLOYEE'>
+  /** The page opens only if the user holds at least one of these keys. */
+  permission?: string | string[]
   children: ReactNode
 }) {
   const user = useAuthStore((s) => s.user)
   const [requestingUpgrade, setRequestingUpgrade] = useState(false)
   const [upgradeSuccess, setUpgradeSuccess] = useState(false)
+  const [upgradeError, setUpgradeError] = useState<string | null>(null)
 
   if (!user) return null
 
-  const isOwner = user.role === 'OWNER' || user.permissions.includes('*')
+  // Only full access counts as owner — a role label or job title does not.
+  const isOwner = user.permissions.includes('*')
+  const neededKeys = permission === undefined ? [] : Array.isArray(permission) ? permission : [permission]
+  const lacksPermission = neededKeys.length > 0 && !neededKeys.some((key) => hasPermission(user.permissions, key))
 
   const handleRequestUpgrade = async () => {
     try {
       setRequestingUpgrade(true)
+      setUpgradeError(null)
       await tenantBillingService.requestUpgrade('gold', `Unlock request for module: ${module || 'enterprise module'}`)
       setUpgradeSuccess(true)
     } catch {
-      setUpgradeSuccess(true)
+      setUpgradeError('We could not send the upgrade request. Please try again.')
     } finally {
       setRequestingUpgrade(false)
     }
@@ -96,6 +104,32 @@ export default function RequireModule({
     )
   }
 
+  if (lacksPermission) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center">
+        <div className="max-w-sm text-center">
+          <span className="mx-auto flex size-11 items-center justify-center rounded-full bg-wash">
+            <ShieldOff size={18} className="text-muted" aria-hidden="true" />
+          </span>
+
+          <h1 className="font-display mt-5 text-xl font-semibold tracking-[-0.01em]">
+            You don't have access to this
+          </h1>
+          <p className="mt-2 text-[14px] leading-relaxed text-muted">
+            Ask an owner or admin if you need this page.
+          </p>
+
+          <Link
+            to="/dashboard"
+            className="mt-6 inline-flex text-[14px] font-medium text-pine hover:text-pine-deep"
+          >
+            Back to dashboard
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
   if (module && !canAccess(user.permissions, module)) {
     return (
       <div className="flex min-h-[60vh] items-center justify-center">
@@ -123,12 +157,15 @@ export default function RequireModule({
                   type="button"
                   onClick={handleRequestUpgrade}
                   disabled={requestingUpgrade}
-                  className="px-4 py-2 rounded-xl bg-pine text-white text-xs font-bold hover:bg-pine-deep transition-all shadow-xs inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  className="px-4 py-2 rounded-xl bg-pine text-white text-xs font-bold hover:bg-pine-deep transition-all inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
                 >
                   <Sparkles size={14} className="text-amber-300" />
                   {requestingUpgrade ? 'Submitting...' : 'Request Plan Upgrade'}
                 </button>
               )
+            )}
+            {upgradeError && (
+              <span role="alert" className="text-xs text-clay">{upgradeError}</span>
             )}
             <Link
               to="/dashboard"

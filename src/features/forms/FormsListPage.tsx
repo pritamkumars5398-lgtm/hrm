@@ -1,21 +1,33 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { FormInput, Plus, Share2, Copy, Check, Send, QrCode, X, Eye, Download, Users, FileText, CheckCircle2, Trash2 } from 'lucide-react'
-import { useFormStore, type FormDefinition } from './store/formStore'
+import { FormInput, Plus, Share2, Copy, Check, Send, X, Eye, Download, FileText, Trash2, AlertCircle } from 'lucide-react'
+import { useFormStore, type FormDefinition, type FormResponse } from './store/formStore'
+import { AssignFormModal } from './AssignFormModal'
+import { formsService } from '@/services/formsService'
+import { apiErrorMessage } from '@/services/apiClient'
+import { useAuthStore } from '@/features/auth/store/authStore'
+import { hasPermission } from '@/shared/config/navigation'
 
 export default function FormsListPage() {
-  const { forms, fetchForms, deleteForm } = useFormStore()
+  const user = useAuthStore((s) => s.user)
+  const canManage = hasPermission(user?.permissions, 'forms.manage')
+  const { forms, fetchForms, deleteForm, error: loadError, loading } = useFormStore()
   const [search, setSearch] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
   useEffect(() => {
-    fetchForms()
+    void fetchForms()
   }, [fetchForms])
-  
+
   const [sharingForm, setSharingForm] = useState<FormDefinition | null>(null)
+  const [assigningForm, setAssigningForm] = useState<FormDefinition | null>(null)
   const [inspectingResponses, setInspectingResponses] = useState<FormDefinition | null>(null)
-  
+  const [responses, setResponses] = useState<FormResponse[]>([])
+  const [responsesLoading, setResponsesLoading] = useState(false)
+  const [responsesError, setResponsesError] = useState<string | null>(null)
+
   const [copied, setCopied] = useState(false)
-  const [dispatched, setDispatched] = useState(false)
 
   const filteredForms = forms.filter((f) => {
     if (search && !f.title.toLowerCase().includes(search.toLowerCase())) return false
@@ -25,30 +37,51 @@ export default function FormsListPage() {
   const getFormUrl = (id: string) => `${window.location.origin}/dashboard/forms/fill/${id}`
 
   const handleCopyLink = (id: string) => {
-    navigator.clipboard.writeText(getFormUrl(id))
+    void navigator.clipboard.writeText(getFormUrl(id))
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const handleDispatchNotification = () => {
-    setDispatched(true)
-    setTimeout(() => setDispatched(false), 3000)
+  const openResponses = async (form: FormDefinition) => {
+    setInspectingResponses(form)
+    setResponses([])
+    setResponsesError(null)
+    setResponsesLoading(true)
+    try {
+      setResponses(await formsService.listResponses(form.id))
+    } catch (err) {
+      setResponsesError(apiErrorMessage(err, 'Could not load the responses.'))
+    } finally {
+      setResponsesLoading(false)
+    }
   }
 
+  const handleDelete = async (form: FormDefinition) => {
+    if (!window.confirm(`Delete form "${form.title}" and all its responses? This cannot be undone.`)) return
+    setError(null)
+    try {
+      await deleteForm(form.id)
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not delete the form.'))
+    }
+  }
+
+  const csvCell = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
+
   const handleExportCSV = (form: FormDefinition) => {
-    const headers = ['Respondent Name', 'Submitted At', ...form.fields.map(f => `"${f.label}"`)].join(',')
-    const rows = form.responses.map(r => {
-      const fieldAnswers = form.fields.map(f => `"${r.answers[f.id] ?? 'N/A'}"`).join(',')
-      return `"${r.respondentName}","${r.submittedAt}",${fieldAnswers}`
-    })
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers, ...rows].join('\n')
-    const encodedUri = encodeURI(csvContent)
+    const headers = ['Respondent', 'Submitted at', ...form.fields.map((f) => f.label)].map(csvCell).join(',')
+    const rows = responses.map((r) =>
+      [r.respondentName, r.submittedAt, ...form.fields.map((f) => r.answers[f.id] ?? '')].map(csvCell).join(','),
+    )
+    const blob = new Blob([[headers, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
-    link.setAttribute('href', encodedUri)
-    link.setAttribute('download', `${form.title.replace(/\s+/g, '_')}_Responses.csv`)
+    link.href = url
+    link.download = `${form.title.replace(/\s+/g, '_')}_responses.csv`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
+    URL.revokeObjectURL(url)
   }
 
   return (
@@ -57,22 +90,44 @@ export default function FormsListPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 to-indigo-950 text-white p-6 rounded-2xl border border-indigo-500/20 shadow-xl">
         <div>
           <div className="flex items-center gap-2 text-indigo-400 text-xs font-semibold uppercase tracking-wider mb-1">
-            <FormInput size={14} /> Custom Form Builder & Appraisal Engine
+            <FormInput size={14} /> Forms
           </div>
-          <h1 className="text-2xl font-bold font-display">Survey, Appraisal & Onboarding Forms</h1>
-          <p className="text-slate-300 text-sm mt-1">Build dynamic feedback forms, share links, and inspect single-submission response analytics.</p>
+          <h1 className="text-2xl font-bold font-display">Surveys, appraisals and onboarding forms</h1>
+          <p className="text-slate-300 text-sm mt-1">
+            {canManage
+              ? 'Build forms, send them to people, and read the answers.'
+              : 'Forms your company has published. Each can be filled once.'}
+          </p>
         </div>
+        {canManage && (
         <Link
           to="/dashboard/forms/builder"
-          className="flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs shadow-md shrink-0"
+          className="flex items-center gap-2 bg-indigo-500 hover:bg-indigo-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs shrink-0"
         >
-          <Plus size={16} /> Create Custom Form
+          <Plus size={16} /> Create form
         </Link>
+        )}
       </div>
 
+      {(error || loadError) && (
+        <div role="alert" className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
+          <AlertCircle size={16} />
+          <span>{error || loadError}</span>
+        </div>
+      )}
+      {notice && (
+        <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl text-xs">{notice}</div>
+      )}
+      {loading && forms.length === 0 && <p className="text-xs text-muted">Loading forms…</p>}
+      {!loading && !loadError && forms.length === 0 && (
+        <div className="bg-white p-8 rounded-2xl text-center text-xs text-muted">
+          No forms yet.
+        </div>
+      )}
+
       {/* Toolbar */}
-      <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-hairline shadow-2xs">
-        <span className="text-xs font-bold text-ink px-2">Total Forms Catalog ({forms.length})</span>
+      <div className="flex items-center justify-between gap-3 bg-white p-3 rounded-2xl">
+        <span className="text-xs font-bold text-ink px-2">Forms ({forms.length})</span>
 
         <input
           type="text"
@@ -88,7 +143,7 @@ export default function FormsListPage() {
         {filteredForms.map((f) => (
           <div
             key={f.id}
-            className="bg-white p-5 rounded-2xl border border-hairline hover:border-indigo-300 shadow-xs flex flex-col justify-between space-y-4 transition"
+            className="bg-white p-5 rounded-2xl hover:border-indigo-300 flex flex-col justify-between space-y-4 transition"
           >
             <div>
               <div className="flex items-center justify-between">
@@ -98,52 +153,55 @@ export default function FormsListPage() {
 
                 <div className="flex items-center gap-1.5">
                   <span className="text-[10px] font-bold text-muted bg-slate-100 px-2 py-0.5 rounded-md">
-                    Single Submission
+                    One answer each
                   </span>
-                  <button
-                    onClick={() => {
-                      if (window.confirm(`Delete form "${f.title}"?`)) deleteForm(f.id).catch(() => alert("Could not delete the form."))
-                    }}
-                    title="Delete Form"
-                    className="p-1 text-slate-400 hover:text-rose-600 transition cursor-pointer"
-                  >
-                    <Trash2 size={13} />
-                  </button>
+                  {canManage && (
+                    <button
+                      onClick={() => void handleDelete(f)}
+                      title="Delete form"
+                      className="p-1 text-slate-400 hover:text-rose-600 transition cursor-pointer"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
                 </div>
               </div>
 
               <h3 className="font-bold text-sm text-ink mt-3 leading-snug">{f.title}</h3>
               <p className="text-xs text-muted mt-1 line-clamp-2">{f.description}</p>
-              <p className="text-[10px] text-muted/70 mt-2">Created on {f.createdAt} · {f.fields.length} questions</p>
+              <p className="text-[10px] text-muted/70 mt-2">Created {f.createdAt} · {f.fields.length} questions</p>
             </div>
 
             <div className="pt-3 border-t border-hairline flex flex-col gap-2.5 text-xs">
-              <div className="flex items-center justify-between font-semibold">
-                <span className="text-ink flex items-center gap-1">
-                  <Users size={13} className="text-indigo-600" /> {f.responses.length} Submissions
-                </span>
-
-                <button
-                  onClick={() => setInspectingResponses(f)}
-                  className="text-indigo-600 font-bold hover:underline flex items-center gap-1 text-[11.5px]"
-                >
-                  <Eye size={13} /> View Responses
-                </button>
-              </div>
+              {canManage && (
+                <div className="flex items-center justify-between font-semibold">
+                  <span className="text-ink">{(f.responses ?? []).length} responses</span>
+                  <button
+                    onClick={() => void openResponses(f)}
+                    className="text-indigo-600 font-bold hover:underline flex items-center gap-1 text-[11.5px]"
+                  >
+                    <Eye size={13} /> View responses
+                  </button>
+                </div>
+              )}
 
               <div className="flex items-center justify-between pt-1">
-                <button
-                  onClick={() => setSharingForm(f)}
-                  className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100 transition cursor-pointer"
-                >
-                  <Share2 size={13} /> Share Form
-                </button>
+                {canManage ? (
+                  <button
+                    onClick={() => setSharingForm(f)}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-indigo-50 text-indigo-700 font-bold hover:bg-indigo-100 transition cursor-pointer"
+                  >
+                    <Share2 size={13} /> Share
+                  </button>
+                ) : (
+                  <span />
+                )}
 
                 <Link
                   to={`/dashboard/forms/fill/${f.id}`}
                   className="text-emerald-700 font-bold hover:underline flex items-center gap-1 text-xs"
                 >
-                  Fill / Open →
+                  Open →
                 </Link>
               </div>
             </div>
@@ -157,7 +215,7 @@ export default function FormsListPage() {
           <div className="bg-white max-w-lg w-full rounded-2xl p-6 shadow-2xl border border-hairline space-y-5">
             <div className="flex items-start justify-between">
               <div>
-                <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">Shareable Form Link</span>
+                <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">Share form</span>
                 <h3 className="font-bold text-lg text-ink mt-0.5">{sharingForm.title}</h3>
               </div>
               <button onClick={() => setSharingForm(null)} className="text-muted hover:text-ink cursor-pointer p-1">
@@ -166,8 +224,8 @@ export default function FormsListPage() {
             </div>
 
             <div className="space-y-2">
-              <label className="text-xs font-bold text-ink block">Direct Form URL</label>
-              <div className="flex items-center gap-2 bg-wash p-2 rounded-xl border border-hairline">
+              <label className="text-xs font-bold text-ink block">Link (only people in your company can open it)</label>
+              <div className="flex items-center gap-2 bg-wash p-2 rounded-xl">
                 <input
                   type="text"
                   readOnly
@@ -179,48 +237,37 @@ export default function FormsListPage() {
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-xs hover:bg-indigo-500 transition cursor-pointer shrink-0"
                 >
                   {copied ? <Check size={14} /> : <Copy size={14} />}
-                  {copied ? 'Copied!' : 'Copy Link'}
+                  {copied ? 'Copied' : 'Copy link'}
                 </button>
               </div>
             </div>
 
-            <div className="space-y-3 pt-3 border-t border-hairline">
-              <label className="text-xs font-bold text-ink block">Automated Dispatch Options</label>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <button
-                  onClick={handleDispatchNotification}
-                  className="flex items-center justify-center gap-2 p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 font-bold hover:bg-emerald-100 transition cursor-pointer"
-                >
-                  <Send size={15} /> Send via WhatsApp Bot
-                </button>
-
-                <button
-                  onClick={handleDispatchNotification}
-                  className="flex items-center justify-center gap-2 p-3 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-800 font-bold hover:bg-indigo-100 transition cursor-pointer"
-                >
-                  <Send size={15} /> Email Team Blast
-                </button>
-              </div>
-
-              {dispatched && (
-                <div className="p-3 bg-emerald-100 text-emerald-900 rounded-xl text-xs font-bold text-center animate-pulse">
-                  ✓ Notification broadcast dispatched to target employees!
-                </div>
-              )}
-            </div>
-
-            <div className="p-4 bg-wash rounded-xl border border-hairline flex items-center gap-4">
-              <div className="size-16 bg-white p-2 rounded-lg border border-hairline flex items-center justify-center text-indigo-600">
-                <QrCode size={40} />
-              </div>
-              <div className="text-xs">
-                <p className="font-bold text-ink">Mobile QR Code</p>
-                <p className="text-muted mt-0.5">Employees can scan this QR code with their mobile device camera to open and submit the form directly on ESS mobile view.</p>
-              </div>
+            <div className="pt-3 border-t border-hairline flex items-center justify-between gap-3 text-xs">
+              <p className="text-muted">Or send it to one person. They get a notification.</p>
+              <button
+                onClick={() => {
+                  setAssigningForm(sharingForm)
+                  setSharingForm(null)
+                }}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-800 font-bold hover:bg-indigo-100 transition cursor-pointer shrink-0"
+              >
+                <Send size={14} /> Send to employee
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      <AssignFormModal
+        formId={assigningForm?.id ?? ''}
+        formTitle={assigningForm?.title ?? ''}
+        isOpen={assigningForm !== null}
+        onClose={() => setAssigningForm(null)}
+        onAssigned={(name) => {
+          setNotice(`Sent to ${name}.`)
+          setTimeout(() => setNotice(null), 4000)
+        }}
+      />
 
       {/* Inspect Responses Modal */}
       {inspectingResponses && (
@@ -228,12 +275,12 @@ export default function FormsListPage() {
           <div className="bg-white max-w-3xl w-full rounded-2xl p-6 shadow-2xl border border-hairline space-y-5 max-h-[85vh] flex flex-col">
             <div className="flex items-start justify-between border-b border-hairline pb-4">
               <div>
-                <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">Submitted Responses Inspector</span>
+                <span className="text-[10px] font-bold text-indigo-600 uppercase tracking-wider">Responses</span>
                 <h3 className="font-bold text-lg text-ink mt-0.5">{inspectingResponses.title}</h3>
-                <p className="text-xs text-muted">{inspectingResponses.responses.length} total submitted responses</p>
+                <p className="text-xs text-muted">{responsesLoading ? 'Loading…' : `${responses.length} responses`}</p>
               </div>
               <div className="flex items-center gap-2">
-                {inspectingResponses.responses.length > 0 && (
+                {responses.length > 0 && (
                   <button
                     onClick={() => handleExportCSV(inspectingResponses)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-bold text-xs hover:bg-emerald-500 transition cursor-pointer"
@@ -247,20 +294,24 @@ export default function FormsListPage() {
               </div>
             </div>
 
-            {inspectingResponses.responses.length === 0 ? (
+            {responsesError ? (
+              <div role="alert" className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs">
+                {responsesError}
+              </div>
+            ) : !responsesLoading && responses.length === 0 ? (
               <div className="py-12 text-center text-muted text-xs space-y-2">
                 <FileText size={32} className="mx-auto text-slate-300" />
-                <p className="font-bold text-ink">No submissions yet for this form</p>
-                <p>Share the form link or QR code with employees to start collecting responses.</p>
+                <p className="font-bold text-ink">No responses yet</p>
+                <p>Share the link or send the form to people to collect answers.</p>
               </div>
             ) : (
               <div className="flex-1 overflow-y-auto space-y-4 pr-1">
-                {inspectingResponses.responses.map((resp) => (
-                  <div key={resp.id} className="bg-wash/40 p-4 rounded-xl border border-hairline space-y-3">
+                {responses.map((resp) => (
+                  <div key={resp.id} className="bg-wash/40 p-4 rounded-xl space-y-3">
                     <div className="flex items-center justify-between border-b border-hairline/60 pb-2">
                       <div className="flex items-center gap-2">
                         <span className="size-7 rounded-full bg-indigo-100 text-indigo-800 font-bold flex items-center justify-center text-xs">
-                          {resp.respondentName[0]}
+                          {(resp.respondentName || '?')[0]}
                         </span>
                         <span className="font-bold text-xs text-ink">{resp.respondentName}</span>
                       </div>

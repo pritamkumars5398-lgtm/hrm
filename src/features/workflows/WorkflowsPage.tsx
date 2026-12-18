@@ -3,223 +3,273 @@ import {
   GitBranch,
   Plus,
   Play,
-  CheckCircle,
-  Clock,
   Trash2,
   RefreshCw,
   AlertCircle,
   PauseCircle,
   ChevronRight,
-  ArrowRight,
-  Sliders,
-  Sparkles,
-  Zap,
-  Calendar,
-  DollarSign,
-  UserPlus,
-  ShieldCheck,
-  Building,
+  ArrowDown,
+  ArrowUp,
+  Pencil,
+  UserCheck,
+  Users,
+  User,
+  CheckCircle2,
+  XCircle,
+  X,
 } from 'lucide-react'
 import {
   workflowsService,
-  type WorkflowRule,
-  type CreateWorkflowPayload,
+  type ApprovalWorkflow,
+  type StepKind,
+  type TestRunResult,
+  type WorkflowModule,
+  type WorkflowOptions,
+  type WorkflowStep,
 } from '../../services/workflowsService'
+import Modal from '@/shared/components/Modal'
+import Button from '@/shared/components/Button'
+import Badge from '@/shared/components/Badge'
+import { useAuthStore } from '@/features/auth/store/authStore'
+import { hasPermission } from '@/shared/config/navigation'
 
-// Enterprise HR Presets
-const TRIGGER_DEFINITIONS = [
-  {
-    id: 'leave_created',
-    name: 'Leave Request Created',
-    category: 'Attendance & Leave',
-    icon: Calendar,
-    defaultCondition: 'type in ["SICK", "CASUAL"] && days <= 2',
-    defaultAction: 'Auto-Approve & Notify Manager',
-  },
-  {
-    id: 'candidate_hired',
-    name: 'Candidate Marked Hired',
-    category: 'Recruitment',
-    icon: UserPlus,
-    defaultCondition: 'department == "Engineering"',
-    defaultAction: 'Trigger Onboarding & Create Portal Account',
-  },
-  {
-    id: 'expense_pending',
-    name: 'Expense Pending > 48 Hours',
-    category: 'Finance',
-    icon: DollarSign,
-    defaultCondition: 'amount > 5000',
-    defaultAction: 'Escalate to Finance Admin via Email',
-  },
-  {
-    id: 'late_attendance',
-    name: 'Late Attendance (3+ occurrences)',
-    category: 'Attendance & Leave',
-    icon: Clock,
-    defaultCondition: 'monthlyLateMarks >= 3',
-    defaultAction: 'Send Reminder & Alert Reporting Manager',
-  },
-  {
-    id: 'payroll_ready',
-    name: 'Payroll Cycle Approved',
-    category: 'Payroll',
-    icon: ShieldCheck,
-    defaultCondition: 'status == "VERIFIED"',
-    defaultAction: 'Generate Digital Payslips & Notify Employees',
-  },
-]
+const STEP_KIND_LABEL: Record<StepKind, string> = {
+  REPORTING_MANAGER: 'Reporting manager',
+  ROLE: 'Anyone with a role',
+  EMPLOYEE: 'A named person',
+}
 
-const ACTION_SUGGESTIONS = [
-  'Auto-Approve & Notify Manager',
-  'Escalate to HR Head via Email',
-  'Send WhatsApp / SMS Notification',
-  'Trigger Onboarding Checklist',
-  'Generate Warning Notice',
-]
+const STEP_ICON: Record<StepKind, typeof User> = {
+  REPORTING_MANAGER: UserCheck,
+  ROLE: Users,
+  EMPLOYEE: User,
+}
+
+function errorText(err: unknown, fallback: string) {
+  return err instanceof Error && err.message ? err.message : fallback
+}
+
+type Draft = {
+  id: string | null
+  name: string
+  module: WorkflowModule
+  description: string
+  steps: WorkflowStep[]
+}
+
+const emptyDraft = (): Draft => ({
+  id: null,
+  name: '',
+  module: 'LEAVE',
+  description: '',
+  steps: [{ kind: 'REPORTING_MANAGER' }],
+})
 
 export default function WorkflowsPage() {
-  const [rules, setRules] = useState<WorkflowRule[]>([])
+  const user = useAuthStore((s) => s.user)
+  const canManage = hasPermission(user?.permissions ?? [], 'workflows.manage')
+
+  const [workflows, setWorkflows] = useState<ApprovalWorkflow[]>([])
+  const [options, setOptions] = useState<WorkflowOptions | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [selectedRuleId, setSelectedRuleId] = useState<string | null>(null)
-  const [showModal, setShowModal] = useState(false)
-  const [submitting, setSubmitting] = useState(false)
-  const [runningTestId, setRunningTestId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
-  // Form
-  const [name, setName] = useState('')
-  const [trigger, setTrigger] = useState(TRIGGER_DEFINITIONS[0].name)
-  const [condition, setCondition] = useState(TRIGGER_DEFINITIONS[0].defaultCondition)
-  const [action, setAction] = useState(TRIGGER_DEFINITIONS[0].defaultAction)
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState<string | null>(null)
 
-  const fetchRules = useCallback(async () => {
+  const [testEmployeeId, setTestEmployeeId] = useState('')
+  const [testing, setTesting] = useState(false)
+  const [testResult, setTestResult] = useState<TestRunResult | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
     try {
-      setLoading(true)
-      setError(null)
-      const data = await workflowsService.getAll()
-      setRules(data)
-      if (data.length > 0 && !selectedRuleId) {
-        setSelectedRuleId(data[0].id)
-      }
-    } catch (err: unknown) {
-      console.error('Failed to load rules:', err)
-      setError('Unable to fetch workflow rules. Please verify backend.')
+      const [list, opts] = await Promise.all([workflowsService.getAll(), workflowsService.options()])
+      setWorkflows(list)
+      setOptions(opts)
+      setSelectedId((cur) => (cur && list.some((w) => w.id === cur) ? cur : (list[0]?.id ?? null)))
+    } catch (err) {
+      setError(errorText(err, 'Could not load workflows.'))
     } finally {
       setLoading(false)
     }
-  }, [selectedRuleId])
+  }, [])
 
   useEffect(() => {
-    fetchRules()
-  }, [fetchRules])
+    if (canManage) void load()
+    else setLoading(false)
+  }, [canManage, load])
 
-  const selectedRule = useMemo(() => {
-    return rules.find((r) => r.id === selectedRuleId) || rules[0] || null
-  }, [rules, selectedRuleId])
+  const selected = useMemo(
+    () => workflows.find((w) => w.id === selectedId) ?? null,
+    [workflows, selectedId],
+  )
 
-  const handleSelectTrigger = (val: string) => {
-    setTrigger(val)
-    const match = TRIGGER_DEFINITIONS.find((t) => t.name === val)
-    if (match) {
-      setCondition(match.defaultCondition)
-      setAction(match.defaultAction)
+  useEffect(() => {
+    setTestResult(null)
+  }, [selectedId])
+
+  const employeeName = (id?: string | null) =>
+    options?.employees.find((e) => e.id === id)?.name ?? 'Unknown person'
+  const roleName = (key?: string | null) => options?.roles.find((r) => r.key === key)?.label ?? key ?? ''
+
+  const replace = (wf: ApprovalWorkflow) => {
+    // Activating one workflow pauses the others in the same module, so reload the list.
+    setWorkflows((prev) => {
+      const next = prev.map((w) => (w.id === wf.id ? wf : w))
+      return wf.isActive
+        ? next.map((w) => (w.id !== wf.id && w.module === wf.module ? { ...w, isActive: false } : w))
+        : next
+    })
+  }
+
+  const handleToggle = async (wf: ApprovalWorkflow) => {
+    setActionError(null)
+    try {
+      replace(await workflowsService.toggleStatus(wf.id))
+    } catch (err) {
+      setActionError(errorText(err, 'Could not change the status.'))
     }
   }
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleDelete = async (wf: ApprovalWorkflow) => {
+    if (!confirm(`Delete "${wf.name}"?`)) return
+    setActionError(null)
+    try {
+      await workflowsService.delete(wf.id)
+      setWorkflows((prev) => prev.filter((w) => w.id !== wf.id))
+      if (selectedId === wf.id) setSelectedId(null)
+    } catch (err) {
+      setActionError(errorText(err, 'Could not delete the workflow.'))
+    }
+  }
+
+  const handleTestRun = async () => {
+    if (!selected || !testEmployeeId) return
+    setTesting(true)
+    setActionError(null)
+    try {
+      setTestResult(await workflowsService.testRun(selected.id, testEmployeeId))
+    } catch (err) {
+      setActionError(errorText(err, 'Test run failed.'))
+    } finally {
+      setTesting(false)
+    }
+  }
+
+  const openEdit = (wf: ApprovalWorkflow) => {
+    setFormError(null)
+    setDraft({
+      id: wf.id,
+      name: wf.name,
+      module: wf.module,
+      description: wf.description,
+      steps: wf.steps.map((s) => ({ kind: s.kind, roleKey: s.roleKey, employeeId: s.employeeId, label: s.label })),
+    })
+  }
+
+  const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!name.trim() || !action.trim()) return
+    if (!draft) return
+    setFormError(null)
+    if (!draft.name.trim()) {
+      setFormError('Give the workflow a name.')
+      return
+    }
+    for (const [i, s] of draft.steps.entries()) {
+      if (s.kind === 'ROLE' && !s.roleKey) return setFormError(`Step ${i + 1}: pick a role.`)
+      if (s.kind === 'EMPLOYEE' && !s.employeeId) return setFormError(`Step ${i + 1}: pick a person.`)
+    }
+    const steps = draft.steps.map((s) => ({
+      kind: s.kind,
+      ...(s.kind === 'ROLE' ? { roleKey: s.roleKey ?? undefined } : {}),
+      ...(s.kind === 'EMPLOYEE' ? { employeeId: s.employeeId ?? undefined } : {}),
+      ...(s.label?.trim() ? { label: s.label.trim() } : {}),
+    }))
+    const payload = {
+      name: draft.name.trim(),
+      module: draft.module,
+      description: draft.description.trim(),
+      steps,
+    }
+    setSaving(true)
     try {
-      setSubmitting(true)
-      const payload: CreateWorkflowPayload = {
-        name: name.trim(),
-        trigger,
-        condition: condition.trim() || 'True',
-        action: action.trim(),
+      if (draft.id) {
+        replace(await workflowsService.update(draft.id, payload))
+      } else {
+        const created = await workflowsService.create(payload)
+        setWorkflows((prev) => [
+          created,
+          ...prev.map((w) => (w.module === created.module && created.isActive ? { ...w, isActive: false } : w)),
+        ])
+        setSelectedId(created.id)
       }
-      const created = await workflowsService.create(payload)
-      setRules((prev) => [created, ...prev])
-      setSelectedRuleId(created.id)
-      setName('')
-      setShowModal(false)
-    } catch (err: unknown) {
-      console.error('Failed to create rule:', err)
-      alert('Could not save rule.')
+      setDraft(null)
+    } catch (err) {
+      setFormError(errorText(err, 'Could not save the workflow.'))
     } finally {
-      setSubmitting(false)
+      setSaving(false)
     }
   }
 
-  const handleToggle = async (id: string, e?: React.MouseEvent) => {
-    e?.stopPropagation()
-    try {
-      const updated = await workflowsService.toggleStatus(id)
-      setRules((prev) => prev.map((r) => (r.id === id ? updated : r)))
-    } catch (err: unknown) {
-      console.error('Failed to toggle status:', err)
-      alert('Failed to update status.')
-    }
+  const updateStep = (i: number, patch: Partial<WorkflowStep>) =>
+    setDraft((d) => (d ? { ...d, steps: d.steps.map((s, j) => (j === i ? { ...s, ...patch } : s)) } : d))
+  const moveStep = (i: number, dir: -1 | 1) =>
+    setDraft((d) => {
+      if (!d) return d
+      const j = i + dir
+      if (j < 0 || j >= d.steps.length) return d
+      const steps = [...d.steps]
+      ;[steps[i], steps[j]] = [steps[j]!, steps[i]!]
+      return { ...d, steps }
+    })
+
+  if (!canManage) {
+    return (
+      <div className="bg-surface rounded-card p-12 text-center text-muted">
+        <GitBranch size={32} className="mx-auto text-pine mb-2 opacity-60" />
+        <p className="font-semibold text-ink text-sm">You don't have access to approval workflows</p>
+        <p className="text-xs mt-1">Ask the company owner for workflow access.</p>
+      </div>
+    )
   }
 
-  const handleTestRun = async (id: string, e?: React.MouseEvent) => {
-    e?.stopPropagation()
-    try {
-      setRunningTestId(id)
-      const updated = await workflowsService.testRun(id)
-      setRules((prev) => prev.map((r) => (r.id === id ? updated : r)))
-    } catch (err: unknown) {
-      console.error('Failed test run:', err)
-      alert('Simulation test failed.')
-    } finally {
-      setRunningTestId(null)
-    }
-  }
-
-  const handleDelete = async (id: string, e?: React.MouseEvent) => {
-    e?.stopPropagation()
-    if (!confirm('Are you sure you want to delete this rule?')) return
-    try {
-      await workflowsService.delete(id)
-      setRules((prev) => prev.filter((r) => r.id !== id))
-      if (selectedRuleId === id) setSelectedRuleId(null)
-    } catch (err: unknown) {
-      console.error('Failed to delete rule:', err)
-      alert('Delete failed.')
-    }
-  }
-
-  const totalRuns = rules.reduce((acc, r) => acc + (r.executedCount || 0), 0)
-  const activeCount = rules.filter((r) => r.status === 'ACTIVE').length
+  const activeCount = workflows.filter((w) => w.isActive).length
 
   return (
     <div className="space-y-5">
-      {/* Page Header — Clean HR Minimal */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-hairline">
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-pine uppercase tracking-wider">
-            <GitBranch size={14} /> Workflow & Multi-Stage Rules
+            <GitBranch size={14} /> Approval workflows
           </div>
-          <h1 className="text-xl font-display font-bold text-ink mt-0.5">Automations & Rules</h1>
+          <h1 className="text-xl font-display font-bold text-ink mt-0.5">Who approves what</h1>
           <p className="text-xs text-muted mt-0.5">
-            Configure event triggers, validation logic, and automated HR actions.
+            For each module, set the approvers in order. One workflow per module is active at a time.
           </p>
         </div>
-
         <div className="flex items-center gap-2">
           <button
-            onClick={fetchRules}
+            onClick={() => void load()}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-ctl border border-hairline bg-surface hover:bg-wash text-xs font-medium text-ink transition cursor-pointer"
           >
             <RefreshCw size={13} className={loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
           </button>
           <button
-            onClick={() => setShowModal(true)}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-ctl bg-pine hover:bg-pine-deep text-white text-xs font-bold transition cursor-pointer"
+            onClick={() => {
+              setFormError(null)
+              setDraft(emptyDraft())
+            }}
+            disabled={!options}
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-ctl bg-pine hover:bg-pine-deep text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
           >
             <Plus size={14} />
-            <span>New Rule</span>
+            <span>New workflow</span>
           </button>
         </div>
       </div>
@@ -230,325 +280,363 @@ export default function WorkflowsPage() {
             <AlertCircle size={15} />
             <span>{error}</span>
           </div>
-          <button onClick={fetchRules} className="font-bold underline cursor-pointer">
+          <button onClick={() => void load()} className="font-bold underline cursor-pointer">
             Retry
           </button>
         </div>
       )}
-
-      {/* Main 2-Column Minimal Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Left Column: Rule List (4 cols) */}
-        <div className="lg:col-span-4 bg-surface rounded-card border border-hairline overflow-hidden">
-          <div className="p-3 border-b border-hairline flex items-center justify-between bg-wash/40">
-            <span className="text-xs font-bold text-ink">Rules ({rules.length})</span>
-            <span className="text-[11px] font-semibold text-pine bg-pine-tint px-2 py-0.5 rounded-full">
-              {activeCount} Active
-            </span>
+      {actionError && (
+        <div className="p-3 bg-rose-50 border border-rose-200 text-rose-800 rounded-ctl text-xs flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <AlertCircle size={15} />
+            <span>{actionError}</span>
           </div>
+          <button onClick={() => setActionError(null)} className="cursor-pointer" aria-label="Dismiss">
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        {/* List */}
+        <div className="lg:col-span-4 bg-surface rounded-card overflow-hidden">
+          <div className="p-3 border-b border-hairline flex items-center justify-between bg-wash/40">
+            <span className="text-xs font-bold text-ink">Workflows ({workflows.length})</span>
+            <span className="text-[11px] font-semibold text-pine bg-pine-tint px-2 py-0.5 rounded-full">{activeCount} active</span>
+          </div>
           <div className="divide-y divide-hairline max-h-[600px] overflow-y-auto">
             {loading ? (
               <div className="p-8 text-center text-xs text-muted">
                 <RefreshCw size={18} className="animate-spin mx-auto mb-2 text-pine" />
-                Loading rules...
+                Loading workflows...
               </div>
-            ) : rules.length === 0 ? (
+            ) : workflows.length === 0 ? (
               <div className="p-8 text-center text-xs text-muted space-y-1">
-                <p className="font-medium text-ink">No rules configured</p>
-                <p className="text-[11px]">Click "New Rule" to set up your first automation.</p>
+                <p className="font-medium text-ink">No workflows yet</p>
+                <p className="text-[11px]">Click "New workflow" to set up your first approval chain.</p>
               </div>
             ) : (
-              rules.map((rule) => {
-                const isSelected = selectedRule?.id === rule.id
+              workflows.map((wf) => {
+                const isSelected = selected?.id === wf.id
                 return (
-                  <div
-                    key={rule.id}
-                    onClick={() => setSelectedRuleId(rule.id)}
-                    className={`p-3.5 text-xs cursor-pointer transition flex items-center justify-between gap-2 ${
-                      isSelected
-                        ? 'bg-pine-tint/40 border-l-3 border-pine'
-                        : 'hover:bg-wash/50'
+                  <button
+                    key={wf.id}
+                    onClick={() => setSelectedId(wf.id)}
+                    className={`w-full text-left p-3.5 text-xs cursor-pointer transition flex items-center justify-between gap-2 ${
+                      isSelected ? 'bg-pine-tint/40' : 'hover:bg-wash/50'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span
-                          className={`size-2 rounded-full shrink-0 ${
-                            rule.status === 'ACTIVE' ? 'bg-emerald-600' : 'bg-slate-300'
-                          }`}
-                        />
-                        <h4 className="font-bold text-ink truncate">{rule.name}</h4>
+                        <span className={`size-2 rounded-full shrink-0 ${wf.isActive ? 'bg-emerald-600' : 'bg-slate-300'}`} />
+                        <h4 className="font-bold text-ink truncate">{wf.name}</h4>
                       </div>
                       <p className="text-[11px] text-muted truncate mt-0.5 pl-4">
-                        {rule.trigger}
+                        {wf.moduleLabel} · {wf.steps.length} step{wf.steps.length === 1 ? '' : 's'}
                       </p>
-                      <div className="flex items-center gap-3 text-[10px] text-muted pl-4 mt-1">
-                        <span>{rule.executedCount} runs</span>
-                        {rule.lastExecutedAt && (
-                          <span>
-                            • {new Date(rule.lastExecutedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                          </span>
-                        )}
-                      </div>
                     </div>
-
-                    <ChevronRight
-                      size={14}
-                      className={isSelected ? 'text-pine' : 'text-hairline-strong'}
-                    />
-                  </div>
+                    <ChevronRight size={14} className={isSelected ? 'text-pine' : 'text-hairline-strong'} />
+                  </button>
                 )
               })
             )}
           </div>
-
-          {/* Quick Metrics Footer */}
-          <div className="p-3 border-t border-hairline bg-wash/30 flex items-center justify-between text-[11px] text-muted">
-            <span>Total automated runs:</span>
-            <span className="font-bold text-ink">{totalRuns}</span>
-          </div>
         </div>
 
-        {/* Right Column: Visual Tree Node Flow (8 cols) */}
+        {/* Detail */}
         <div className="lg:col-span-8 space-y-4">
-          {selectedRule ? (
-            <div className="bg-surface rounded-card border border-hairline p-5 space-y-5">
-              {/* Rule Card Header */}
+          {selected ? (
+            <div className="bg-surface rounded-card p-5 space-y-5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-hairline">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-base font-bold text-ink">{selectedRule.name}</h2>
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                        selectedRule.status === 'ACTIVE'
-                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                          : 'bg-slate-100 text-slate-600 border border-slate-200'
-                      }`}
-                    >
-                      {selectedRule.status}
-                    </span>
+                    <h2 className="text-base font-bold text-ink">{selected.name}</h2>
+                    <Badge tone={selected.isActive ? 'success' : 'neutral'}>{selected.isActive ? 'Active' : 'Paused'}</Badge>
+                    <Badge tone="accent">{selected.moduleLabel}</Badge>
                   </div>
-                  <p className="text-[11px] text-muted mt-0.5">
-                    Rule ID: <code className="font-mono text-ink">{selectedRule.id}</code>
-                  </p>
+                  {selected.description && <p className="text-[11px] text-muted mt-1">{selected.description}</p>}
                 </div>
-
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={(e) => handleTestRun(selectedRule.id, e)}
-                    disabled={runningTestId === selectedRule.id}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-ctl text-xs font-semibold bg-wash hover:bg-hairline/60 text-ink border border-hairline transition cursor-pointer disabled:opacity-50"
-                  >
-                    <Play size={12} className={runningTestId === selectedRule.id ? 'animate-spin text-pine' : 'text-pine'} />
-                    <span>Test Run</span>
-                  </button>
-
-                  <button
-                    onClick={(e) => handleToggle(selectedRule.id, e)}
+                    onClick={() => openEdit(selected)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-ctl text-xs font-semibold border border-hairline hover:bg-wash transition cursor-pointer"
                   >
-                    {selectedRule.status === 'ACTIVE' ? (
+                    <Pencil size={12} /> Edit
+                  </button>
+                  <button
+                    onClick={() => void handleToggle(selected)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-ctl text-xs font-semibold border border-hairline hover:bg-wash transition cursor-pointer"
+                  >
+                    {selected.isActive ? (
                       <>
-                        <PauseCircle size={13} className="text-amber-600" />
-                        <span>Pause</span>
+                        <PauseCircle size={13} className="text-amber-600" /> Pause
                       </>
                     ) : (
                       <>
-                        <Play size={13} className="text-emerald-600" />
-                        <span>Resume</span>
+                        <Play size={13} className="text-emerald-600" /> Activate
                       </>
                     )}
                   </button>
-
                   <button
-                    onClick={(e) => handleDelete(selectedRule.id, e)}
+                    onClick={() => void handleDelete(selected)}
                     className="p-1.5 rounded-ctl text-muted hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer"
-                    title="Delete Rule"
+                    title="Delete workflow"
                   >
                     <Trash2 size={14} />
                   </button>
                 </div>
               </div>
 
-              {/* Minimal Clean Tree Flow Nodes */}
-              <div className="bg-wash/30 p-5 rounded-card border border-hairline">
-                <div className="text-[11px] font-extrabold text-muted uppercase tracking-wider mb-4">
-                  Visual Execution Pipeline
-                </div>
-
-                <div className="flex flex-col md:flex-row items-center justify-between gap-3 relative">
-                  {/* Step 1: Trigger Node */}
-                  <div className="w-full md:w-1/3 bg-white p-3.5 rounded-card border border-hairline shadow-2xs hover:border-pine transition">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-bold text-pine uppercase tracking-wider bg-pine-tint px-2 py-0.5 rounded">
-                        1. Trigger
-                      </span>
-                      <Zap size={13} className="text-pine" />
-                    </div>
-                    <p className="text-xs font-bold text-ink mt-1 truncate">{selectedRule.trigger}</p>
-                    <span className="text-[10px] text-muted block mt-1">Event listener</span>
-                  </div>
-
-                  {/* Connector Arrow */}
-                  <div className="text-muted shrink-0 my-1 md:my-0">
-                    <ArrowRight size={15} className="rotate-90 md:rotate-0" />
-                  </div>
-
-                  {/* Step 2: Condition Node */}
-                  <div className="w-full md:w-1/3 bg-white p-3.5 rounded-card border border-hairline shadow-2xs hover:border-pine transition">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-bold text-ochre-deep uppercase tracking-wider bg-ochre-tint px-2 py-0.5 rounded">
-                        2. IF Condition
-                      </span>
-                      <Sliders size={13} className="text-ochre-deep" />
-                    </div>
-                    <code className="text-[11px] font-mono text-ink block bg-wash/60 p-1.5 rounded border border-hairline/60 break-all">
-                      {selectedRule.condition || 'True'}
-                    </code>
-                    <span className="text-[10px] text-muted block mt-1">Logic filter</span>
-                  </div>
-
-                  {/* Connector Arrow */}
-                  <div className="text-muted shrink-0 my-1 md:my-0">
-                    <ArrowRight size={15} className="rotate-90 md:rotate-0" />
-                  </div>
-
-                  {/* Step 3: Action Node */}
-                  <div className="w-full md:w-1/3 bg-white p-3.5 rounded-card border border-hairline shadow-2xs hover:border-pine transition">
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-[10px] font-bold text-emerald-700 uppercase tracking-wider bg-emerald-50 px-2 py-0.5 rounded">
-                        3. Execute Action
-                      </span>
-                      <CheckCircle size={13} className="text-emerald-600" />
-                    </div>
-                    <p className="text-xs font-bold text-ink mt-1 truncate">{selectedRule.action}</p>
-                    <span className="text-[10px] text-muted block mt-1">Target dispatch</span>
-                  </div>
-                </div>
+              {/* Steps */}
+              <div className="bg-wash/30 p-5 rounded-card">
+                <div className="text-[11px] font-extrabold text-muted uppercase tracking-wider mb-4">Approval order</div>
+                <ol className="space-y-2">
+                  {selected.steps.map((s) => {
+                    const Icon = STEP_ICON[s.kind]
+                    return (
+                      <li key={s.order} className="flex items-center gap-3 bg-white p-3 rounded-card">
+                        <span className="size-6 rounded-full bg-pine-tint text-pine font-bold text-[11px] flex items-center justify-center shrink-0">
+                          {s.order}
+                        </span>
+                        <Icon size={15} className="text-pine shrink-0" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-ink truncate">{s.label}</p>
+                          <p className="text-[10px] text-muted">
+                            {s.kind === 'ROLE'
+                              ? `Anyone with the ${roleName(s.roleKey)} role`
+                              : s.kind === 'EMPLOYEE'
+                                ? employeeName(s.employeeId)
+                                : "The requester's reporting manager"}
+                          </p>
+                        </div>
+                      </li>
+                    )
+                  })}
+                </ol>
               </div>
 
-              {/* Status details bar */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-wash/50 rounded-ctl border border-hairline text-xs text-muted">
-                <div className="flex items-center gap-2">
-                  <span className="size-2 rounded-full bg-emerald-500" />
-                  <span>Rule is active and listening for trigger events.</span>
+              {/* Test run */}
+              <div className="p-4 rounded-card space-y-3">
+                <div className="text-[11px] font-extrabold text-muted uppercase tracking-wider">Test run</div>
+                <p className="text-[11px] text-muted">Pick an employee to see who would approve their request. Nothing is sent.</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <select
+                    value={testEmployeeId}
+                    onChange={(e) => setTestEmployeeId(e.target.value)}
+                    aria-label="Employee to test with"
+                    className="px-3 py-1.5 rounded-ctl border border-hairline bg-white text-xs min-w-[220px]"
+                  >
+                    <option value="">Pick an employee</option>
+                    {options?.employees.map((e) => (
+                      <option key={e.id} value={e.id}>
+                        {e.name} ({e.department})
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    onClick={() => void handleTestRun()}
+                    disabled={!testEmployeeId || testing}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-ctl text-xs font-semibold bg-pine text-white hover:bg-pine-deep transition cursor-pointer disabled:opacity-50"
+                  >
+                    <Play size={12} /> {testing ? 'Running...' : 'Run'}
+                  </button>
                 </div>
-                <div className="text-[11px]">
-                  Total runs: <strong className="text-ink">{selectedRule.executedCount}</strong>
-                </div>
+                {testResult && (
+                  <div className="space-y-2">
+                    <p className={`text-xs font-semibold flex items-center gap-1.5 ${testResult.ready ? 'text-emerald-700' : 'text-amber-700'}`}>
+                      {testResult.ready ? <CheckCircle2 size={14} /> : <XCircle size={14} />}
+                      {testResult.ready
+                        ? `Every step has an approver for ${testResult.employee.name}.`
+                        : `Some steps have nobody to approve for ${testResult.employee.name}.`}
+                    </p>
+                    {testResult.steps.map((s) => (
+                      <div key={s.order} className="text-xs p-2.5 rounded-ctl bg-wash/50 border border-hairline">
+                        <span className="font-bold text-ink">
+                          {s.order}. {s.label}:{' '}
+                        </span>
+                        {s.problem ? (
+                          <span className="text-amber-700">{s.problem}</span>
+                        ) : (
+                          <span className="text-ink">
+                            {s.approvers.map((a) => a.name).join(', ')}
+                            {s.kind === 'ROLE' && s.approvers.length > 1 ? ' (any one of them)' : ''}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           ) : (
-            <div className="bg-surface rounded-card border border-hairline p-12 text-center text-muted">
-              <GitBranch size={32} className="mx-auto text-pine mb-2 opacity-60" />
-              <p className="font-semibold text-ink text-sm">Select a workflow rule</p>
-              <p className="text-xs mt-1">Choose a rule from the left panel to inspect its visual execution flow.</p>
-            </div>
+            !loading && (
+              <div className="bg-surface rounded-card p-12 text-center text-muted">
+                <GitBranch size={32} className="mx-auto text-pine mb-2 opacity-60" />
+                <p className="font-semibold text-ink text-sm">Pick a workflow</p>
+                <p className="text-xs mt-1">Or create one to set who approves leave, expenses and more.</p>
+              </div>
+            )
           )}
         </div>
       </div>
 
-      {/* Clean Creation Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 backdrop-blur-2xs p-4">
-          <div className="bg-surface border border-hairline w-full max-w-md p-6 rounded-card shadow-overlay text-ink">
-            <div className="flex items-center justify-between pb-3 border-b border-hairline mb-4">
-              <h3 className="text-base font-bold font-display text-ink flex items-center gap-2">
-                <GitBranch size={16} className="text-pine" />
-                Create Workflow Rule
-              </h3>
-              <button
-                onClick={() => setShowModal(false)}
-                className="text-muted hover:text-ink text-sm font-bold cursor-pointer"
-              >
-                ✕
-              </button>
-            </div>
-
-            <form onSubmit={handleCreate} className="space-y-4 text-xs">
+      <Modal
+        open={draft !== null}
+        onClose={() => setDraft(null)}
+        title={draft?.id ? 'Edit workflow' : 'New workflow'}
+        description="Approvers are asked in this order. Nobody approves their own request."
+      >
+        {draft && options && (
+          <form onSubmit={handleSave} className="space-y-4 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-ink font-semibold mb-1">Rule Name</label>
+                <label className="block text-ink font-semibold mb-1" htmlFor="wf-name">
+                  Name
+                </label>
                 <input
-                  type="text"
-                  required
-                  placeholder="e.g. Auto-Approve Sick Leave Under 2 Days"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  id="wf-name"
+                  value={draft.name}
+                  maxLength={120}
+                  onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+                  placeholder="e.g. Leave approval"
                   className="w-full px-3 py-2 rounded-ctl border border-hairline focus:border-pine focus:outline-none"
                 />
               </div>
-
               <div>
-                <label className="block text-ink font-semibold mb-1">Trigger Event</label>
+                <label className="block text-ink font-semibold mb-1" htmlFor="wf-module">
+                  Module
+                </label>
                 <select
-                  value={trigger}
-                  onChange={(e) => handleSelectTrigger(e.target.value)}
-                  className="w-full px-3 py-2 rounded-ctl border border-hairline focus:border-pine focus:outline-none bg-white cursor-pointer"
+                  id="wf-module"
+                  value={draft.module}
+                  onChange={(e) => setDraft({ ...draft, module: e.target.value as WorkflowModule })}
+                  className="w-full px-3 py-2 rounded-ctl border border-hairline bg-white"
                 >
-                  {TRIGGER_DEFINITIONS.map((t) => (
-                    <option key={t.id} value={t.name}>
-                      [{t.category}] {t.name}
+                  {options.modules.map((m) => (
+                    <option key={m.key} value={m.key}>
+                      {m.label}
                     </option>
                   ))}
                 </select>
               </div>
+            </div>
+            <div>
+              <label className="block text-ink font-semibold mb-1" htmlFor="wf-desc">
+                Description (optional)
+              </label>
+              <input
+                id="wf-desc"
+                value={draft.description}
+                maxLength={500}
+                onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+                className="w-full px-3 py-2 rounded-ctl border border-hairline focus:border-pine focus:outline-none"
+              />
+            </div>
 
-              <div>
-                <label className="block text-ink font-semibold mb-1">Condition Logic (Optional)</label>
-                <input
-                  type="text"
-                  placeholder="e.g. type in ['SICK', 'CASUAL'] && days <= 2"
-                  value={condition}
-                  onChange={(e) => setCondition(e.target.value)}
-                  className="w-full px-3 py-2 rounded-ctl border border-hairline font-mono text-ink focus:border-pine focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-ink font-semibold mb-1">Action to Execute</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Auto-Approve & Notify Manager"
-                  value={action}
-                  onChange={(e) => setAction(e.target.value)}
-                  className="w-full px-3 py-2 rounded-ctl border border-hairline focus:border-pine focus:outline-none"
-                />
-                <div className="flex flex-wrap gap-1 mt-2">
-                  {ACTION_SUGGESTIONS.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setAction(s)}
-                      className="px-2 py-0.5 rounded text-[10px] bg-wash hover:bg-hairline text-ink border border-hairline cursor-pointer"
+            <div className="space-y-2">
+              <span className="block text-ink font-semibold">Steps</span>
+              {draft.steps.map((s, i) => (
+                <div key={i} className="p-2.5 rounded-ctl border border-hairline space-y-2">
+                  <div className="flex items-center gap-2">
+                    <span className="size-5 rounded-full bg-pine-tint text-pine font-bold text-[10px] flex items-center justify-center">
+                      {i + 1}
+                    </span>
+                    <select
+                      value={s.kind}
+                      onChange={(e) => updateStep(i, { kind: e.target.value as StepKind, roleKey: null, employeeId: null })}
+                      aria-label={`Step ${i + 1} type`}
+                      className="flex-1 px-2 py-1.5 rounded-ctl border border-hairline bg-white"
                     >
-                      {s}
+                      {(Object.keys(STEP_KIND_LABEL) as StepKind[]).map((k) => (
+                        <option key={k} value={k}>
+                          {STEP_KIND_LABEL[k]}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" onClick={() => moveStep(i, -1)} disabled={i === 0} className="p-1 text-muted disabled:opacity-30 cursor-pointer" aria-label="Move up">
+                      <ArrowUp size={13} />
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      onClick={() => moveStep(i, 1)}
+                      disabled={i === draft.steps.length - 1}
+                      className="p-1 text-muted disabled:opacity-30 cursor-pointer"
+                      aria-label="Move down"
+                    >
+                      <ArrowDown size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setDraft({ ...draft, steps: draft.steps.filter((_x, j) => j !== i) })}
+                      disabled={draft.steps.length === 1}
+                      className="p-1 text-muted hover:text-rose-600 disabled:opacity-30 cursor-pointer"
+                      aria-label="Remove step"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
+                  {s.kind === 'ROLE' && (
+                    <select
+                      value={s.roleKey ?? ''}
+                      onChange={(e) => updateStep(i, { roleKey: e.target.value })}
+                      aria-label={`Step ${i + 1} role`}
+                      className="w-full px-2 py-1.5 rounded-ctl border border-hairline bg-white"
+                    >
+                      <option value="">Pick a role</option>
+                      {options.roles.map((r) => (
+                        <option key={r.key} value={r.key}>
+                          {r.label}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  {s.kind === 'EMPLOYEE' && (
+                    <select
+                      value={s.employeeId ?? ''}
+                      onChange={(e) => updateStep(i, { employeeId: e.target.value })}
+                      aria-label={`Step ${i + 1} person`}
+                      className="w-full px-2 py-1.5 rounded-ctl border border-hairline bg-white"
+                    >
+                      <option value="">Pick a person</option>
+                      {options.employees.map((e) => (
+                        <option key={e.id} value={e.id}>
+                          {e.name} ({e.department})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                  <input
+                    value={s.label ?? ''}
+                    maxLength={80}
+                    onChange={(e) => updateStep(i, { label: e.target.value })}
+                    placeholder="Step name (optional)"
+                    className="w-full px-2 py-1.5 rounded-ctl border border-hairline"
+                  />
                 </div>
-              </div>
-
-              <div className="flex justify-end gap-2 pt-3 border-t border-hairline">
+              ))}
+              {draft.steps.length < 6 && (
                 <button
                   type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-3.5 py-1.5 rounded-ctl border border-hairline text-muted hover:bg-wash font-medium cursor-pointer"
+                  onClick={() => setDraft({ ...draft, steps: [...draft.steps, { kind: 'ROLE' }] })}
+                  className="text-[11px] font-semibold text-pine cursor-pointer"
                 >
-                  Cancel
+                  + Add step
                 </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-4 py-1.5 rounded-ctl bg-pine hover:bg-pine-deep text-white font-bold cursor-pointer disabled:opacity-50"
-                >
-                  {submitting ? 'Saving...' : 'Save Rule'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+              )}
+            </div>
+
+            {formError && <p className="text-rose-700">{formError}</p>}
+            <div className="flex justify-end gap-2 pt-3 border-t border-hairline">
+              <Button type="button" variant="secondary" size="sm" onClick={() => setDraft(null)}>
+                Cancel
+              </Button>
+              <Button type="submit" size="sm" disabled={saving}>
+                {saving ? 'Saving...' : 'Save workflow'}
+              </Button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </div>
   )
 }

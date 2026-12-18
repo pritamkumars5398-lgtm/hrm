@@ -28,7 +28,7 @@ const planConfigs: Record<
   },
   platinum: {
     label: 'Platinum',
-    bg: 'bg-[#0F2D2A]',
+    bg: 'bg-pine-deep',
     text: 'text-emerald-300',
     border: 'border-emerald-800',
     monthly: '₹29,999/mo',

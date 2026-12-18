@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { ShieldCheck, User, Search, AlertCircle, FileText, CheckCircle } from 'lucide-react'
-import { apiClient } from '@/services/apiClient'
+import { Search, AlertCircle } from 'lucide-react'
+import { apiClient, apiErrorMessage } from '@/services/apiClient'
+import { statusLabel, statusTone } from './complianceUi'
 import { complianceService } from './complianceService'
 import type { ComplianceObligation, ComplianceRequirement } from './complianceService'
 
@@ -19,20 +20,22 @@ export default function EmployeeComplianceList() {
   const [requirements, setRequirements] = useState<ComplianceRequirement[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
+  const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     setLoading(true)
+    setError(null)
     Promise.all([
       apiClient.get<Employee[]>('/employees'),
       complianceService.getObligations(),
       complianceService.getRequirements(),
     ])
       .then(([empRes, oblRes, reqRes]) => {
-        setEmployees(empRes.data)
+        setEmployees(Array.isArray(empRes.data) ? empRes.data : [])
         setObligations(oblRes)
         setRequirements(reqRes)
       })
-      .catch(console.error)
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load employee compliance.')))
       .finally(() => setLoading(false))
   }, [])
 
@@ -44,13 +47,21 @@ export default function EmployeeComplianceList() {
 
   const filtered = employees.filter(e => {
     const name = `${e.firstName} ${e.lastName}`.toLowerCase()
-    return name.includes(search.toLowerCase()) || e.employeeId.toLowerCase().includes(search.toLowerCase())
+    return name.includes(search.toLowerCase()) || (e.employeeId ?? '').toLowerCase().includes(search.toLowerCase())
   })
+
+  if (error) {
+    return (
+      <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center gap-2">
+        <AlertCircle size={16} /> {error}
+      </div>
+    )
+  }
 
   return (
     <div className="space-y-4">
       {/* Filters */}
-      <div className="flex items-center justify-between gap-4 bg-white p-3 rounded-xl border border-hairline shadow-2xs">
+      <div className="flex items-center justify-between gap-4 bg-white p-3 rounded-xl">
         <div className="flex-1 max-w-sm relative">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
@@ -66,7 +77,7 @@ export default function EmployeeComplianceList() {
       {/* Grid of Employee cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {filtered.length === 0 ? (
-          <div className="p-6 text-center text-muted text-xs col-span-full bg-white rounded-2xl border border-hairline">
+          <div className="p-6 text-center text-muted text-xs col-span-full bg-white rounded-2xl">
             No employees found matching that search.
           </div>
         ) : (
@@ -77,11 +88,11 @@ export default function EmployeeComplianceList() {
             const complianceRate = totalCount > 0 ? Math.round((compliantCount / totalCount) * 100) : 100
 
             return (
-              <div key={emp.id} className="bg-white p-5 rounded-2xl border border-hairline shadow-sm space-y-4">
+              <div key={emp.id} className="bg-white p-5 rounded-2xl space-y-4">
                 <div className="flex items-start justify-between">
                   <div className="flex items-center gap-2.5">
                     <div className="size-9 rounded-full bg-cyan-50 text-cyan-700 flex items-center justify-center font-bold text-xs">
-                      {emp.firstName[0]}{emp.lastName[0]}
+                      {emp.firstName?.[0]}{emp.lastName?.[0]}
                     </div>
                     <div>
                       <h4 className="text-xs font-bold text-ink">{emp.firstName} {emp.lastName}</h4>
@@ -98,9 +109,9 @@ export default function EmployeeComplianceList() {
 
                 {/* Obligations statuses */}
                 <div className="space-y-1.5 border-t border-hairline pt-3">
-                  <p className="text-[10px] font-bold text-muted uppercase">Active Requirements ({totalCount})</p>
+                  <p className="text-[10px] font-bold text-muted uppercase">Requirements ({totalCount})</p>
                   {empObligations.length === 0 ? (
-                    <p className="text-[10px] text-muted italic">No active compliance obligations assigned.</p>
+                    <p className="text-[10px] text-muted italic">Nothing applies to this person yet.</p>
                   ) : (
                     <div className="space-y-1 max-h-[120px] overflow-y-auto pr-1">
                       {empObligations.map(obl => {
@@ -110,12 +121,8 @@ export default function EmployeeComplianceList() {
                             <span className="font-medium text-ink truncate max-w-[180px]" title={req?.name}>
                               {req?.name || 'Requirement'}
                             </span>
-                            <span className={`px-2 py-0.5 rounded-full text-[8px] font-bold ${
-                              obl.status === 'COMPLIANT' || obl.status === 'WAIVED' ? 'bg-emerald-100 text-emerald-800' :
-                              obl.status === 'PENDING' || obl.status === 'UNDER_REVIEW' ? 'bg-amber-100 text-amber-800' :
-                              'bg-rose-100 text-rose-800'
-                            }`}>
-                              {obl.status}
+                            <span className={`px-2 py-0.5 rounded-full text-[8px] font-bold ${statusTone(obl.status)}`}>
+                              {statusLabel(obl.status)}
                             </span>
                           </div>
                         )

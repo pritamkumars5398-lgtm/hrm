@@ -32,7 +32,7 @@ function DemoResetLink({ resetLink }: { resetLink: string | null }) {
   }
 
   return (
-    <div className="mt-6 rounded-card border border-hairline bg-wash p-4">
+    <div className="mt-6 rounded-card bg-wash p-4">
       <p className="text-[12px] font-medium">Prototype shortcut</p>
       <p className="mt-1 text-[12px] leading-relaxed text-muted">
         No email is actually sent in this phase. A real deployment emails this link and never shows
@@ -102,7 +102,7 @@ export default function ForgotPasswordPage() {
         subtitle={`If an account exists for ${sent.email}, we've sent a link to reset its password. The link expires in 30 minutes.`}
         footer={backToSignIn}
       >
-        <div className="flex items-start gap-3 rounded-card border border-hairline bg-surface p-4">
+        <div className="flex items-start gap-3 rounded-card bg-surface p-4">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-pine-tint">
             <MailCheck size={16} className="text-pine" aria-hidden="true" />
           </span>

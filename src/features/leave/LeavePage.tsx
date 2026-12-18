@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   CalendarDays,
@@ -20,6 +21,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import Card from '@/shared/components/Card'
 import Button from '@/shared/components/Button'
 import Badge from '@/shared/components/Badge'
+import { Tabs, TabPanel } from '@/shared/components/Tabs'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { LeaveError, type LeaveRequest, type LeaveStatus, type LeaveType } from '@/services/leaveService'
 import { useLeaveStore } from './store/leaveStore'
@@ -183,13 +185,25 @@ export default function LeavePage() {
   const user = useAuthStore((s) => s.user)!
   const { status, data, error, load, apply, decide, updatePolicy, cancel } = useLeaveStore()
 
+  const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab] = useState<LeaveStatus | 'CANCELLED'>('PENDING')
   const [applyOpen, setApplyOpen] = useState(false)
+
+  useEffect(() => {
+    if (searchParams.get('action') !== 'apply') return
+    setApplyOpen(true)
+    const next = new URLSearchParams(searchParams)
+    next.delete('action')
+    setSearchParams(next, { replace: true })
+  }, [searchParams, setSearchParams])
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [expandedId, setExpandedId] = useState<string | null>(null)
 
   const viewer = { permissions: user.permissions, name: user.name }
+  const isMineRequest = useLeaveStore((s) => s.isMine)
+  const now = new Date()
+  const todayKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
 
   useEffect(() => {
     void load(viewer)
@@ -233,7 +247,11 @@ export default function LeavePage() {
   const renderRequest = (request: LeaveRequest) => {
     const canDecide = approvableIds.has(request.id)
     const busy = busyId === request.id
-    const isMine = request.employeeName === user.name
+    const isMine = isMineRequest(request, viewer)
+    // Leave that has already started can't be cancelled by the employee.
+    const canCancel =
+      isMine &&
+      (request.status === 'PENDING' || (request.status === 'APPROVED' && request.startDate > todayKey))
     const isExpanded = expandedId === request.id
     const avatarTheme = getAvatarTheme(request.employeeName)
 
@@ -423,7 +441,7 @@ export default function LeavePage() {
                         void onDecide(request.id, 'APPROVED')
                       }}
                       disabled={busy}
-                      className="h-8.5 font-bold shadow-sm"
+                      className="h-8.5 font-bold"
                     >
                       {busy ? <Loader2 size={13} className="animate-spin" /> : <Check size={13} />}
                       Approve
@@ -432,7 +450,7 @@ export default function LeavePage() {
                 )}
 
                 {/* Employee Self-Service Cancellation */}
-                {isMine && (request.status === 'PENDING' || request.status === 'APPROVED') && (
+                {canCancel && (
                   <div className="flex items-center gap-2 border-t border-hairline/60 pt-3.5 mt-2 justify-end">
                     <Button
                       variant="secondary"
@@ -485,7 +503,7 @@ export default function LeavePage() {
 
         {data?.scope === 'me' && data.hasEmployeeRecord && (
           <div className="flex items-center gap-2">
-            <Button onClick={() => setApplyOpen(true)} className="self-start sm:self-auto shadow-sm">
+            <Button onClick={() => setApplyOpen(true)} className="self-start sm:self-auto">
               <Plus size={15} />
               Request leave
             </Button>
@@ -603,33 +621,21 @@ export default function LeavePage() {
           <div className={`grid gap-6 ${data?.scope === 'company' ? 'lg:grid-cols-3' : ''}`}>
             {/* Requests */}
             <Card flush className={data?.scope === 'company' ? 'lg:col-span-2' : ''}>
-              <div className="flex items-center gap-1 border-b border-hairline px-2 py-2">
-                {TABS.map((t) => {
-                  const count = (data?.requests ?? []).filter((r) => r.status === t.key).length
-                  const active = tab === t.key
+              <Tabs<LeaveStatus | 'CANCELLED'>
+                aria-label="Leave requests"
+                value={tab}
+                onChange={(key) => {
+                  setTab(key)
+                  setExpandedId(null)
+                }}
+                className="px-2"
+                tabs={TABS.map((t) => ({
+                  ...t,
+                  count: data ? (data.requests ?? []).filter((r) => r.status === t.key).length : null,
+                }))}
+              />
 
-                  return (
-                    <button
-                      key={t.key}
-                      type="button"
-                      onClick={() => {
-                        setTab(t.key)
-                        setExpandedId(null)
-                      }}
-                      aria-pressed={active}
-                      className={`rounded-ctl px-3 py-1.5 text-[13.5px] transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-emerald-50 text-emerald-800 border border-emerald-100 font-bold shadow-sm'
-                          : 'text-muted hover:bg-wash hover:text-ink'
-                      }`}
-                    >
-                      {t.label}
-                      {data && <span className="tnum ml-1.5 text-[12px]">{count}</span>}
-                    </button>
-                  )
-                })}
-              </div>
-
+              <TabPanel tabKey={tab}>
               {isLoading || !data ? (
                 <ul>
                   {[0, 1, 2].map((i) => (
@@ -663,6 +669,7 @@ export default function LeavePage() {
                   </AnimatePresence>
                 </ul>
               )}
+              </TabPanel>
             </Card>
 
             {/* Who's off — company-wide visibility, not shown on the personal view */}

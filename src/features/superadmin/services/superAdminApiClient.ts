@@ -3,10 +3,40 @@ import { env, hasBackend } from '@/config/env';
 import { handleSuperAdminMock } from '../mock/mockSuperAdminData';
 
 /**
- * Super Admin Dedicated API Client.
- * Communicates with /api/superadmin/* with httpOnly cookies.
- * Automatically falls back to mock responses when hasBackend is false or when running on Vercel without a live backend.
+ * Super Admin API client. Falls back to mock data when no backend is configured.
+ * The platform JWT cookie is third-party on `*.vercel.app`, so login's token
+ * is kept for this tab and sent as a Bearer token.
  */
+const SUPERADMIN_TOKEN_KEY = 'keystone.superadminToken'
+
+export function rememberSuperAdminToken(token: string | null | undefined): void {
+  if (typeof window === 'undefined' || !token?.trim()) return
+  try {
+    sessionStorage.setItem(SUPERADMIN_TOKEN_KEY, token.trim())
+  } catch {
+    // Private mode can refuse storage.
+  }
+}
+
+export function clearSuperAdminToken(): void {
+  if (typeof window === 'undefined') return
+  try {
+    sessionStorage.removeItem(SUPERADMIN_TOKEN_KEY)
+  } catch {
+    // Nothing to clear.
+  }
+}
+
+function readSuperAdminToken(): string | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const token = sessionStorage.getItem(SUPERADMIN_TOKEN_KEY)
+    return token?.trim() ? token : null
+  } catch {
+    return null
+  }
+}
+
 export const superAdminApiClient = axios.create({
   baseURL: env.apiBaseUrl ?? '',
   withCredentials: true,
@@ -15,6 +45,12 @@ export const superAdminApiClient = axios.create({
   },
   adapter: !hasBackend ? (config) => handleSuperAdminMock(config) : undefined,
 });
+
+superAdminApiClient.interceptors.request.use((config) => {
+  const token = readSuperAdminToken()
+  if (token) config.headers['Authorization'] = `Bearer ${token}`
+  return config
+})
 
 superAdminApiClient.interceptors.response.use(
   (response) => {
@@ -43,6 +79,7 @@ superAdminApiClient.interceptors.response.use(
     if (status === 401) {
       const path = window.location.pathname;
       if (path.startsWith('/superadmin') && path !== '/superadmin/login' && path !== '/superadmin/reset-password') {
+        clearSuperAdminToken()
         try {
           const { useSuperAdminAuthStore } = await import(
             '../auth/superAdminAuthStore'

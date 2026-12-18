@@ -201,14 +201,14 @@ export default function TeamPage() {
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <div className="text-[11px] font-bold uppercase tracking-widest text-[#3A8A55] mb-1">
+          <div className="text-[11px] font-bold uppercase tracking-widest text-pine mb-1">
             ACCESS CONTROL & SECURITY
           </div>
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#14201C] flex items-center gap-2.5">
-            <Users className="w-6 h-6 text-[#16403A]" />
+          <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink flex items-center gap-2.5">
+            <Users className="w-6 h-6 text-pine-deep" />
             Platform Team & Staff Roles
           </h1>
-          <p className="text-sm text-[#6B7770] mt-1">
+          <p className="text-sm text-muted mt-1">
             Manage console administrators, enforce support or billing role boundaries, and configure 2FA.
           </p>
         </div>
@@ -217,7 +217,7 @@ export default function TeamPage() {
           {currentMember?.twoFactorEnabled ? (
             <button
               onClick={() => setShowDisable2FA(true)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#E7EAE6] text-xs font-semibold text-rose-700 hover:bg-rose-50 shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-hairline text-xs font-semibold text-rose-700 hover:bg-rose-50 transition-all cursor-pointer"
             >
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
               <span>2FA Enabled (Manage)</span>
@@ -226,9 +226,9 @@ export default function TeamPage() {
             <button
               onClick={handleInitiate2FA}
               disabled={twoFactorLoading}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-[#E7EAE6] text-xs font-semibold text-amber-800 hover:bg-amber-50 shadow-sm transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white border border-hairline text-xs font-semibold text-amber-800 hover:bg-amber-50 transition-all cursor-pointer"
             >
-              <ShieldAlert className="w-4 h-4 text-[#C9A24B]" />
+              <ShieldAlert className="w-4 h-4 text-gold" />
               <span>{twoFactorLoading ? 'Loading...' : 'Set Up My 2FA'}</span>
             </button>
           )}
@@ -239,7 +239,7 @@ export default function TeamPage() {
               setInviteResult(null);
               setShowInviteModal(true);
             }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] text-white text-xs font-semibold shadow-sm hover:opacity-95 transition-all cursor-pointer"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-pine to-pine text-white text-xs font-semibold hover:opacity-95 transition-all cursor-pointer"
           >
             <UserPlus className="w-4 h-4" />
             <span>Invite Staff Member</span>
@@ -249,9 +249,9 @@ export default function TeamPage() {
 
       {/* Security Best Practice Notice */}
       <div className="p-4 rounded-2xl bg-amber-50/70 border border-amber-200/80 flex items-start gap-3.5">
-        <Shield className="w-5 h-5 text-[#C9A24B] shrink-0 mt-0.5" />
+        <Shield className="w-5 h-5 text-gold shrink-0 mt-0.5" />
         <div className="text-xs text-amber-950 space-y-1">
-          <div className="font-bold uppercase tracking-wider text-[#14201C]">
+          <div className="font-bold uppercase tracking-wider text-ink">
             Platform Role Access Boundaries
           </div>
           <div className="text-[#4A5550] leading-relaxed">
@@ -263,17 +263,17 @@ export default function TeamPage() {
       </div>
 
       {/* Staff Table */}
-      <div className="rounded-2xl bg-white border border-[#E7EAE6] shadow-sm overflow-hidden">
+      <div className="rounded-2xl bg-white border border-hairline overflow-hidden">
         {loading ? (
           <div className="p-16 text-center">
-            <div className="w-6 h-6 border-2 border-[#3A8A55] border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            <span className="text-xs text-[#6B7770]">Loading platform staff directory...</span>
+            <div className="w-6 h-6 border-2 border-pine border-t-transparent rounded-full animate-spin mx-auto mb-2" />
+            <span className="text-xs text-muted">Loading platform staff directory...</span>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#E7EAE6] text-[10px] font-bold uppercase tracking-wider text-[#6B7770] bg-[#F8F9F7]">
+                <tr className="border-b border-hairline text-[10px] font-bold uppercase tracking-wider text-muted bg-paper">
                   <th className="py-3 px-4">Staff Member</th>
                   <th className="py-3 px-4">Console Role</th>
                   <th className="py-3 px-4">2FA Security</th>
@@ -282,20 +282,20 @@ export default function TeamPage() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E7EAE6] text-xs">
+              <tbody className="divide-y divide-hairline text-xs">
                 {staff.map((member) => {
                   const isCurrent = member.id === currentUser?.id;
                   const isOwner = member.role === 'platform_owner' || member.role === 'owner';
 
                   return (
-                    <tr key={member.id} className="hover:bg-[#F8F9F7]/70 transition-colors">
+                    <tr key={member.id} className="hover:bg-paper/70 transition-colors">
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 rounded-full bg-[#16403A] text-white flex items-center justify-center font-bold text-xs uppercase">
+                          <div className="w-8 h-8 rounded-full bg-pine-deep text-white flex items-center justify-center font-bold text-xs uppercase">
                             {member.name.slice(0, 2)}
                           </div>
                           <div>
-                            <div className="font-semibold text-[#14201C] flex items-center gap-2">
+                            <div className="font-semibold text-ink flex items-center gap-2">
                               {member.name}
                               {isCurrent && (
                                 <span className="text-[10px] bg-emerald-100 text-emerald-800 px-1.5 py-0.2 rounded font-mono">
@@ -303,7 +303,7 @@ export default function TeamPage() {
                                 </span>
                               )}
                             </div>
-                            <div className="text-[11px] text-[#6B7770]">{member.email}</div>
+                            <div className="text-[11px] text-muted">{member.email}</div>
                           </div>
                         </div>
                       </td>
@@ -328,7 +328,7 @@ export default function TeamPage() {
                             <ShieldCheck className="w-3.5 h-3.5" /> Enabled (TOTP)
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 text-[#6B7770]">
+                          <span className="inline-flex items-center gap-1.5 text-muted">
                             <ShieldOff className="w-3.5 h-3.5 text-gray-400" /> Not Set Up
                           </span>
                         )}
@@ -346,7 +346,7 @@ export default function TeamPage() {
                         )}
                       </td>
 
-                      <td className="py-3.5 px-4 text-[#6B7770] font-mono text-[11px]">
+                      <td className="py-3.5 px-4 text-muted font-mono text-[11px]">
                         {formatDate(member.lastLoginAt)}
                       </td>
 
@@ -360,7 +360,7 @@ export default function TeamPage() {
                               );
                               setEditActive(member.isActive);
                             }}
-                            className="p-1.5 rounded-lg text-[#6B7770] hover:text-[#14201C] hover:bg-[#F8F9F7] transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-paper transition-colors cursor-pointer"
                             title="Edit Role & Permissions"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
@@ -389,19 +389,19 @@ export default function TeamPage() {
       {/* INVITE STAFF MODAL */}
       {showInviteModal && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E7EAE6] flex items-center justify-between bg-[#F8F9F7]">
+          <div className="bg-white rounded-2xl border border-hairline shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-hairline flex items-center justify-between bg-paper">
               <div>
-                <h3 className="font-display text-base font-bold text-[#14201C]">
+                <h3 className="font-display text-base font-bold text-ink">
                   Invite Platform Staff
                 </h3>
-                <p className="text-xs text-[#6B7770]">
+                <p className="text-xs text-muted">
                   Send a password configuration invitation link.
                 </p>
               </div>
               <button
                 onClick={() => setShowInviteModal(false)}
-                className="text-[#6B7770] hover:text-[#14201C] p-1 cursor-pointer"
+                className="text-muted hover:text-ink p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -412,7 +412,7 @@ export default function TeamPage() {
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-start gap-3">
                   <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />
                   <div>
-                    <div className="font-bold text-sm text-[#14201C]">Invitation Dispatched</div>
+                    <div className="font-bold text-sm text-ink">Invitation Dispatched</div>
                     <div className="text-[#4A5550] mt-1">
                       An onboarding email was sent to <strong>{inviteResult.email}</strong>.
                     </div>
@@ -420,10 +420,10 @@ export default function TeamPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-[#14201C] uppercase tracking-wider mb-1">
+                  <label className="block text-xs font-semibold text-ink uppercase tracking-wider mb-1">
                     Direct Activation Link (Expires in 48h)
                   </label>
-                  <div className="p-2.5 rounded-lg bg-[#F8F9F7] border border-[#E7EAE6] font-mono text-xs text-[#14201C] break-all select-all">
+                  <div className="p-2.5 rounded-lg bg-paper border border-hairline font-mono text-xs text-ink break-all select-all">
                     {window.location.origin}
                     {inviteResult.inviteLink}
                   </div>
@@ -435,7 +435,7 @@ export default function TeamPage() {
                     setShowInviteModal(false);
                     setInviteResult(null);
                   }}
-                  className="w-full py-2.5 rounded-xl bg-[#16403A] text-white text-xs font-semibold hover:bg-[#123631]"
+                  className="w-full py-2.5 rounded-xl bg-pine-deep text-white text-xs font-semibold hover:bg-pine-deep"
                 >
                   Done
                 </button>
@@ -443,7 +443,7 @@ export default function TeamPage() {
             ) : (
               <form onSubmit={handleInviteSubmit} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                     Full Name *
                   </label>
                   <input
@@ -452,12 +452,12 @@ export default function TeamPage() {
                     onChange={(e) => setInviteData({ ...inviteData, name: e.target.value })}
                     placeholder="e.g. Elena Rostova"
                     required
-                    className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-sm text-[#14201C] focus:outline-none focus:ring-1 focus:ring-[#3A8A55]"
+                    className="w-full h-10 px-3 rounded-xl border border-hairline text-sm text-ink focus:outline-none focus:ring-1 focus:ring-pine"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                     Email Address *
                   </label>
                   <input
@@ -466,18 +466,18 @@ export default function TeamPage() {
                     onChange={(e) => setInviteData({ ...inviteData, email: e.target.value })}
                     placeholder="elena@keystonehrm.com"
                     required
-                    className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-sm text-[#14201C] focus:outline-none focus:ring-1 focus:ring-[#3A8A55]"
+                    className="w-full h-10 px-3 rounded-xl border border-hairline text-sm text-ink focus:outline-none focus:ring-1 focus:ring-pine"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                     Assigned Role *
                   </label>
                   <select
                     value={inviteData.role}
                     onChange={(e) => setInviteData({ ...inviteData, role: e.target.value as any })}
-                    className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-sm bg-white text-[#14201C]"
+                    className="w-full h-10 px-3 rounded-xl border border-hairline text-sm bg-white text-ink"
                   >
                     <option value="support">Support Specialist (Helpdesk & Notices)</option>
                     <option value="billing">Billing Manager (Plans, Invoices, Subscriptions)</option>
@@ -485,18 +485,18 @@ export default function TeamPage() {
                   </select>
                 </div>
 
-                <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E7EAE6]">
+                <div className="flex items-center justify-end gap-3 pt-3 border-t border-hairline">
                   <button
                     type="button"
                     onClick={() => setShowInviteModal(false)}
-                    className="px-4 py-2 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#6B7770]"
+                    className="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold text-muted"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={inviteLoading}
-                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] text-white text-xs font-semibold shadow-sm hover:opacity-95"
+                    className="px-5 py-2 rounded-xl bg-gradient-to-r from-pine to-pine text-white text-xs font-semibold hover:opacity-95"
                   >
                     {inviteLoading ? 'Sending Invite...' : 'Send Invitation'}
                   </button>
@@ -510,19 +510,19 @@ export default function TeamPage() {
       {/* EDIT ROLE MODAL */}
       {editingStaff && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] shadow-xl w-full max-w-md overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E7EAE6] flex items-center justify-between bg-[#F8F9F7]">
+          <div className="bg-white rounded-2xl border border-hairline shadow-xl w-full max-w-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-hairline flex items-center justify-between bg-paper">
               <div>
-                <h3 className="font-display text-base font-bold text-[#14201C]">
+                <h3 className="font-display text-base font-bold text-ink">
                   Modify Staff Role
                 </h3>
-                <p className="text-xs text-[#6B7770]">
+                <p className="text-xs text-muted">
                   Update permissions for {editingStaff.name} ({editingStaff.email})
                 </p>
               </div>
               <button
                 onClick={() => setEditingStaff(null)}
-                className="text-[#6B7770] hover:text-[#14201C] p-1 cursor-pointer"
+                className="text-muted hover:text-ink p-1 cursor-pointer"
               >
                 ✕
               </button>
@@ -530,13 +530,13 @@ export default function TeamPage() {
 
             <form onSubmit={handleEditSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C] mb-1">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink mb-1">
                   Console Role
                 </label>
                 <select
                   value={editRole}
                   onChange={(e) => setEditRole(e.target.value as any)}
-                  className="w-full h-10 px-3 rounded-xl border border-[#E7EAE6] text-sm bg-white text-[#14201C]"
+                  className="w-full h-10 px-3 rounded-xl border border-hairline text-sm bg-white text-ink"
                 >
                   <option value="support">Support Specialist</option>
                   <option value="billing">Billing Manager</option>
@@ -545,29 +545,29 @@ export default function TeamPage() {
               </div>
 
               <div>
-                <label className="flex items-center gap-2 text-xs font-semibold text-[#14201C] cursor-pointer">
+                <label className="flex items-center gap-2 text-xs font-semibold text-ink cursor-pointer">
                   <input
                     type="checkbox"
                     checked={editActive}
                     onChange={(e) => setEditActive(e.target.checked)}
-                    className="w-4 h-4 text-[#3A8A55] rounded"
+                    className="w-4 h-4 text-pine rounded"
                   />
                   <span>Active Administrator Status (Uncheck to suspend access)</span>
                 </label>
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E7EAE6]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-hairline">
                 <button
                   type="button"
                   onClick={() => setEditingStaff(null)}
-                  className="px-4 py-2 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#6B7770]"
+                  className="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold text-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={editLoading}
-                  className="px-5 py-2 rounded-xl bg-[#16403A] text-white text-xs font-semibold hover:bg-[#123631]"
+                  className="px-5 py-2 rounded-xl bg-pine-deep text-white text-xs font-semibold hover:bg-pine-deep"
                 >
                   {editLoading ? 'Saving...' : 'Save Permissions'}
                 </button>
@@ -580,35 +580,35 @@ export default function TeamPage() {
       {/* 2FA SETUP MODAL */}
       {show2FAModal && twoFactorData && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
-            <div className="px-6 py-4 border-b border-[#E7EAE6] flex items-center justify-between bg-[#F8F9F7]">
+          <div className="bg-white rounded-2xl border border-hairline shadow-xl w-full max-w-lg overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            <div className="px-6 py-4 border-b border-hairline flex items-center justify-between bg-paper">
               <div>
-                <h3 className="font-display text-base font-bold text-[#14201C] flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-[#3A8A55]" />
+                <h3 className="font-display text-base font-bold text-ink flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-pine" />
                   Two-Factor Authentication Setup
                 </h3>
-                <p className="text-xs text-[#6B7770]">
+                <p className="text-xs text-muted">
                   Protect your platform administrator login with an authenticator app.
                 </p>
               </div>
               <button
                 onClick={() => setShow2FAModal(false)}
-                className="text-[#6B7770] hover:text-[#14201C] p-1 cursor-pointer"
+                className="text-muted hover:text-ink p-1 cursor-pointer"
               >
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleVerifyAndEnable2FA} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
-              <div className="p-3.5 rounded-xl bg-[#F8F9F7] border border-[#E7EAE6] text-xs space-y-2">
-                <div className="font-bold uppercase tracking-wider text-[#14201C]">
+              <div className="p-3.5 rounded-xl bg-paper border border-hairline text-xs space-y-2">
+                <div className="font-bold uppercase tracking-wider text-ink">
                   Step 1: Scan QR Code or Copy Secret Key
                 </div>
-                <p className="text-[#6B7770]">
+                <p className="text-muted">
                   Open Google Authenticator, 1Password, or Authy on your mobile device and add account:
                 </p>
 
-                <div className="p-3 bg-white rounded-lg border border-[#E7EAE6] font-mono text-xs flex items-center justify-between text-[#14201C]">
+                <div className="p-3 bg-white rounded-lg border border-hairline font-mono text-xs flex items-center justify-between text-ink">
                   <span className="font-bold tracking-wider">{twoFactorData.secret}</span>
                   <button
                     type="button"
@@ -617,7 +617,7 @@ export default function TeamPage() {
                       setCopiedKey(true);
                       setTimeout(() => setCopiedKey(false), 2000);
                     }}
-                    className="text-[#3A8A55] hover:underline flex items-center gap-1 font-sans text-xs cursor-pointer"
+                    className="text-pine hover:underline flex items-center gap-1 font-sans text-xs cursor-pointer"
                   >
                     <Copy className="w-3.5 h-3.5" />
                     <span>{copiedKey ? 'Copied!' : 'Copy'}</span>
@@ -628,15 +628,15 @@ export default function TeamPage() {
               {/* Emergency Backup Codes */}
               <div className="p-3.5 rounded-xl bg-amber-50/60 border border-amber-200/80 text-xs space-y-2">
                 <div className="font-bold uppercase tracking-wider text-amber-950 flex items-center gap-1.5">
-                  <KeyRound className="w-4 h-4 text-[#C9A24B]" />
+                  <KeyRound className="w-4 h-4 text-gold" />
                   Emergency Backup Codes
                 </div>
-                <p className="text-[#6B7770]">
+                <p className="text-muted">
                   Save these single-use codes in a safe vault in case you lose access to your device:
                 </p>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px] bg-white p-2.5 rounded-lg border border-[#E7EAE6]">
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 font-mono text-[11px] bg-white p-2.5 rounded-lg border border-hairline">
                   {twoFactorData.backupCodes.map((code) => (
-                    <span key={code} className="text-center font-bold text-[#14201C]">
+                    <span key={code} className="text-center font-bold text-ink">
                       {code}
                     </span>
                   ))}
@@ -645,7 +645,7 @@ export default function TeamPage() {
 
               {/* Verification Code */}
               <div className="space-y-1">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#14201C]">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-ink">
                   Step 2: Enter 6-Digit Code from Authenticator App *
                 </label>
                 <input
@@ -656,22 +656,22 @@ export default function TeamPage() {
                   required
                   autoFocus
                   maxLength={6}
-                  className="w-full h-11 px-3 text-center tracking-widest font-mono text-lg rounded-xl border border-[#E7EAE6] bg-white text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55]"
+                  className="w-full h-11 px-3 text-center tracking-widest font-mono text-lg rounded-xl border border-hairline bg-white text-ink focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-[#E7EAE6]">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-hairline">
                 <button
                   type="button"
                   onClick={() => setShow2FAModal(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#6B7770]"
+                  className="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold text-muted"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={twoFactorLoading}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] text-white text-xs font-semibold shadow-sm hover:opacity-95"
+                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-pine to-pine text-white text-xs font-semibold hover:opacity-95"
                 >
                   {twoFactorLoading ? 'Verifying...' : 'Verify & Enable 2FA'}
                 </button>
@@ -684,18 +684,18 @@ export default function TeamPage() {
       {/* DISABLE 2FA MODAL */}
       {showDisable2FA && (
         <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] shadow-xl w-full max-w-sm overflow-hidden">
-            <div className="px-6 py-4 border-b border-[#E7EAE6] flex items-center justify-between bg-[#F8F9F7]">
-              <h3 className="font-display text-base font-bold text-[#14201C]">
+          <div className="bg-white rounded-2xl border border-hairline shadow-xl w-full max-w-sm overflow-hidden">
+            <div className="px-6 py-4 border-b border-hairline flex items-center justify-between bg-paper">
+              <h3 className="font-display text-base font-bold text-ink">
                 Disable Two-Factor Authentication
               </h3>
-              <button onClick={() => setShowDisable2FA(false)} className="text-[#6B7770] p-1">
+              <button onClick={() => setShowDisable2FA(false)} className="text-muted p-1">
                 ✕
               </button>
             </div>
 
             <form onSubmit={handleDisable2FA} className="p-6 space-y-4">
-              <p className="text-xs text-[#6B7770]">
+              <p className="text-xs text-muted">
                 Enter your current 6-digit authenticator code or emergency backup code to confirm removal of 2FA:
               </p>
 
@@ -705,14 +705,14 @@ export default function TeamPage() {
                 onChange={(e) => setDisableCode(e.target.value)}
                 placeholder="123456"
                 required
-                className="w-full h-10 px-3 text-center tracking-widest font-mono text-base rounded-xl border border-[#E7EAE6]"
+                className="w-full h-10 px-3 text-center tracking-widest font-mono text-base rounded-xl border border-hairline"
               />
 
               <div className="flex items-center justify-end gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowDisable2FA(false)}
-                  className="px-3.5 py-1.5 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#6B7770]"
+                  className="px-3.5 py-1.5 rounded-xl border border-hairline text-xs font-semibold text-muted"
                 >
                   Cancel
                 </button>

@@ -1,129 +1,77 @@
-import { apiClient } from './apiClient'
-import { hasBackend } from '@/config/env'
+import { apiClient, apiErrorMessage } from './apiClient'
+import { approvalsService } from './approvalsService'
+
+export type TravelStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'BOOKED' | 'CANCELLED'
 
 export type TravelRequest = {
   id: string
-  employee: string
+  employeeId: string
+  employeeName: string
   destination: string
   startDate: string
   endDate: string
   purpose: string
   estimatedCost: number
-  status: 'PENDING' | 'APPROVED' | 'BOOKED' | 'REJECTED'
-  hotelDetails?: string | null
+  status: TravelStatus
+  bookingDetails?: string | null
+  cancellationReason?: string | null
   createdAt?: string
   updatedAt?: string
 }
 
+/** Matches CreateTravelRequestDto. The API rejects any other field. */
 export type CreateTravelPayload = {
   destination: string
   startDate: string
   endDate: string
   purpose: string
   estimatedCost: number
-  hotelDetails?: string
 }
 
-const SEED_TRAVEL: TravelRequest[] = [
-  {
-    id: 'trv-1',
-    employee: 'Priya Nair',
-    destination: 'San Francisco, USA',
-    startDate: '2026-04-10',
-    endDate: '2026-04-16',
-    purpose: 'Global Enterprise Partner Conference & Product Keynote',
-    estimatedCost: 3200,
-    status: 'BOOKED',
-    hotelDetails: 'Hyatt Regency Embarcadero, Room 1402',
-    createdAt: '2026-03-01',
-  },
-  {
-    id: 'trv-2',
-    employee: 'Samuel Green',
-    destination: 'Berlin, Germany',
-    startDate: '2026-04-22',
-    endDate: '2026-04-26',
-    purpose: 'EU Tech Architecture Summit & Client Workshops',
-    estimatedCost: 1450,
-    status: 'APPROVED',
-    hotelDetails: 'Radisson Collection Hotel Berlin',
-    createdAt: '2026-03-04',
-  },
-  {
-    id: 'trv-3',
-    employee: 'Marta Lindqvist',
-    destination: 'Amsterdam, Netherlands',
-    startDate: '2026-05-02',
-    endDate: '2026-05-05',
-    purpose: 'European People & Culture Leadership Forum',
-    estimatedCost: 890,
-    status: 'PENDING',
-    hotelDetails: 'CitizenM Amsterdam South',
-    createdAt: '2026-03-08',
-  },
-]
+export class TravelError extends Error {}
 
-let mockTravel: TravelRequest[] = [...SEED_TRAVEL]
+async function call<T>(fn: () => Promise<{ data: T }>, fallback: string): Promise<T> {
+  try {
+    const { data } = await fn()
+    return data
+  } catch (error) {
+    throw new TravelError(apiErrorMessage(error, fallback))
+  }
+}
 
 export const travelService = {
-  getAll: async (status?: string): Promise<TravelRequest[]> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.get<TravelRequest[]>('/travel', {
-          params: { status: status && status !== 'ALL' ? status : undefined },
-        })
-        return res.data
-      } catch {}
+  /** The signed-in employee's own requests. */
+  listMine: () =>
+    call(() => apiClient.get<TravelRequest[]>('/travel'), 'Could not load your travel requests.'),
+
+  /** Every request in the company. Needs travel.manage. */
+  listAll: () =>
+    call(() => apiClient.get<TravelRequest[]>('/travel/all'), 'Could not load travel requests.'),
+
+  create: (payload: CreateTravelPayload) =>
+    call(() => apiClient.post<TravelRequest>('/travel', payload), 'Could not submit the travel request.'),
+
+  /** Approve or reject through the Approvals hub, which owns travel decisions. */
+  async decide(id: string, status: 'APPROVED' | 'REJECTED', rejectionReason?: string): Promise<void> {
+    const pending = await approvalsService.listPending()
+    const approval = pending.find((a) => a.sourceModule === 'Travel' && a.sourceRecordId === id)
+    if (!approval) {
+      throw new TravelError('This request has no pending approval. Refresh and try again.')
     }
-    return mockTravel.filter((t) => !status || status === 'ALL' || t.status === status)
+    await approvalsService.decide(approval.id, { status, rejectionReason })
   },
 
-  create: async (payload: CreateTravelPayload): Promise<TravelRequest> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post<TravelRequest>('/travel', payload)
-        return res.data
-      } catch {}
-    }
-    const newReq: TravelRequest = {
-      id: `trv-${crypto.randomUUID().slice(0, 8)}`,
-      employee: 'Priya Nair',
-      destination: payload.destination,
-      startDate: payload.startDate,
-      endDate: payload.endDate,
-      purpose: payload.purpose,
-      estimatedCost: payload.estimatedCost,
-      status: 'PENDING',
-      hotelDetails: payload.hotelDetails ?? null,
-      createdAt: new Date().toISOString().slice(0, 10),
-    }
-    mockTravel = [newReq, ...mockTravel]
-    return newReq
-  },
+  /** Records flight/hotel details on an APPROVED request and marks it BOOKED. */
+  book: (id: string, bookingDetails: string) =>
+    call(
+      () => apiClient.patch<TravelRequest>(`/travel/${id}/booking`, { bookingDetails }),
+      'Could not save the booking.',
+    ),
 
-  updateStatus: async (
-    id: string,
-    status: 'PENDING' | 'APPROVED' | 'BOOKED' | 'REJECTED',
-  ): Promise<TravelRequest> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.patch<TravelRequest>(`/travel/${id}/status`, { status })
-        return res.data
-      } catch {}
-    }
-    const idx = mockTravel.findIndex((t) => t.id === id)
-    if (idx === -1) throw new Error('Travel request not found')
-    mockTravel[idx] = { ...mockTravel[idx]!, status }
-    return mockTravel[idx]!
-  },
-
-  delete: async (id: string): Promise<void> => {
-    if (hasBackend) {
-      try {
-        await apiClient.delete(`/travel/${id}`)
-        return
-      } catch {}
-    }
-    mockTravel = mockTravel.filter((t) => t.id !== id)
-  },
+  /** The requester cancels their own trip. */
+  cancel: (id: string, cancellationReason: string) =>
+    call(
+      () => apiClient.patch<TravelRequest>(`/travel/${id}/cancel`, { cancellationReason }),
+      'Could not cancel the request.',
+    ),
 }

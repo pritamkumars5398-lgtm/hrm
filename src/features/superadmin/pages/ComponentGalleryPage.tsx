@@ -70,8 +70,8 @@ export default function ComponentGalleryPage() {
       sortable: true,
       render: (row) => (
         <div>
-          <div className="font-semibold text-[#14201C]">{row.name}</div>
-          <div className="text-xs text-[#6B7770] font-mono">{row.slug}</div>
+          <div className="font-semibold text-ink">{row.name}</div>
+          <div className="text-xs text-muted font-mono">{row.slug}</div>
         </div>
       ),
     },
@@ -97,7 +97,7 @@ export default function ComponentGalleryPage() {
       header: 'Monthly MRR',
       sortable: true,
       align: 'right',
-      render: (row) => <span className="font-semibold font-mono text-xs text-[#14201C]">{row.mrr}</span>,
+      render: (row) => <span className="font-semibold font-mono text-xs text-ink">{row.mrr}</span>,
     },
   ];
 
@@ -105,8 +105,8 @@ export default function ComponentGalleryPage() {
     <div className="space-y-10 pb-16">
       {/* 1. Page Header Component */}
       <section>
-        <div className="text-xs font-mono uppercase tracking-widest text-[#6B7770] mb-2">01 · Page Header</div>
-        <div className="p-6 bg-white rounded-2xl border border-[#E7EAE6] shadow-sm">
+        <div className="text-xs font-mono uppercase tracking-widest text-muted mb-2">01 · Page Header</div>
+        <div className="p-6 bg-white rounded-2xl border border-hairline">
           <PageHeader
             eyebrow="PLATFORM DESIGN SYSTEM"
             title="Shared UI Components Gallery"
@@ -121,7 +121,7 @@ export default function ComponentGalleryPage() {
               <button
                 type="button"
                 onClick={() => success('Sample action clicked!')}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] text-white text-xs font-semibold shadow-sm hover:opacity-95"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-pine to-pine text-white text-xs font-semibold hover:opacity-95"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Primary Action</span>
@@ -133,7 +133,7 @@ export default function ComponentGalleryPage() {
 
       {/* 2. Stat Cards */}
       <section>
-        <div className="text-xs font-mono uppercase tracking-widest text-[#6B7770] mb-2">02 · Stat Cards (KPIs)</div>
+        <div className="text-xs font-mono uppercase tracking-widest text-muted mb-2">02 · Stat Cards (KPIs)</div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
             label="Total Platform MRR"
@@ -168,10 +168,10 @@ export default function ComponentGalleryPage() {
 
       {/* 3. Status Pills & Plan Badges */}
       <section>
-        <div className="text-xs font-mono uppercase tracking-widest text-[#6B7770] mb-2">03 · Status Pills & Plan Badges</div>
-        <div className="p-6 bg-white rounded-2xl border border-[#E7EAE6] shadow-sm space-y-6">
+        <div className="text-xs font-mono uppercase tracking-widest text-muted mb-2">03 · Status Pills & Plan Badges</div>
+        <div className="p-6 bg-white rounded-2xl border border-hairline space-y-6">
           <div>
-            <h4 className="text-xs font-bold text-[#14201C] uppercase tracking-wider mb-3">Status Pills</h4>
+            <h4 className="text-xs font-bold text-ink uppercase tracking-wider mb-3">Status Pills</h4>
             <div className="flex flex-wrap gap-2.5 items-center">
               <StatusPill status="active" />
               <StatusPill status="trial" />
@@ -184,8 +184,8 @@ export default function ComponentGalleryPage() {
             </div>
           </div>
 
-          <div className="pt-4 border-t border-[#E7EAE6]">
-            <h4 className="text-xs font-bold text-[#14201C] uppercase tracking-wider mb-3">Plan Badges</h4>
+          <div className="pt-4 border-t border-hairline">
+            <h4 className="text-xs font-bold text-ink uppercase tracking-wider mb-3">Plan Badges</h4>
             <div className="flex flex-wrap gap-3 items-center">
               <PlanBadge plan="silver" showPrice />
               <PlanBadge plan="gold" showPrice />
@@ -197,7 +197,7 @@ export default function ComponentGalleryPage() {
 
       {/* 4. Filter Bar & Data Table */}
       <section>
-        <div className="text-xs font-mono uppercase tracking-widest text-[#6B7770] mb-2">04 · Filter Bar & Data Table</div>
+        <div className="text-xs font-mono uppercase tracking-widest text-muted mb-2">04 · Filter Bar & Data Table</div>
         <FilterBar
           searchValue={searchValue}
           onSearchChange={setSearchValue}
@@ -235,7 +235,7 @@ export default function ComponentGalleryPage() {
             <button
               type="button"
               onClick={() => info(`Inspecting company: ${row.name}`)}
-              className="text-xs font-medium text-[#3A8A55] hover:underline"
+              className="text-xs font-medium text-pine hover:underline"
             >
               Manage
             </button>
@@ -245,31 +245,31 @@ export default function ComponentGalleryPage() {
 
       {/* 5. Chart Card */}
       <section>
-        <div className="text-xs font-mono uppercase tracking-widest text-[#6B7770] mb-2">05 · Chart Card</div>
+        <div className="text-xs font-mono uppercase tracking-widest text-muted mb-2">05 · Chart Card</div>
         <ChartCard
           title="Platform Monthly Recurring Revenue (MRR)"
           subtitle="Consolidated subscription billings across all customer workspaces (IST)"
           timeFilter={
-            <div className="inline-flex rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] p-0.5 text-xs font-medium">
-              <button className="px-2.5 py-1 rounded-lg bg-white shadow-xs font-semibold text-[#14201C]">Last 30 Days</button>
-              <button className="px-2.5 py-1 text-[#6B7770] hover:text-[#14201C]">Quarter</button>
-              <button className="px-2.5 py-1 text-[#6B7770] hover:text-[#14201C]">Year</button>
+            <div className="inline-flex rounded-xl border border-hairline bg-paper p-0.5 text-xs font-medium">
+              <button className="px-2.5 py-1 rounded-lg bg-white font-semibold text-ink">Last 30 Days</button>
+              <button className="px-2.5 py-1 text-muted hover:text-ink">Quarter</button>
+              <button className="px-2.5 py-1 text-muted hover:text-ink">Year</button>
             </div>
           }
         >
-          <div className="flex flex-col items-center justify-center text-[#6B7770] space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-[#3A8A55] flex items-center justify-center">
+          <div className="flex flex-col items-center justify-center text-muted space-y-2">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-pine flex items-center justify-center">
               <TrendingUp className="w-6 h-6" />
             </div>
-            <div className="text-sm font-semibold text-[#14201C]">₹31,20,000 Projected Annual Run Rate</div>
-            <div className="text-xs text-[#6B7770]">Recharts / SVG charting canvas container</div>
+            <div className="text-sm font-semibold text-ink">₹31,20,000 Projected Annual Run Rate</div>
+            <div className="text-xs text-muted">Recharts / SVG charting canvas container</div>
           </div>
         </ChartCard>
       </section>
 
       {/* 6. Empty State */}
       <section>
-        <div className="text-xs font-mono uppercase tracking-widest text-[#6B7770] mb-2">06 · Empty State</div>
+        <div className="text-xs font-mono uppercase tracking-widest text-muted mb-2">06 · Empty State</div>
         <EmptyState
           icon={Inbox}
           title="No unresolved support tickets"
@@ -283,8 +283,8 @@ export default function ComponentGalleryPage() {
 
       {/* 7. Dialogs & Toasts */}
       <section>
-        <div className="text-xs font-mono uppercase tracking-widest text-[#6B7770] mb-2">07 · Confirm Dialogs & Toasts</div>
-        <div className="p-6 bg-white rounded-2xl border border-[#E7EAE6] shadow-sm flex flex-wrap gap-3 items-center">
+        <div className="text-xs font-mono uppercase tracking-widest text-muted mb-2">07 · Confirm Dialogs & Toasts</div>
+        <div className="p-6 bg-white rounded-2xl border border-hairline flex flex-wrap gap-3 items-center">
           <button
             type="button"
             onClick={() => setConfirmOpen(true)}
@@ -296,7 +296,7 @@ export default function ComponentGalleryPage() {
           <button
             type="button"
             onClick={() => setTypedConfirmOpen(true)}
-            className="px-4 py-2.5 rounded-xl border border-rose-600 bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700 shadow-sm"
+            className="px-4 py-2.5 rounded-xl border border-rose-600 bg-rose-600 text-white text-xs font-semibold hover:bg-rose-700"
           >
             Open Strict Keyword Confirm Dialog
           </button>
@@ -312,7 +312,7 @@ export default function ComponentGalleryPage() {
           <button
             type="button"
             onClick={() => error('Payment gateway webhook connection failed.')}
-            className="px-4 py-2.5 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] text-rose-700 text-xs font-semibold hover:bg-rose-50"
+            className="px-4 py-2.5 rounded-xl border border-hairline bg-paper text-rose-700 text-xs font-semibold hover:bg-rose-50"
           >
             Trigger Error Toast
           </button>

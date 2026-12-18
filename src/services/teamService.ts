@@ -117,13 +117,19 @@ export const teamService = {
   },
 
   async invite(payload: InvitePayload): Promise<{
-    invite: Invite
+    invite: Invite | null
     inviteLink: string
     tempPassword: string | null
+    linkedExistingLogin?: boolean
   }> {
     if (hasBackend) {
       try {
-        const { data } = await apiClient.post<{ invite: Invite; inviteLink: string; tempPassword: string | null }>(
+        const { data } = await apiClient.post<{
+          invite: Invite | null
+          inviteLink: string
+          tempPassword: string | null
+          linkedExistingLogin?: boolean
+        }>(
           '/invites',
           // Backend expects permissions[], not role — map the preset here.
           {

@@ -29,6 +29,13 @@ import {
   Megaphone,
   Bell,
   Calendar,
+  ClipboardCheck,
+  ClipboardList,
+  ScrollText,
+  UserMinus,
+  KeyRound,
+  Server,
+  Plug,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -66,6 +73,13 @@ export type ModuleKey =
   | 'notifications'
   | 'projects'
   | 'announcements'
+  | 'approvals'
+  | 'audit-logs'
+  | 'my-forms'
+  | 'offboarding'
+  | 'api-keys'
+  | 'mcp'
+  | 'integrations'
 
 export type NavItem = {
   key: ModuleKey
@@ -118,6 +132,13 @@ export const NAV_ITEMS: NavItem[] = [
   { key: 'announcements', label: 'Announcements', path: '/dashboard/announcements', icon: Megaphone, group: 'engagement' },
   { key: 'holidays', label: 'Holiday Calendar', path: '/dashboard/holiday-calendar', icon: Calendar, group: 'operations' },
   { key: 'notifications', label: 'Notifications', path: '/dashboard/notifications', icon: Bell, group: 'engagement' },
+  { key: 'approvals', label: 'Approvals', path: '/dashboard/approvals', icon: ClipboardCheck, group: 'main' },
+  { key: 'my-forms', label: 'My Forms', path: '/dashboard/my-forms', icon: ClipboardList, group: 'engagement' },
+  { key: 'audit-logs', label: 'Audit Logs', path: '/dashboard/audit-logs', icon: ScrollText, group: 'admin' },
+  { key: 'offboarding', label: 'Offboarding', path: '/dashboard/offboarding', icon: UserMinus, group: 'main' },
+  { key: 'api-keys', label: 'API keys', path: '/dashboard/developers/api-keys', icon: KeyRound, group: 'admin' },
+  { key: 'mcp', label: 'MCP server', path: '/dashboard/developers/mcp', icon: Server, group: 'admin' },
+  { key: 'integrations', label: 'Integrations', path: '/dashboard/integrations', icon: Plug, group: 'admin' },
 ]
 
 export type PermissionMatrix = Record<ModuleKey, string[]>
@@ -139,7 +160,7 @@ export const PERMISSION_MODULES: PermissionMatrix = {
   payslip: [],             // Handled separately by canAccessPayslip()
   timesheets: ['timesheets.view', 'timesheets.manage'],
   performance: ['performance.view', 'performance.manage'],
-  lms: ['lms.view', 'lms.manage'],
+  lms: [],                 // Everyone takes their assigned training; authoring needs lms.manage (server-checked)
   assets: ['assets.view', 'assets.manage'],
   expenses: ['expenses.view', 'expenses.manage'],
   travel: ['travel.view', 'travel.manage'],
@@ -148,9 +169,9 @@ export const PERMISSION_MODULES: PermissionMatrix = {
   communication: ['communication.view', 'communication.manage'],
   documents: ['documents.view', 'documents.manage'],
   forms: ['forms.view', 'forms.manage'],
-  workflows: ['settings.manage'],
+  workflows: ['workflows.manage'],
   reports: ['reports.view'],
-  compliance: ['payroll.view', 'payroll.manage'],
+  compliance: ['compliance.view', 'compliance.manage'],
   'ai-copilot': ['ai-copilot.view'],
   superadmin: ['settings.manage'],
   billing: ['settings.manage'],
@@ -161,7 +182,57 @@ export const PERMISSION_MODULES: PermissionMatrix = {
   notifications: [],
   projects: [],
   announcements: [],
+  // Open to all: employees resign here; the page shows HR tools only to employees.view/manage.
+  offboarding: [],
+  // Anyone who can decide at least one kind of request (mirrors the backend's
+  // approvals MODULE_KEYS). reports.view never counts.
+  approvals: [
+    'approvals.manage',
+    'leave.approve',
+    'leave.manage',
+    'payroll.manage',
+    'expenses.manage',
+    'employees.manage',
+    'travel.manage',
+    'recruitment.manage',
+    'attendance.manage',
+    'compliance.manage',
+  ],
+  'audit-logs': [], // Owner only — see OWNER_ONLY
+  'my-forms': [],
+  'api-keys': ['developers.manage'],
+  mcp: ['developers.manage'],
+  integrations: ['settings.manage', 'employees.manage'],
 }
+
+/** Modules only a full-access member (`*`) can open. */
+export const OWNER_ONLY: ModuleKey[] = ['settings', 'audit-logs']
+
+/**
+ * Modules whose route is behind a permission check. Role sidebars only show
+ * these when canAccess() says yes, so a link never leads to "no access".
+ */
+const GUARDED_MODULES: ModuleKey[] = [
+  'employees',
+  'payroll',
+  'performance',
+  'documents',
+  'reports',
+  'team',
+  'settings',
+  'billing',
+  'approvals',
+  'audit-logs',
+  'recruitment',
+  'assets',
+  'expenses',
+  'travel',
+  'workflows',
+  'compliance',
+  'api-keys',
+  'mcp',
+  'integrations',
+]
 
 /**
  * Modules nobody can be locked out of.
@@ -194,6 +265,7 @@ export function canAccess(permissions: string[] | undefined, moduleKey: ModuleKe
   const perms = permissions ?? []
   if (moduleKey === 'payslip') return canAccessPayslip(perms)
   if (perms.includes('*')) return true
+  if (OWNER_ONLY.includes(moduleKey)) return false
   if (ALWAYS_GRANTED.includes(moduleKey)) return true
 
   const requiredPerms = PERMISSION_MODULES[moduleKey] || []
@@ -215,94 +287,106 @@ export function canAccess(permissions: string[] | undefined, moduleKey: ModuleKe
 export function navItemsFor(permissions?: string[], role?: string): NavItem[] {
   const perms = permissions ?? []
 
-  // OWNER (Unrestricted Access - Every single section is unhidden)
-  if (role === 'OWNER' || perms.includes('*')) {
-    return NAV_ITEMS
+  // Full access sees every section. The role label alone is not enough.
+  if (perms.includes('*')) {
+    return NAV_ITEMS.filter((item) => canAccess(perms, item.key))
   }
 
-  // HR (Exact 11 Sections Requested)
+  const build = (
+    keys: Array<{ key: ModuleKey; labelOverride?: string; groupOverride?: NavItem['group'] }>,
+  ): NavItem[] =>
+    keys
+      .filter(({ key }) => !GUARDED_MODULES.includes(key) || canAccess(perms, key))
+      .map(({ key, labelOverride, groupOverride }) => {
+        const original = NAV_ITEMS.find((item) => item.key === key)!
+        return {
+          ...original,
+          label: labelOverride || original.label,
+          group: groupOverride || original.group,
+        }
+      })
+
+  // HR
   if (role === 'HR') {
     const hrKeys: Array<{ key: ModuleKey; labelOverride?: string; groupOverride?: NavItem['group'] }> = [
       // Core Staffing & Records
       { key: 'dashboard', labelOverride: 'Dashboard', groupOverride: 'main' },
       { key: 'employees', labelOverride: 'Employees', groupOverride: 'main' },
+      { key: 'offboarding', labelOverride: 'Offboarding', groupOverride: 'main' },
       { key: 'recruitment', labelOverride: 'Recruitment', groupOverride: 'main' },
       { key: 'attendance', labelOverride: 'Attendance', groupOverride: 'main' },
       { key: 'leave', labelOverride: 'Leave Management', groupOverride: 'main' },
+      { key: 'approvals', labelOverride: 'Approvals', groupOverride: 'main' },
 
       // Compensation & Structure
+      { key: 'payroll', labelOverride: 'Payroll', groupOverride: 'operations' },
       { key: 'payslip', labelOverride: 'My Payslip', groupOverride: 'operations' },
-      { key: 'team', labelOverride: 'Departments', groupOverride: 'operations' },
+      { key: 'team', labelOverride: 'Team Members', groupOverride: 'operations' },
       { key: 'performance', labelOverride: 'Performance', groupOverride: 'operations' },
+      { key: 'documents', labelOverride: 'Documents', groupOverride: 'operations' },
+      { key: 'holidays', labelOverride: 'Holiday Calendar', groupOverride: 'operations' },
 
       // Learning, Grievance & Analytics
       { key: 'lms', labelOverride: 'Training', groupOverride: 'engagement' },
       { key: 'helpdesk', labelOverride: 'Complaints', groupOverride: 'engagement' },
       { key: 'reports', labelOverride: 'Reports', groupOverride: 'engagement' },
       { key: 'announcements', labelOverride: 'Announcements', groupOverride: 'engagement' },
+      { key: 'my-forms', labelOverride: 'My Forms', groupOverride: 'engagement' },
+      { key: 'notifications', labelOverride: 'Notifications', groupOverride: 'engagement' },
+      { key: 'api-keys', groupOverride: 'admin' },
+      { key: 'mcp', groupOverride: 'admin' },
+      { key: 'integrations', groupOverride: 'admin' },
     ]
 
-    return hrKeys.map(({ key, labelOverride, groupOverride }) => {
-      const original = NAV_ITEMS.find((item) => item.key === key)!
-      return {
-        ...original,
-        label: labelOverride || original.label,
-        group: groupOverride || original.group,
-      }
-    })
+    return build(hrKeys)
   }
 
-  // MANAGER (Exact 10 Sections Requested)
+  // MANAGER
   if (role === 'MANAGER') {
     const managerKeys: Array<{ key: ModuleKey; labelOverride?: string; groupOverride?: NavItem['group'] }> = [
       // Core Team Leadership
-      { key: 'dashboard', labelOverride: '1. Dashboard', groupOverride: 'main' },
-      { key: 'employees', labelOverride: '2. My Team', groupOverride: 'main' },
-      { key: 'timesheets', labelOverride: '3. Task Management', groupOverride: 'main' },
-      { key: 'attendance', labelOverride: '4. Attendance', groupOverride: 'main' },
-      { key: 'leave', labelOverride: '5. Leave Requests', groupOverride: 'main' },
+      { key: 'dashboard', labelOverride: 'Dashboard', groupOverride: 'main' },
+      { key: 'employees', labelOverride: 'My Team', groupOverride: 'main' },
+      { key: 'timesheets', labelOverride: 'Task Management', groupOverride: 'main' },
+      { key: 'attendance', labelOverride: 'Attendance', groupOverride: 'main' },
+      { key: 'leave', labelOverride: 'Leave Requests', groupOverride: 'main' },
+      { key: 'approvals', labelOverride: 'Approvals', groupOverride: 'main' },
 
       // Performance & Projects
-      { key: 'performance', labelOverride: '6. Performance', groupOverride: 'operations' },
-      { key: 'projects', labelOverride: '7. Projects', groupOverride: 'operations' },
-      { key: 'reports', labelOverride: '8. Work Reports', groupOverride: 'operations' },
+      { key: 'performance', labelOverride: 'Performance', groupOverride: 'operations' },
+      { key: 'projects', labelOverride: 'Projects', groupOverride: 'operations' },
+      { key: 'reports', labelOverride: 'Work Reports', groupOverride: 'operations' },
 
       // Communication & Messages
-      { key: 'communication', labelOverride: '9. Messages', groupOverride: 'engagement' },
+      { key: 'communication', labelOverride: 'Messages', groupOverride: 'engagement' },
+      { key: 'documents', labelOverride: 'Documents', groupOverride: 'engagement' },
+      { key: 'my-forms', labelOverride: 'My Forms', groupOverride: 'engagement' },
+      { key: 'holidays', labelOverride: 'Holiday Calendar', groupOverride: 'engagement' },
+      { key: 'notifications', labelOverride: 'Notifications', groupOverride: 'engagement' },
+      { key: 'offboarding', labelOverride: 'Resignation', groupOverride: 'engagement' },
     ]
 
-    return managerKeys.map(({ key, labelOverride, groupOverride }) => {
-      const original = NAV_ITEMS.find((item) => item.key === key)!
-      return {
-        ...original,
-        label: labelOverride || original.label,
-        group: groupOverride || original.group,
-      }
-    })
+    return build(managerKeys)
   }
 
   // EMPLOYEE (Self Service Sections)
   if (role === 'EMPLOYEE') {
     const employeeKeys: Array<{ key: ModuleKey; labelOverride?: string; groupOverride?: NavItem['group'] }> = [
-      { key: 'dashboard', labelOverride: '1. Dashboard', groupOverride: 'main' },
-      { key: 'attendance', labelOverride: '2. My Attendance', groupOverride: 'main' },
-      { key: 'leave', labelOverride: '3. My Leave', groupOverride: 'main' },
-      { key: 'payslip', labelOverride: '4. My Salary', groupOverride: 'main' },
-      { key: 'timesheets', labelOverride: '5. My Tasks', groupOverride: 'operations' },
-      { key: 'documents', labelOverride: '6. My Documents', groupOverride: 'operations' },
-      { key: 'holidays', labelOverride: '7. Holiday Calendar', groupOverride: 'operations' },
-      { key: 'notifications', labelOverride: '8. Notifications', groupOverride: 'engagement' },
-      { key: 'helpdesk', labelOverride: '9. Help & Support', groupOverride: 'engagement' },
+      { key: 'dashboard', labelOverride: 'Dashboard', groupOverride: 'main' },
+      { key: 'attendance', labelOverride: 'My Attendance', groupOverride: 'main' },
+      { key: 'leave', labelOverride: 'My Leave', groupOverride: 'main' },
+      { key: 'payslip', labelOverride: 'My Salary', groupOverride: 'main' },
+      { key: 'timesheets', labelOverride: 'My Tasks', groupOverride: 'operations' },
+      { key: 'documents', labelOverride: 'My Documents', groupOverride: 'operations' },
+      { key: 'holidays', labelOverride: 'Holiday Calendar', groupOverride: 'operations' },
+      { key: 'notifications', labelOverride: 'Notifications', groupOverride: 'engagement' },
+      { key: 'helpdesk', labelOverride: 'Help & Support', groupOverride: 'engagement' },
+      { key: 'performance', labelOverride: 'My Performance', groupOverride: 'operations' },
+      { key: 'my-forms', labelOverride: 'My Forms', groupOverride: 'engagement' },
+      { key: 'offboarding', labelOverride: 'Resignation', groupOverride: 'engagement' },
     ]
 
-    return employeeKeys.map(({ key, labelOverride, groupOverride }) => {
-      const original = NAV_ITEMS.find((item) => item.key === key)!
-      return {
-        ...original,
-        label: labelOverride || original.label,
-        group: groupOverride || original.group,
-      }
-    })
+    return build(employeeKeys)
   }
 
   // Fallback (Regular Employees or Custom)
@@ -391,7 +475,14 @@ export const PERMISSION_KEY_GROUPS: Array<{ label: string; keys: Array<{ key: st
     label: 'LMS Academy',
     keys: [
       { key: 'lms.view', label: 'View training courses' },
-      { key: 'lms.manage', label: 'Create and manage courses' },
+      { key: 'lms.manage', label: 'Create, assign and report on courses' },
+    ],
+  },
+  {
+    label: 'Projects',
+    keys: [
+      { key: 'projects.view', label: 'See every project (read only)' },
+      { key: 'projects.manage', label: 'Create and manage projects' },
     ],
   },
   {
@@ -432,9 +523,13 @@ export const PERMISSION_KEY_GROUPS: Array<{ label: string; keys: Array<{ key: st
   {
     label: 'Communication',
     keys: [
-      { key: 'communication.view', label: 'View chat channels' },
-      { key: 'communication.manage', label: 'Post in chat channels' },
+      { key: 'communication.view', label: 'View company messages' },
+      { key: 'communication.manage', label: 'Send company messages' },
     ],
+  },
+  {
+    label: 'Workflows',
+    keys: [{ key: 'workflows.manage', label: 'Set up approval workflows' }],
   },
   {
     label: 'Documents',
@@ -448,6 +543,13 @@ export const PERMISSION_KEY_GROUPS: Array<{ label: string; keys: Array<{ key: st
     keys: [
       { key: 'forms.view', label: 'View forms' },
       { key: 'forms.manage', label: 'Create and manage forms' },
+    ],
+  },
+  {
+    label: 'Compliance',
+    keys: [
+      { key: 'compliance.view', label: 'View compliance status' },
+      { key: 'compliance.manage', label: 'Manage requirements, tasks and violations' },
     ],
   },
   {
@@ -469,6 +571,10 @@ export const PERMISSION_KEY_GROUPS: Array<{ label: string; keys: Array<{ key: st
   {
     label: 'Settings',
     keys: [{ key: 'settings.manage', label: 'Manage company settings' }],
+  },
+  {
+    label: 'Developers',
+    keys: [{ key: 'developers.manage', label: 'Create and revoke API keys' }],
   },
 ]
 

@@ -189,6 +189,27 @@ export const employeeService = {
     return mockState[0]!
   },
 
+  /** Self-service: an employee may change only their own phone and home address. */
+  async updateMe(patch: { contactNumber?: string; homeAddress?: string }): Promise<Employee> {
+    if (hasBackend) {
+      try {
+        const { data } = await apiClient.patch<Employee>('/employees/me', patch)
+        return data
+      } catch (error) {
+        throw new EmployeeError(apiErrorMessage(error, 'We could not save your profile.'))
+      }
+    }
+    await delay()
+    const current = mockState[0]!
+    const updated: Employee = {
+      ...current,
+      ...(patch.contactNumber !== undefined ? { phone: patch.contactNumber } : {}),
+      ...(patch.homeAddress !== undefined ? { homeAddress: patch.homeAddress } : {}),
+    }
+    mockState = [updated, ...mockState.slice(1)]
+    return updated
+  },
+
   async getById(id: string): Promise<Employee> {
     if (hasBackend) {
       try {

@@ -114,6 +114,7 @@ export default function AutoNotificationsTab({ onSuccess }: AutoNotificationsTab
   const [saving, setSaving] = useState(false)
   const [templates, setTemplates] = useState<Record<string, string>>({})
   const [testingKey, setTestingKey] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
 
   useEffect(() => {
     const load = async () => {
@@ -127,8 +128,8 @@ export default function AutoNotificationsTab({ onSuccess }: AutoNotificationsTab
             data.templates?.[ev.key] || ev.defaultTemplate
         }
         setTemplates(initialTmpls)
-      } catch {
-        // Fallback default
+      } catch (err) {
+        setLoadError(err instanceof Error && err.message ? err.message : 'Could not load notification settings.')
       } finally {
         setLoading(false)
       }
@@ -169,11 +170,19 @@ export default function AutoNotificationsTab({ onSuccess }: AutoNotificationsTab
         templates,
       })
       onSuccess('Automatic notification settings and templates successfully saved!')
-    } catch {
-      alert('Failed to save settings.')
+    } catch (err) {
+      alert(err instanceof Error && err.message ? err.message : 'Failed to save settings.')
     } finally {
       setSaving(false)
     }
+  }
+
+  if (loadError) {
+    return (
+      <div className="py-16 text-center text-xs text-rose-700" role="alert">
+        {loadError}
+      </div>
+    )
   }
 
   if (loading || !settings) {
@@ -198,7 +207,7 @@ export default function AutoNotificationsTab({ onSuccess }: AutoNotificationsTab
           size="sm"
           disabled={saving}
           onClick={handleSave}
-          className="bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 flex items-center gap-1.5 font-bold shadow-xs"
+          className="bg-emerald-700 hover:bg-emerald-800 text-white shrink-0 flex items-center gap-1.5 font-bold"
         >
           <Save className="w-3.5 h-3.5" />
           <span>{saving ? 'Saving...' : 'Save Settings'}</span>
@@ -215,7 +224,7 @@ export default function AutoNotificationsTab({ onSuccess }: AutoNotificationsTab
           return (
             <Card
               key={ev.key}
-              className={`p-4 bg-white border transition rounded-2xl shadow-2xs ${
+              className={`p-4 bg-white border transition rounded-2xl ${
                 isEnabled ? 'border-black/5 hover:border-black/10' : 'border-black/5 opacity-70 bg-slate-50/50'
               }`}
             >
@@ -305,7 +314,7 @@ export default function AutoNotificationsTab({ onSuccess }: AutoNotificationsTab
           size="md"
           disabled={saving}
           onClick={handleSave}
-          className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6 shadow-sm"
+          className="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-6"
         >
           <Save className="w-4 h-4 mr-1.5" />
           <span>{saving ? 'Saving Changes...' : 'Save Notification Automation'}</span>

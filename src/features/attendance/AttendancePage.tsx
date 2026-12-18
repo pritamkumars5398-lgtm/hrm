@@ -10,6 +10,8 @@ import { useAttendanceStore } from './store/attendanceStore'
 import AttendanceStatusBadge from './components/AttendanceStatusBadge'
 import MonthCalendar from './components/MonthCalendar'
 import CheckInOutCard from './components/CheckInOutCard'
+import CorrectionRequestModal from './components/CorrectionRequestModal'
+import Button from '@/shared/components/Button'
 
 const MONTHS = [
   'January',
@@ -131,16 +133,22 @@ export default function AttendancePage() {
     month,
     selectedDate,
     checkingInOut,
+    punchError,
+    dismissPunchError,
     load,
     goToMonth,
     selectDate,
     checkIn,
     checkOut,
+    requestCorrection,
+    sentCorrections,
   } = useAttendanceStore()
+  const [correctionOpen, setCorrectionOpen] = useState(false)
+  const [correctionSent, setCorrectionSent] = useState<string | null>(null)
 
   const viewer = { permissions: user.permissions, name: user.name }
   const canManage = hasPermission(user.permissions, 'attendance.manage')
-  const isOwner = user.role === 'OWNER' || user.permissions.includes('*')
+  const isOwner = user.permissions.includes('*')
 
   useEffect(() => {
     void load(viewer)
@@ -231,6 +239,61 @@ export default function AttendancePage() {
           </div>
         </Card>
       )}
+
+      {punchError && (
+        <Card className="flex items-start justify-between gap-3 border-clay/30 bg-clay/5 p-4">
+          <p className="text-[13.5px] font-medium text-clay">{punchError}</p>
+          <button
+            type="button"
+            onClick={dismissPunchError}
+            className="text-[12.5px] font-semibold text-clay underline underline-offset-2"
+          >
+            Dismiss
+          </button>
+        </Card>
+      )}
+
+      {!isOwner && (
+        <Card className="p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[13.5px] font-semibold text-ink">Missed a check-in or check-out?</p>
+              <p className="text-[12.5px] text-muted">Ask your approver to fix the times for a past day.</p>
+            </div>
+            <Button size="sm" variant="secondary" onClick={() => { setCorrectionSent(null); setCorrectionOpen(true) }}>
+              <CalendarClock size={14} /> Request correction
+            </Button>
+          </div>
+          {correctionSent && (
+            <p role="status" className="text-[13px] text-emerald-800">{correctionSent}</p>
+          )}
+          {sentCorrections.length > 0 && (
+            <ul className="divide-y divide-hairline border-t border-hairline">
+              {sentCorrections.map((c) => (
+                <li key={c.date} className="flex items-center justify-between gap-3 py-2 text-[12.5px]">
+                  <span className="text-ink">
+                    {formatDay(c.date)} · {c.checkIn}–{c.checkOut}
+                  </span>
+                  <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                    Waiting for approval
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      )}
+
+      <CorrectionRequestModal
+        open={correctionOpen}
+        initialDate={selectedDate}
+        onClose={() => setCorrectionOpen(false)}
+        onSubmit={async (payload) => {
+          const result = await requestCorrection(viewer, payload)
+          if (result.ok) setCorrectionSent(`Request sent for ${formatDay(payload.date)}. You will get a notification when it is decided.`)
+          return result
+        }}
+      />
 
       {status !== 'error' && (
         <>

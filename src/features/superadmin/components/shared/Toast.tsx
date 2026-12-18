@@ -53,18 +53,18 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               initial={{ opacity: 0, y: 15, scale: 0.95 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -10, scale: 0.95 }}
-              className="pointer-events-auto p-4 rounded-xl border bg-white shadow-xl flex items-start gap-3 border-[#E7EAE6]"
+              className="pointer-events-auto p-4 rounded-xl border bg-white shadow-xl flex items-start gap-3 border-hairline"
             >
               {t.type === 'success' && <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0 mt-0.5" />}
               {t.type === 'error' && <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />}
               {t.type === 'info' && <Info className="w-5 h-5 text-sky-600 shrink-0 mt-0.5" />}
-              <div className="text-xs text-[#14201C] font-medium leading-relaxed flex-1">
+              <div className="text-xs text-ink font-medium leading-relaxed flex-1">
                 {t.message}
               </div>
               <button
                 type="button"
                 onClick={() => removeToast(t.id)}
-                className="text-[#6B7770] hover:text-[#14201C] p-0.5"
+                className="text-muted hover:text-ink p-0.5"
               >
                 <X className="w-4 h-4" />
               </button>

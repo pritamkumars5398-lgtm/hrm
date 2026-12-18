@@ -146,7 +146,7 @@ export function Step1Account({ data, errors, onChange }: StepProps) {
       </div>
 
       {(otpSent || otpInfo || otpError) && !data.otpVerified && (
-        <div className="rounded-xl border border-hairline bg-paper p-3.5">
+        <div className="rounded-xl bg-paper p-3.5">
           {otpInfo && <p className="text-[12.5px] text-muted">{otpInfo}</p>}
           {otpError && <p role="alert" className="text-[12.5px] font-medium text-clay">{otpError}</p>}
           {otpSent && (
@@ -266,7 +266,7 @@ export function Step2CompanyProfile({ data, errors, onChange }: StepProps) {
         <FieldLabel htmlFor="reg-logo" label="Company logo" hint="PNG, JPG or SVG · Max 2 MB" />
         <div className="flex flex-wrap items-center gap-4">
           {data.logo ? (
-            <div className="relative flex size-16 items-center justify-center overflow-hidden rounded-xl border border-hairline bg-paper p-1.5">
+            <div className="relative flex size-16 items-center justify-center overflow-hidden rounded-xl bg-paper p-1.5">
               <img src={data.logo} alt="Company logo preview" className="max-h-full max-w-full object-contain" />
             </div>
           ) : (

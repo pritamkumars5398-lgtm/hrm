@@ -237,22 +237,22 @@ export default function RemindersPage() {
       />
 
       {/* SECTION 1: REMINDER RULES TABLE */}
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] p-6 shadow-xs">
-        <div className="flex items-center justify-between mb-4 pb-3 border-b border-[#E7EAE6]">
+      <div className="bg-white rounded-2xl border border-hairline p-6">
+        <div className="flex items-center justify-between mb-4 pb-3 border-b border-hairline">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#52B183]/10 flex items-center justify-center text-[#3F9468]">
+            <div className="w-8 h-8 rounded-lg bg-pine/10 flex items-center justify-center text-pine">
               <Clock className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-serif font-bold text-[#14201C]">
+              <h2 className="text-base font-serif font-bold text-ink">
                 Automated Lifecycle Rules
               </h2>
-              <p className="text-xs text-[#6B7770]">
+              <p className="text-xs text-muted">
                 Daily cron triggers evaluated at 09:00 IST. Automatically de-duplicates multiple executions.
               </p>
             </div>
           </div>
-          <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-[#3F9468] border border-emerald-200 rounded-full">
+          <span className="text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-pine border border-emerald-200 rounded-full">
             {rules.filter((r) => r.isActive).length} / {rules.length} Active
           </span>
         </div>
@@ -260,7 +260,7 @@ export default function RemindersPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-b border-[#E7EAE6] text-[11px] font-semibold text-[#6B7770] uppercase tracking-wider">
+              <tr className="border-b border-hairline text-[11px] font-semibold text-muted uppercase tracking-wider">
                 <th className="py-3 px-3">Rule Schedule</th>
                 <th className="py-3 px-3">Timing Offset</th>
                 <th className="py-3 px-3">Active Channels</th>
@@ -268,16 +268,16 @@ export default function RemindersPage() {
                 <th className="py-3 px-3 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7EAE6]">
+            <tbody className="divide-y divide-hairline">
               {loading ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-sm text-[#6B7770]">
+                  <td colSpan={5} className="py-8 text-center text-sm text-muted">
                     Loading reminder rules...
                   </td>
                 </tr>
               ) : rules.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-sm text-[#6B7770]">
+                  <td colSpan={5} className="py-8 text-center text-sm text-muted">
                     No reminder rules configured.
                   </td>
                 </tr>
@@ -294,13 +294,13 @@ export default function RemindersPage() {
                   const activeChannels = rule.channels || ['email', 'whatsapp'];
 
                   return (
-                    <tr key={rule.id} className="hover:bg-[#F8F9F7]/70 transition-colors">
-                      <td className="py-3 px-3 font-medium text-[#14201C]">
+                    <tr key={rule.id} className="hover:bg-paper/70 transition-colors">
+                      <td className="py-3 px-3 font-medium text-ink">
                         {rule.name}
                       </td>
                       <td className="py-3 px-3">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#F8F9F7] border border-[#E7EAE6] text-xs font-medium text-[#14201C]">
-                          <Clock className="w-3 h-3 text-[#C9A24B]" />
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-paper border border-hairline text-xs font-medium text-ink">
+                          <Clock className="w-3 h-3 text-gold" />
                           {timingText}
                         </span>
                       </td>
@@ -311,9 +311,9 @@ export default function RemindersPage() {
                               type="checkbox"
                               checked={activeChannels.includes('email')}
                               onChange={() => handleToggleRuleChannel(rule, 'email')}
-                              className="rounded text-[#52B183] focus:ring-[#52B183]"
+                              className="rounded text-pine focus:ring-pine"
                             />
-                            <span className="text-xs text-[#14201C]">Email</span>
+                            <span className="text-xs text-ink">Email</span>
                           </label>
                           <label className="flex items-center gap-1.5 cursor-pointer ml-2">
                             <input
@@ -322,7 +322,7 @@ export default function RemindersPage() {
                               onChange={() => handleToggleRuleChannel(rule, 'whatsapp')}
                               className="rounded text-emerald-600 focus:ring-emerald-500"
                             />
-                            <span className="text-xs text-[#14201C]">WhatsApp</span>
+                            <span className="text-xs text-ink">WhatsApp</span>
                           </label>
                         </div>
                       </td>
@@ -331,11 +331,11 @@ export default function RemindersPage() {
                           type="button"
                           onClick={() => handleToggleRuleActive(rule)}
                           className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                            rule.isActive ? 'bg-[#52B183]' : 'bg-gray-200'
+                            rule.isActive ? 'bg-pine' : 'bg-gray-200'
                           }`}
                         >
                           <span
-                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow-xs ring-0 transition duration-200 ease-in-out ${
+                            className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white ring-0 transition duration-200 ease-in-out ${
                               rule.isActive ? 'translate-x-4' : 'translate-x-0'
                             }`}
                           />
@@ -345,7 +345,7 @@ export default function RemindersPage() {
                         <button
                           type="button"
                           onClick={() => setEditingRule({ ...rule })}
-                          className="p-1 rounded text-[#6B7770] hover:text-[#14201C] hover:bg-gray-100 transition-colors"
+                          className="p-1 rounded text-muted hover:text-ink hover:bg-gray-100 transition-colors"
                           title="Edit Timing"
                         >
                           <Edit2 className="w-3.5 h-3.5" />
@@ -361,34 +361,34 @@ export default function RemindersPage() {
       </div>
 
       {/* SECTION 2: TEMPLATE EDITOR WITH LIVE PREVIEW */}
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] p-6 shadow-xs space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#E7EAE6]">
+      <div className="bg-white rounded-2xl border border-hairline p-6 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-hairline">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#C9A24B]/15 flex items-center justify-center text-[#C9A24B]">
+            <div className="w-8 h-8 rounded-lg bg-gold/15 flex items-center justify-center text-gold">
               <Sparkles className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-base font-serif font-bold text-[#14201C]">
+              <h2 className="text-base font-serif font-bold text-ink">
                 Message Template Studio
               </h2>
-              <p className="text-xs text-[#6B7770]">
+              <p className="text-xs text-muted">
                 Design and preview rich HTML emails and pre-approved WhatsApp templates.
               </p>
             </div>
           </div>
 
           {/* Channel Tabs */}
-          <div className="flex items-center bg-[#F8F9F7] p-1 rounded-xl border border-[#E7EAE6]">
+          <div className="flex items-center bg-paper p-1 rounded-xl border border-hairline">
             <button
               type="button"
               onClick={() => setSelectedChannel('email')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 selectedChannel === 'email'
-                  ? 'bg-white text-[#0F2D2A] shadow-xs'
-                  : 'text-[#6B7770] hover:text-[#14201C]'
+                  ? 'bg-white text-pine-deep'
+                  : 'text-muted hover:text-ink'
               }`}
             >
-              <Mail className="w-3.5 h-3.5 text-[#3F9468]" />
+              <Mail className="w-3.5 h-3.5 text-pine" />
               Email Template
             </button>
             <button
@@ -396,8 +396,8 @@ export default function RemindersPage() {
               onClick={() => setSelectedChannel('whatsapp')}
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 selectedChannel === 'whatsapp'
-                  ? 'bg-white text-[#0F2D2A] shadow-xs'
-                  : 'text-[#6B7770] hover:text-[#14201C]'
+                  ? 'bg-white text-pine-deep'
+                  : 'text-muted hover:text-ink'
               }`}
             >
               <MessageSquare className="w-3.5 h-3.5 text-emerald-600" />
@@ -415,8 +415,8 @@ export default function RemindersPage() {
               onClick={() => setSelectedEvent(eventKey)}
               className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
                 selectedEvent === eventKey
-                  ? 'border-[#3F9468] bg-[#52B183]/10 text-[#0F2D2A] font-semibold'
-                  : 'border-[#E7EAE6] text-[#6B7770] hover:border-gray-300'
+                  ? 'border-pine bg-pine/10 text-pine-deep font-semibold'
+                  : 'border-hairline text-muted hover:border-gray-300'
               }`}
             >
               {label}
@@ -426,7 +426,7 @@ export default function RemindersPage() {
 
         {/* Dynamic Variable Chips */}
         <div>
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+          <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
             Available Variable Tags
           </label>
           <div className="flex flex-wrap items-center gap-1.5">
@@ -438,7 +438,7 @@ export default function RemindersPage() {
                   navigator.clipboard.writeText(chip);
                   addToast(`Copied ${chip} to clipboard`, 'info');
                 }}
-                className="px-2.5 py-1 rounded-md bg-[#F8F9F7] hover:bg-[#52B183]/10 text-[11px] font-mono text-[#0F2D2A] border border-[#E7EAE6] transition-colors"
+                className="px-2.5 py-1 rounded-md bg-paper hover:bg-pine/10 text-[11px] font-mono text-pine-deep border border-hairline transition-colors"
                 title="Click to copy tag"
               >
                 {chip}
@@ -453,7 +453,7 @@ export default function RemindersPage() {
           <div className="space-y-4">
             {selectedChannel === 'email' ? (
               <div>
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                   Email Subject Line
                 </label>
                 <input
@@ -461,13 +461,13 @@ export default function RemindersPage() {
                   value={editSubject}
                   onChange={(e) => setEditSubject(e.target.value)}
                   placeholder="e.g. Action Required: Your Keystone HRM {{plan}} plan expires in {{days_left}} days"
-                  className="w-full text-sm rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] px-3.5 py-2.5 text-[#14201C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#52B183]/30 focus:border-[#3F9468]"
+                  className="w-full text-sm rounded-xl border border-hairline bg-paper px-3.5 py-2.5 text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
                 />
               </div>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                     Meta Template Name
                   </label>
                   <input
@@ -475,17 +475,17 @@ export default function RemindersPage() {
                     value={editWaName}
                     onChange={(e) => setEditWaName(e.target.value)}
                     placeholder="e.g. keystone_expiring_soon"
-                    className="w-full text-sm rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] px-3 py-2 text-[#14201C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#52B183]/30"
+                    className="w-full text-sm rounded-xl border border-hairline bg-paper px-3 py-2 text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                     Meta Approval Status
                   </label>
                   <select
                     value={editApprovalStatus}
                     onChange={(e) => setEditApprovalStatus(e.target.value)}
-                    className="w-full text-sm rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] px-3 py-2 text-[#14201C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#52B183]/30"
+                    className="w-full text-sm rounded-xl border border-hairline bg-paper px-3 py-2 text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30"
                   >
                     <option value="APPROVED">APPROVED (Active)</option>
                     <option value="PENDING">PENDING REVIEW</option>
@@ -498,11 +498,11 @@ export default function RemindersPage() {
             {/* Template Body */}
             <div>
               <div className="flex items-center justify-between mb-1.5">
-                <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770]">
+                <label className="block text-xs font-semibold uppercase tracking-wider text-muted">
                   {selectedChannel === 'email' ? 'HTML / Message Body' : 'WhatsApp Message Body'}
                 </label>
                 {selectedChannel === 'whatsapp' && (
-                  <span className="text-[11px] text-[#6B7770]">
+                  <span className="text-[11px] text-muted">
                     Only approved templates can initiate chats
                   </span>
                 )}
@@ -512,7 +512,7 @@ export default function RemindersPage() {
                 value={editBody}
                 onChange={(e) => setEditBody(e.target.value)}
                 placeholder="Compose template content with mustache {{tags}}..."
-                className="w-full font-mono text-xs rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] p-3 text-[#14201C] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#52B183]/30 focus:border-[#3F9468]"
+                className="w-full font-mono text-xs rounded-xl border border-hairline bg-paper p-3 text-ink focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
               />
             </div>
 
@@ -521,9 +521,9 @@ export default function RemindersPage() {
               <button
                 type="button"
                 onClick={() => setTestModalOpen(true)}
-                className="px-4 py-2.5 text-xs font-semibold text-[#0F2D2A] bg-white border border-[#E7EAE6] rounded-xl hover:bg-gray-50 flex items-center gap-1.5 transition-colors shadow-2xs"
+                className="px-4 py-2.5 text-xs font-semibold text-pine-deep bg-white border border-hairline rounded-xl hover:bg-gray-50 flex items-center gap-1.5 transition-colors"
               >
-                <Send className="w-3.5 h-3.5 text-[#3F9468]" />
+                <Send className="w-3.5 h-3.5 text-pine" />
                 Send Test To Me
               </button>
 
@@ -531,7 +531,7 @@ export default function RemindersPage() {
                 type="button"
                 onClick={handleSaveTemplate}
                 disabled={savingTemplate}
-                className="px-5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-[#52B183] to-[#3A8A55] rounded-xl hover:opacity-95 transition-opacity disabled:opacity-50 flex items-center gap-1.5 shadow-sm"
+                className="px-5 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-pine to-pine rounded-xl hover:opacity-95 transition-opacity disabled:opacity-50 flex items-center gap-1.5"
               >
                 <Save className="w-3.5 h-3.5" />
                 {savingTemplate ? 'Saving...' : 'Save Template'}
@@ -542,22 +542,22 @@ export default function RemindersPage() {
           {/* Right: Live Preview Panel */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770]">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted">
                 Live Rendered Preview
               </label>
-              <span className="text-[11px] text-[#C9A24B] font-medium flex items-center gap-1">
+              <span className="text-[11px] text-gold font-medium flex items-center gap-1">
                 <Sparkles className="w-3 h-3" /> Sample Company Data
               </span>
             </div>
 
             {selectedChannel === 'email' ? (
-              <div className="rounded-2xl border border-[#E7EAE6] bg-[#F8F9F7] p-4 min-h-[380px] overflow-hidden">
-                <div className="bg-white rounded-xl border border-[#E7EAE6] shadow-xs overflow-hidden">
-                  <div className="bg-[#0F2D2A] px-4 py-3 flex items-center justify-between text-white">
+              <div className="rounded-2xl border border-hairline bg-paper p-4 min-h-[380px] overflow-hidden">
+                <div className="bg-white rounded-xl border border-hairline overflow-hidden">
+                  <div className="bg-pine-deep px-4 py-3 flex items-center justify-between text-white">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#C9A24B]" />
+                      <span className="w-2 h-2 rounded-full bg-gold" />
                       <span className="font-serif font-bold text-sm tracking-tight">
-                        Keystone <span className="font-normal text-[#52B183]">HRM</span>
+                        Keystone <span className="font-normal text-pine">HRM</span>
                       </span>
                     </div>
                     <span className="text-[10px] uppercase font-semibold text-white/60 tracking-wider">
@@ -565,11 +565,11 @@ export default function RemindersPage() {
                     </span>
                   </div>
                   <div className="p-4 space-y-3">
-                    <div className="text-xs font-semibold text-[#14201C] pb-2 border-b border-gray-100">
+                    <div className="text-xs font-semibold text-ink pb-2 border-b border-gray-100">
                       Subject: {renderSample(editSubject) || '(No subject)'}
                     </div>
                     <div
-                      className="text-xs text-[#14201C] leading-relaxed prose prose-sm max-w-none"
+                      className="text-xs text-ink leading-relaxed prose prose-sm max-w-none"
                       dangerouslySetInnerHTML={{ __html: renderSample(editBody) }}
                     />
                   </div>
@@ -577,8 +577,8 @@ export default function RemindersPage() {
               </div>
             ) : (
               /* WhatsApp Preview Bubble */
-              <div className="rounded-2xl border border-[#E7EAE6] bg-[#E5DDD5] p-4 min-h-[380px] flex items-center justify-center">
-                <div className="max-w-xs w-full bg-white rounded-2xl rounded-tl-none p-3 shadow-md border border-black/5 relative space-y-2">
+              <div className="rounded-2xl border border-hairline bg-[#E5DDD5] p-4 min-h-[380px] flex items-center justify-center">
+                <div className="max-w-xs w-full bg-white rounded-2xl rounded-tl-none p-3 border border-black/5 relative space-y-2">
                   <div className="flex items-center gap-1 text-[11px] font-bold text-emerald-700">
                     <span>Keystone HRM Official</span>
                     <CheckCircle2 className="w-3 h-3 text-emerald-600 inline" />
@@ -599,13 +599,13 @@ export default function RemindersPage() {
       {/* EDIT RULE TIMING MODAL */}
       {editingRule && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] p-6 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="text-base font-serif font-bold text-[#14201C]">
+          <div className="bg-white rounded-2xl border border-hairline p-6 max-w-md w-full shadow-2xl space-y-4">
+            <h3 className="text-base font-serif font-bold text-ink">
               Edit Rule: {editingRule.name}
             </h3>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 Days Offset (Positive = before expiry, 0 = on expiry, Negative = grace)
               </label>
               <input
@@ -617,7 +617,7 @@ export default function RemindersPage() {
                     daysBefore: parseInt(e.target.value, 10) || 0,
                   })
                 }
-                className="w-full text-sm rounded-xl border border-[#E7EAE6] px-3 py-2 text-[#14201C]"
+                className="w-full text-sm rounded-xl border border-hairline px-3 py-2 text-ink"
               />
             </div>
 
@@ -625,14 +625,14 @@ export default function RemindersPage() {
               <button
                 type="button"
                 onClick={() => setEditingRule(null)}
-                className="px-4 py-2 text-xs font-medium text-[#6B7770]"
+                className="px-4 py-2 text-xs font-medium text-muted"
               >
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveRuleEdit}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#52B183] rounded-xl hover:opacity-95"
+                className="px-4 py-2 text-xs font-semibold text-white bg-pine rounded-xl hover:opacity-95"
               >
                 Save Changes
               </button>
@@ -644,16 +644,16 @@ export default function RemindersPage() {
       {/* SEND TEST MODAL */}
       {testModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl border border-[#E7EAE6] p-6 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="text-base font-serif font-bold text-[#14201C]">
+          <div className="bg-white rounded-2xl border border-hairline p-6 max-w-md w-full shadow-2xl space-y-4">
+            <h3 className="text-base font-serif font-bold text-ink">
               Send Test {selectedChannel === 'email' ? 'Email' : 'WhatsApp'}
             </h3>
-            <p className="text-xs text-[#6B7770]">
+            <p className="text-xs text-muted">
               Dispatches template <strong>{EVENT_LABELS[selectedEvent]}</strong> with sample company data.
             </p>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[#6B7770] mb-1.5">
+              <label className="block text-xs font-semibold uppercase tracking-wider text-muted mb-1.5">
                 {selectedChannel === 'email' ? 'Recipient Email Address' : 'Recipient Phone Number (E.164)'}
               </label>
               <input
@@ -665,7 +665,7 @@ export default function RemindersPage() {
                     ? 'your.email@example.com'
                     : '+919876543210'
                 }
-                className="w-full text-sm rounded-xl border border-[#E7EAE6] px-3.5 py-2.5 text-[#14201C]"
+                className="w-full text-sm rounded-xl border border-hairline px-3.5 py-2.5 text-ink"
               />
             </div>
 
@@ -673,7 +673,7 @@ export default function RemindersPage() {
               <button
                 type="button"
                 onClick={() => setTestModalOpen(false)}
-                className="px-4 py-2 text-xs font-medium text-[#6B7770]"
+                className="px-4 py-2 text-xs font-medium text-muted"
               >
                 Cancel
               </button>
@@ -681,7 +681,7 @@ export default function RemindersPage() {
                 type="button"
                 onClick={handleSendTest}
                 disabled={sendingTest}
-                className="px-4 py-2 text-xs font-semibold text-white bg-[#52B183] rounded-xl hover:opacity-95 disabled:opacity-50"
+                className="px-4 py-2 text-xs font-semibold text-white bg-pine rounded-xl hover:opacity-95 disabled:opacity-50"
               >
                 {sendingTest ? 'Sending...' : 'Send Test'}
               </button>

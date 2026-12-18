@@ -56,7 +56,7 @@ export default function CheckInOutCard({ status, loading, name, onCheckIn, onChe
   }
 
   return (
-    <Card className="p-4 sm:p-5 border border-hairline/80 shadow-xs">
+    <Card className="p-4 sm:p-5 border border-hairline/80">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5">
           <span
@@ -101,7 +101,7 @@ export default function CheckInOutCard({ status, loading, name, onCheckIn, onChe
           <Button
             onClick={() => void act(activeStatus.checkedIn ? onCheckOut : onCheckIn)}
             disabled={loading}
-            className={`flex items-center gap-2 px-5 py-2.5 font-bold text-xs shadow-xs transition cursor-pointer ${
+            className={`flex items-center gap-2 px-5 py-2.5 font-bold text-xs transition cursor-pointer ${
               activeStatus.checkedIn
                 ? 'bg-amber-600 hover:bg-amber-700 text-white'
                 : 'bg-emerald-600 hover:bg-emerald-700 text-white'

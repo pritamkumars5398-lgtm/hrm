@@ -54,11 +54,11 @@ function InviteLinkPanel({ link, tempPassword }: { link: string; tempPassword: s
   }
 
   return (
-    <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50/80 p-5 relative overflow-hidden flex flex-col justify-between shadow-xs">
+    <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50/80 p-5 relative overflow-hidden flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between">
           <p className="text-[13px] font-bold text-emerald-900 flex items-center gap-2">
-            <Check size={16} className="text-emerald-600 bg-white rounded-full p-0.5 shadow-xs" />
+            <Check size={16} className="text-emerald-600 bg-white rounded-full p-0.5" />
             Invitation Email Dispatched Successfully!
           </p>
           <button
@@ -80,12 +80,12 @@ function InviteLinkPanel({ link, tempPassword }: { link: string; tempPassword: s
             type="text"
             readOnly
             value={link}
-            className="flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-mono text-ink shadow-2xs outline-none"
+            className="flex-1 rounded-xl border border-emerald-200 bg-white px-3 py-2 text-xs font-mono text-ink outline-none"
           />
           <Button
             size="sm"
             onClick={() => void copy()}
-            className="font-bold shrink-0 shadow-sm bg-emerald-600 hover:bg-emerald-500 text-white border-0"
+            className="font-bold shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white border-0"
           >
             {copied ? <Check size={13} className="text-white" /> : <Copy size={13} />}
             {copied ? 'Copied!' : 'Copy Link'}
@@ -265,6 +265,7 @@ export default function TeamMembersPage() {
   const [inviteLink, setInviteLink] = useState<string | null>(null)
   const [inviteTempPassword, setInviteTempPassword] = useState<string | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
+  const [inviteNotice, setInviteNotice] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [pendingRemoval, setPendingRemoval] = useState<Member | null>(null)
   const [pendingPermissionsEdit, setPendingPermissionsEdit] = useState<Member | null>(null)
@@ -295,36 +296,54 @@ export default function TeamMembersPage() {
         setFormError(null)
         setInviteLink(null)
         setInviteTempPassword(null)
+        setInviteNotice(null)
 
         try {
-          const { invite, inviteLink: link, tempPassword } = await teamService.invite({
+          const { invite, inviteLink: link, tempPassword, linkedExistingLogin } = await teamService.invite({
             email: values.email,
             role: values.role as InvitableRole,
             source: 'team-members',
           })
 
-      // Trigger system-wide notification
-      useNotificationsStore.getState().addNotification(
-        'Team Member Invitation Sent',
-        `Invitation email & credentials dispatched to ${values.email} (${values.role} role).`,
-        '/dashboard/team'
-      )
+          // The email already had a login: the backend added them as an
+          // employee of this company straight away, so there is no invite to show.
+          if (!invite) {
+            if (linkedExistingLogin) {
+              setInviteNotice('Added as employee to the existing login.')
+              useNotificationsStore.getState().addNotification(
+                'Team member added',
+                `${values.email} already had a login and was added to this company.`,
+                '/dashboard/team',
+              )
+              void load({ force: true })
+            } else {
+              setFormError('We could not send that invite.')
+            }
+            reset()
+            return
+          }
 
-      // Fire-and-forget — email failure shows a soft warning but doesn't block the invite.
-      if (tempPassword) {
-        sendInviteEmail({
-          to: values.email,
-          name: values.email.split('@')[0],
-          link,
-          tempPassword,
-        }).then((result) => {
-          if (!result.ok) console.warn('[TeamMembers] Email send failed:', result.error)
-        })
-      }
+          useNotificationsStore.getState().addNotification(
+            'Invite sent',
+            `Invite sent to ${values.email} (${values.role}).`,
+            '/dashboard/team',
+          )
 
-      upsertInvite(invite)
-      setInviteLink(link || `http://localhost:5173/accept-invite?email=${encodeURIComponent(values.email)}&role=${values.role}`)
-      setInviteTempPassword(tempPassword || 'Pass@12345')
+          // Fire-and-forget — email failure shows a soft warning but doesn't block the invite.
+          if (tempPassword) {
+            sendInviteEmail({
+              to: values.email,
+              name: values.email.split('@')[0],
+              link,
+              tempPassword,
+            }).then((result) => {
+              if (!result.ok) console.warn('[TeamMembers] Email send failed:', result.error)
+            })
+          }
+
+          upsertInvite(invite)
+          setInviteLink(link || null)
+          setInviteTempPassword(tempPassword || null)
       reset()
     } catch (err) {
       setFormError(err instanceof TeamError ? err.message : 'We could not send that invite.')
@@ -413,14 +432,14 @@ export default function TeamMembersPage() {
       {canManage && (
         <div className="w-full overflow-hidden rounded-3xl border border-gray-200/60 bg-white shadow-xl shadow-teal-900/5 flex flex-col md:flex-row transition-all duration-300 hover:shadow-teal-900/10">
           {/* Left Panel: Context */}
-          <div className="relative flex flex-col justify-center overflow-hidden bg-gradient-to-br from-[#047857] via-[#059669] to-[#10b981] p-5 sm:p-6 md:w-[260px] md:shrink-0">
+          <div className="relative flex flex-col justify-center overflow-hidden bg-gradient-to-br from-pine via-pine to-pine p-5 sm:p-6 md:w-[260px] md:shrink-0">
             {/* Decorative background blurs */}
             <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl transition-transform duration-700 hover:scale-110" />
             <div className="absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-[#34d399]/20 blur-3xl transition-transform duration-700 hover:scale-110" />
             
             <div className="relative z-10 flex flex-col items-start">
               <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-lg shadow-emerald-900/20">
-                <MailPlus className="text-[#059669]" size={20} strokeWidth={2.5} />
+                <MailPlus className="text-pine" size={20} strokeWidth={2.5} />
               </div>
               <h2 className="mb-1 text-xl font-extrabold tracking-tight text-white drop-shadow-sm font-display">
                 Invite someone
@@ -480,7 +499,7 @@ export default function TeamMembersPage() {
               </div>
 
               <div className="mt-5 border-t border-gray-100 pt-4 flex justify-end">
-                <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto shadow-sm bg-[#059669] hover:bg-[#047857] text-white border-0">
+                <Button type="submit" disabled={isSubmitting} className="w-full sm:w-auto bg-pine hover:bg-pine text-white border-0">
                   {isSubmitting ? (
                     <>
                       <Loader2 size={15} className="animate-spin" />
@@ -496,6 +515,11 @@ export default function TeamMembersPage() {
               </div>
             </form>
 
+            {inviteNotice && (
+              <p role="status" className="mt-4 rounded-ctl border border-emerald-300 bg-emerald-50/80 p-3 text-[13px] text-emerald-900">
+                {inviteNotice}
+              </p>
+            )}
             {inviteLink && <InviteLinkPanel link={inviteLink} tempPassword={inviteTempPassword} />}
           </div>
         </div>
@@ -561,7 +585,7 @@ export default function TeamMembersPage() {
                             size="sm"
                             onClick={() => void onResend(invite.id)}
                             disabled={busy}
-                            className="h-8 font-bold shadow-sm"
+                            className="h-8 font-bold"
                           >
                             {busy ? (
                               <Loader2 size={13} className="animate-spin" />
@@ -576,7 +600,7 @@ export default function TeamMembersPage() {
                             onClick={() => void onRevoke(invite.id)}
                             disabled={busy}
                             aria-label={`Revoke invite for ${invite.email}`}
-                            className="inline-flex size-8 items-center justify-center rounded-ctl bg-clay text-white hover:bg-clay-deep transition-colors cursor-pointer border border-transparent shadow-sm hover:shadow disabled:opacity-50"
+                            className="inline-flex size-8 items-center justify-center rounded-ctl bg-clay text-white hover:bg-clay-deep transition-colors cursor-pointer border border-transparent hover:shadow disabled:opacity-50"
                           >
                             {busy ? (
                               <Loader2 size={13} className="animate-spin" />
@@ -677,7 +701,7 @@ export default function TeamMembersPage() {
                         type="button"
                         onClick={() => setPendingRemoval(member)}
                         aria-label={`Remove ${member.name}`}
-                        className="inline-flex size-8 items-center justify-center rounded-ctl bg-clay text-white hover:bg-clay-deep transition-colors cursor-pointer border border-transparent shadow-sm hover:shadow"
+                        className="inline-flex size-8 items-center justify-center rounded-ctl bg-clay text-white hover:bg-clay-deep transition-colors cursor-pointer border border-transparent hover:shadow"
                       >
                         <UserMinus size={13} />
                       </button>

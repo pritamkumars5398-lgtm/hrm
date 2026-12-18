@@ -57,7 +57,8 @@ export default function FormBuilder() {
       })
       navigate('/dashboard/forms')
     } catch (err) {
-      console.error(err)
+      // Shown under the title, the only error slot this page has.
+      setTitleError(err instanceof Error ? err.message : 'Could not save the form.')
       setSaving(false)
     }
   }
@@ -86,7 +87,7 @@ export default function FormBuilder() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Form Creator Left/Main */}
-        <form onSubmit={handleSave} noValidate className={`space-y-6 bg-white p-6 rounded-2xl border border-hairline shadow-sm ${showPreview ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
+        <form onSubmit={handleSave} noValidate className={`space-y-6 bg-white p-6 rounded-2xl ${showPreview ? 'lg:col-span-7' : 'lg:col-span-12'}`}>
           <div className="space-y-4 text-xs">
             <div>
               <label className="block text-ink font-bold mb-1">Form Title *</label>
@@ -163,7 +164,7 @@ export default function FormBuilder() {
             </div>
 
             {fields.map((field, idx) => (
-              <div key={field.id} className="p-4 rounded-xl border border-hairline bg-wash/30 space-y-3">
+              <div key={field.id} className="p-4 rounded-xl bg-wash/30 space-y-3">
                 <div className="flex items-center justify-between gap-3">
                   <span className="font-bold text-xs text-indigo-600">Question #{idx + 1}</span>
                   <button
@@ -226,7 +227,7 @@ export default function FormBuilder() {
             <button
               type="submit"
               disabled={saving}
-              className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl text-xs shadow-md transition cursor-pointer"
+              className="flex items-center gap-2 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl text-xs transition cursor-pointer"
             >
               <Save size={16} /> {saving ? 'Saving...' : 'Save & Publish Form'}
             </button>

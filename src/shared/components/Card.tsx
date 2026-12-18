@@ -22,8 +22,8 @@ export default function Card({
 }: CardProps) {
   return (
     <div
-      className={`rounded-card border border-hairline bg-surface ${flush ? 'overflow-hidden' : ''} ${
-        overlay ? 'shadow-overlay' : ''
+      className={`rounded-card bg-surface ${flush ? 'overflow-hidden' : ''} ${
+        overlay ? 'shadow-overlay ring-1 ring-black/5' : ''
       } ${className}`}
     >
       {children}

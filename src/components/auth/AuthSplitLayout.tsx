@@ -46,7 +46,7 @@ export default function AuthSplitLayout({
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -bottom-24 -right-24 size-72 rounded-full bg-[#10b981]/20 blur-3xl"
+          className="pointer-events-none absolute -bottom-24 -right-24 size-72 rounded-full bg-pine/20 blur-3xl"
         />
 
         {/* Top Bar: Logo link back to / */}
@@ -125,12 +125,12 @@ export default function AuthSplitLayout({
       {/* Right 55% Form Area */}
       <main className="flex min-w-0 flex-col justify-center px-4 py-8 sm:px-8 lg:px-12 lg:py-10">
         <div className={`mx-auto w-full ${wide ? 'max-w-[740px]' : 'max-w-[460px]'}`}>
-          <div className="rounded-2xl border border-hairline bg-surface p-6 shadow-[0_1px_3px_rgba(28,29,26,0.06)] sm:p-8">
+          <div className="rounded-2xl bg-surface p-6 shadow-[0_1px_3px_rgba(28,29,26,0.06)] sm:p-8">
             <header className="mb-6">
               <h1 className="font-display text-[26px] leading-tight font-semibold tracking-[-0.02em] text-ink sm:text-[30px]">
                 {title}{' '}
                 {highlightWord && (
-                  <span className="bg-gradient-to-r from-[#15803d] via-[#10b981] to-[#eab308] bg-clip-text text-transparent">
+                  <span className="bg-gradient-to-r from-pine via-pine to-[#eab308] bg-clip-text text-transparent">
                     {highlightWord}
                   </span>
                 )}

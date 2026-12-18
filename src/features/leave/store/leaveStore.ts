@@ -9,6 +9,8 @@ import {
 } from '@/services/leaveService'
 import { organizationService } from '@/services/organizationService'
 import { sendLeaveNotification } from '@/services/emailService'
+import { employeeService } from '@/services/employeeService'
+import { hasBackend } from '@/config/env'
 
 type Status = 'idle' | 'loading' | 'ready' | 'error'
 
@@ -16,6 +18,10 @@ type LeaveState = {
   status: Status
   data: LeaveData | null
   error: string | null
+  /** The signed-in person's Employee id in this company, or null if they have none. */
+  myEmployeeId: string | null
+  /** True when this request belongs to the signed-in person (matched by employee id). */
+  isMine: (request: LeaveRequest, viewer: Viewer) => boolean
 
   load: (viewer: Viewer, options?: { force?: boolean }) => Promise<void>
   apply: (viewer: Viewer, payload: ApplyLeavePayload) => Promise<LeaveRequest>
@@ -28,6 +34,14 @@ export const useLeaveStore = create<LeaveState>()((set, get) => ({
   status: 'idle',
   data: null,
   error: null,
+  myEmployeeId: null,
+
+  isMine: (request, viewer) => {
+    // The offline demo has no employee ids for the signed-in person.
+    if (!hasBackend) return request.employeeName === viewer.name
+    const myId = get().myEmployeeId
+    return myId !== null && request.employeeId === myId
+  },
 
   load: async (viewer, options) => {
     const { status } = get()
@@ -36,7 +50,15 @@ export const useLeaveStore = create<LeaveState>()((set, get) => ({
     set({ status: get().data ? 'ready' : 'loading', error: null })
 
     try {
-      set({ status: 'ready', data: await leaveService.get(viewer) })
+      const data = await leaveService.get(viewer)
+      let myEmployeeId = get().myEmployeeId
+      if (hasBackend && data.hasEmployeeRecord && !myEmployeeId) {
+        myEmployeeId = await employeeService
+          .getMe()
+          .then((me) => me.id)
+          .catch(() => null)
+      }
+      set({ status: 'ready', data, myEmployeeId })
     } catch {
       set({ status: 'error', error: 'We could not load leave for your team.' })
     }

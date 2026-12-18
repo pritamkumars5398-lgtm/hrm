@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import {
   AlertCircle,
@@ -13,13 +14,14 @@ import {
   Users,
   Sparkles,
 } from 'lucide-react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { motion } from 'framer-motion'
 import Card from '@/shared/components/Card'
 import Button from '@/shared/components/Button'
 import Input from '@/shared/components/Input'
 import Select from '@/shared/components/Select'
 import Badge from '@/shared/components/Badge'
 import Modal from '@/shared/components/Modal'
+import { TabPanel, SLIDE } from '@/shared/components/Tabs'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import {
   OrganizationError,
@@ -27,6 +29,7 @@ import {
   type Organization,
 } from '@/services/organizationService'
 import { AuthError, authService } from '@/services/authService'
+import { notificationsService, type NotificationSettings } from '@/services/notificationsService'
 import RolesPermissions from './components/RolesPermissions'
 import AttendanceSettings from './components/AttendanceSettings'
 import StatutoryAndWorkforceSection from './components/StatutoryAndWorkforceSection'
@@ -47,7 +50,7 @@ type PasswordForm = { currentPassword: string; newPassword: string }
 
 function Saved() {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100/40 shadow-sm">
+    <span className="inline-flex items-center gap-1.5 text-[12.5px] font-bold text-emerald-800 bg-emerald-50 px-2.5 py-1 rounded-full border border-emerald-100/40">
       <Check size={14} />
       Saved successfully
     </span>
@@ -356,68 +359,119 @@ function CompanyProfile() {
 
 /* ---------------------------------------------------------- notifications */
 
-const NOTIFICATION_SETTINGS = [
-  { id: 'leave', label: 'Leave requests', hint: 'When someone on your team requests time off.' },
-  { id: 'payroll', label: 'Payroll runs', hint: 'When a payroll run is ready to review.' },
-  { id: 'joiners', label: 'New joiners', hint: 'When someone accepts an invite and joins.' },
-  { id: 'reviews', label: 'Performance reviews', hint: 'When a review cycle opens or closes.' },
-  { id: 'weekly', label: 'Weekly digest', hint: 'A Monday summary of the week ahead.' },
+const NOTIFICATION_SETTINGS: Array<{ id: keyof NotificationSettings; label: string; hint: string }> = [
+  { id: 'clockInSuccess', label: 'Check-in confirmation', hint: 'Tell the employee their check-in was saved.' },
+  { id: 'clockOutSuccess', label: 'Check-out confirmation', hint: 'Tell the employee their check-out was saved.' },
+  { id: 'missedClockInReminder', label: 'Missed check-in reminder', hint: 'Remind people who have not checked in.' },
+  { id: 'forgotClockOutReminder', label: 'Forgot check-out reminder', hint: 'Remind people who did not check out.' },
+  { id: 'lateArrivalAlert', label: 'Late arrival alert', hint: 'Alert when someone checks in late.' },
+  { id: 'leaveAppliedAlert', label: 'Leave applied', hint: 'Alert approvers when someone applies for leave.' },
+  { id: 'leaveStatusAlert', label: 'Leave decision', hint: 'Tell the employee when leave is approved or rejected.' },
+  { id: 'payslipGeneratedAlert', label: 'Payslip ready', hint: 'Tell the employee when a payslip is ready.' },
+  { id: 'timesheetReminder', label: 'Timesheet reminder', hint: 'Remind people to fill in their timesheet.' },
+  { id: 'birthdayAnniversaryAlert', label: 'Birthdays and work anniversaries', hint: 'Share birthdays and anniversaries.' },
 ]
 
 function Notifications() {
-  const [enabled, setEnabled] = useState<Record<string, boolean>>({
-    leave: true,
-    payroll: true,
-    joiners: true,
-    reviews: false,
-    weekly: false,
-  })
+  const [settings, setSettings] = useState<NotificationSettings | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
+  const [savingKey, setSavingKey] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    notificationsService
+      .getSettings()
+      .then((data) => {
+        if (!cancelled) setSettings(data)
+      })
+      .catch((err) => {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : 'Could not load notification settings.')
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  const toggle = async (key: keyof NotificationSettings) => {
+    if (!settings) return
+    const next = !settings[key]
+    const previous = settings
+    setSaveError(null)
+    setSavingKey(key)
+    setSettings({ ...settings, [key]: next })
+    try {
+      const saved = await notificationsService.updateSettings({ [key]: next })
+      setSettings((cur) => ({ ...(cur ?? previous), ...saved, [key]: saved?.[key] ?? next }))
+    } catch (err) {
+      setSettings(previous)
+      setSaveError(err instanceof Error ? err.message : 'Could not save that change.')
+    } finally {
+      setSavingKey(null)
+    }
+  }
 
   return (
     <div className="space-y-5">
       <div>
         <h2 className="text-[15px] font-semibold text-ink">Notifications</h2>
         <p className="mt-1 text-[13px] text-muted font-medium">
-          Choose what Keystone emails you about. No mail is actually sent in this phase.
+          Choose which automatic messages Keystone sends to people in this company.
         </p>
       </div>
 
-      <Card flush className="overflow-hidden">
-        <ul className="divide-y divide-hairline">
-          {NOTIFICATION_SETTINGS.map((setting) => {
-            const on = enabled[setting.id] ?? false
+      {(loadError || saveError) && (
+        <div role="alert" className="flex gap-2.5 rounded-ctl border border-clay/30 bg-clay/5 p-3">
+          <AlertCircle size={15} className="mt-px shrink-0 text-clay" />
+          <p className="text-[13px] leading-relaxed text-clay">{loadError || saveError}</p>
+        </div>
+      )}
 
-            return (
-              <li
-                key={setting.id}
-                className="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-wash/20 transition-colors"
-              >
-                <div className="min-w-0">
-                  <p className="text-[13.5px] font-semibold text-ink">{setting.label}</p>
-                  <p className="mt-0.5 text-[12.5px] text-muted font-medium">{setting.hint}</p>
-                </div>
+      {!settings && !loadError && (
+        <div className="flex h-24 items-center justify-center">
+          <Loader2 size={20} className="animate-spin text-muted" />
+        </div>
+      )}
 
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={on}
-                  aria-label={setting.label}
-                  onClick={() => setEnabled((prev) => ({ ...prev, [setting.id]: !on }))}
-                  className={`relative h-5.5 w-10 shrink-0 rounded-full transition-all duration-200 cursor-pointer focus:outline-none ${
-                    on ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.15)]' : 'bg-hairline-strong'
-                  }`}
+      {settings && (
+        <Card flush className="overflow-hidden">
+          <ul className="divide-y divide-hairline">
+            {NOTIFICATION_SETTINGS.map((setting) => {
+              const on = Boolean(settings[setting.id])
+
+              return (
+                <li
+                  key={setting.id}
+                  className="flex items-center justify-between gap-4 px-4 py-3.5 hover:bg-wash/20 transition-colors"
                 >
-                  <span
-                    className={`absolute top-0.5 size-4.5 rounded-full bg-white transition-[left] duration-200 shadow-sm ${
-                      on ? 'left-[1.25rem]' : 'left-0.5'
+                  <div className="min-w-0">
+                    <p className="text-[13.5px] font-semibold text-ink">{setting.label}</p>
+                    <p className="mt-0.5 text-[12.5px] text-muted font-medium">{setting.hint}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={on}
+                    aria-label={setting.label}
+                    disabled={savingKey !== null}
+                    onClick={() => void toggle(setting.id)}
+                    className={`relative h-5.5 w-10 shrink-0 rounded-full transition-all duration-200 cursor-pointer focus:outline-none disabled:cursor-wait ${
+                      on ? 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.15)]' : 'bg-hairline-strong'
                     }`}
-                  />
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
+                  >
+                    <span
+                      className={`absolute top-0.5 size-4.5 rounded-full bg-white transition-[left] duration-200 ${
+                        on ? 'left-[1.25rem]' : 'left-0.5'
+                      }`}
+                    />
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
+      )}
     </div>
   )
 }
@@ -434,7 +488,7 @@ function Appearance() {
 
       <div className="grid gap-4 sm:grid-cols-2">
         {/* Active Light Theme Preview */}
-        <Card className="p-4 border border-pine flex flex-col justify-between h-48 relative overflow-hidden bg-surface shadow-sm">
+        <Card className="p-4 border border-pine flex flex-col justify-between h-48 relative overflow-hidden bg-surface">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[12.5px] font-bold text-ink flex items-center gap-1.5">
@@ -614,8 +668,19 @@ function Security() {
 
 /* ------------------------------------------------------------------- page */
 
+function tabFromParam(value: string | null): Tab {
+  if (value === 'geofence' || value === 'attendance') return 'attendance'
+  if (value && TABS.some((t) => t.key === value)) return value as Tab
+  return 'company'
+}
+
 export default function SettingsPage() {
-  const [tab, setTab] = useState<Tab>('company')
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState<Tab>(() => tabFromParam(searchParams.get('tab')))
+
+  useEffect(() => {
+    setTab(tabFromParam(searchParams.get('tab')))
+  }, [searchParams])
   const user = useAuthStore((s) => s.user)
   const isOwner = user?.role === 'OWNER' || (user?.permissions?.includes('*') ?? false)
 
@@ -669,14 +734,23 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setTab(t.key)}
                     aria-current={active ? 'page' : undefined}
-                    className={`flex w-full items-center gap-2.5 rounded-ctl px-3.5 py-2.5 text-[13.5px] font-semibold whitespace-nowrap transition-all duration-200 cursor-pointer ${
+                    className={`relative flex w-full items-center gap-2.5 rounded-ctl px-3.5 py-2.5 text-[13.5px] font-semibold whitespace-nowrap transition-colors duration-200 cursor-pointer ${
                       active
-                        ? 'bg-pine text-white shadow-sm'
+                        ? 'text-white'
                         : 'text-muted hover:bg-wash hover:text-ink'
                     }`}
                   >
-                    <Icon size={15} className={active ? 'text-white' : 'text-muted'} />
-                    {t.label}
+                    {active && (
+                      <motion.span
+                        layoutId="settings-nav-highlight"
+                        transition={SLIDE}
+                        className="absolute inset-0 rounded-ctl bg-pine"
+                      />
+                    )}
+                    <span className="relative flex items-center gap-2.5">
+                      <Icon size={15} className={active ? 'text-white' : 'text-muted'} />
+                      {t.label}
+                    </span>
                   </button>
                 </li>
               )
@@ -689,22 +763,14 @@ export default function SettingsPage() {
         </nav>
 
         <div className="lg:col-span-3">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={tab}
-              initial={{ opacity: 0, x: 15 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -15 }}
-              transition={{ duration: 0.2 }}
-            >
-              {tab === 'company' && <CompanyProfile />}
-              {tab === 'attendance' && <AttendanceSettings />}
-              {tab === 'roles' && <RolesPermissions />}
-              {tab === 'notifications' && <Notifications />}
-              {tab === 'appearance' && <Appearance />}
-              {tab === 'security' && <Security />}
-            </motion.div>
-          </AnimatePresence>
+          <TabPanel tabKey={tab}>
+            {tab === 'company' && <CompanyProfile />}
+            {tab === 'attendance' && <AttendanceSettings />}
+            {tab === 'roles' && <RolesPermissions />}
+            {tab === 'notifications' && <Notifications />}
+            {tab === 'appearance' && <Appearance />}
+            {tab === 'security' && <Security />}
+          </TabPanel>
         </div>
       </div>
     </motion.div>

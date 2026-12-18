@@ -163,13 +163,13 @@ export default function SupportTicketsPage() {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-muted">
           CUSTOMER SERVICE & TICKETING
         </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#14201C] mt-1">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink mt-1">
           Support Tickets Queue
         </h1>
-        <p className="text-xs text-[#6B7770] mt-1">
+        <p className="text-xs text-muted mt-1">
           Multi-tenant inbound customer requests, staff resolution timeline, and internal engineering notes.
         </p>
       </div>
@@ -205,7 +205,7 @@ export default function SupportTicketsPage() {
             label="Resolved"
             value={stats.resolved + stats.closed}
             icon={CheckCircle2}
-            iconColor="text-[#3A8A55]"
+            iconColor="text-pine"
             iconBg="bg-emerald-50 border-emerald-100"
             subtitle="Historical resolutions"
           />
@@ -213,19 +213,19 @@ export default function SupportTicketsPage() {
       )}
 
       {/* Split Inbox Layout */}
-      <div className="bg-white rounded-3xl border border-[#E7EAE6] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[680px]">
+      <div className="bg-white rounded-3xl border border-hairline overflow-hidden grid grid-cols-1 lg:grid-cols-12 min-h-[680px]">
         {/* Left Column: Ticket List */}
-        <div className="lg:col-span-5 border-r border-[#E7EAE6] flex flex-col bg-[#F8F9F7]/40">
+        <div className="lg:col-span-5 border-r border-hairline flex flex-col bg-paper/40">
           {/* Search & Status Filters */}
-          <div className="p-4 border-b border-[#E7EAE6] space-y-3 bg-white">
+          <div className="p-4 border-b border-hairline space-y-3 bg-white">
             <form onSubmit={handleSearchSubmit} className="relative">
-              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#6B7770]" />
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
               <input
                 type="text"
                 placeholder="Search ticket #, subject, text..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55]"
+                className="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-hairline bg-paper focus:bg-white focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
               />
             </form>
 
@@ -242,8 +242,8 @@ export default function SupportTicketsPage() {
                   onClick={() => setStatusFilter(tab.key)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold tracking-tight transition-colors cursor-pointer ${
                     statusFilter === tab.key
-                      ? 'bg-[#0F2D2A] text-white'
-                      : 'bg-[#F8F9F7] text-[#6B7770] hover:bg-gray-200'
+                      ? 'bg-pine-deep text-white'
+                      : 'bg-paper text-muted hover:bg-gray-200'
                   }`}
                 >
                   {tab.label}
@@ -251,13 +251,13 @@ export default function SupportTicketsPage() {
               ))}
             </div>
 
-            <div className="flex items-center justify-between text-[11px] text-[#6B7770] pt-1">
+            <div className="flex items-center justify-between text-[11px] text-muted pt-1">
               <div className="flex items-center gap-2">
                 <span>Priority:</span>
                 <select
                   value={priorityFilter}
                   onChange={(e) => setPriorityFilter(e.target.value)}
-                  className="bg-transparent font-semibold text-[#14201C] outline-none cursor-pointer"
+                  className="bg-transparent font-semibold text-ink outline-none cursor-pointer"
                 >
                   <option value="all">All Priorities</option>
                   <option value="urgent">Urgent</option>
@@ -272,7 +272,7 @@ export default function SupportTicketsPage() {
                 <select
                   value={categoryFilter}
                   onChange={(e) => setCategoryFilter(e.target.value)}
-                  className="bg-transparent font-semibold text-[#14201C] outline-none cursor-pointer"
+                  className="bg-transparent font-semibold text-ink outline-none cursor-pointer"
                 >
                   <option value="all">All Categories</option>
                   <option value="Billing">Billing</option>
@@ -286,11 +286,11 @@ export default function SupportTicketsPage() {
           </div>
 
           {/* Ticket Item Cards */}
-          <div className="flex-1 overflow-y-auto divide-y divide-[#E7EAE6]">
+          <div className="flex-1 overflow-y-auto divide-y divide-hairline">
             {isLoading ? (
-              <div className="p-8 text-center text-xs text-[#6B7770]">Loading tickets...</div>
+              <div className="p-8 text-center text-xs text-muted">Loading tickets...</div>
             ) : tickets.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#6B7770]">No tickets match the selected filters.</div>
+              <div className="p-8 text-center text-xs text-muted">No tickets match the selected filters.</div>
             ) : (
               tickets.map((t) => {
                 const isSelected = t.id === selectedTicketId;
@@ -307,7 +307,7 @@ export default function SupportTicketsPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-xs font-bold text-[#0F2D2A]">
+                        <span className="font-mono text-xs font-bold text-pine-deep">
                           {t.ticketNo}
                         </span>
                         <span
@@ -325,11 +325,11 @@ export default function SupportTicketsPage() {
                       <StatusPill status={t.status} />
                     </div>
 
-                    <div className="text-xs font-bold text-[#14201C] line-clamp-1">
+                    <div className="text-xs font-bold text-ink line-clamp-1">
                       {t.subject}
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-[#6B7770] pt-1">
+                    <div className="flex items-center justify-between text-[11px] text-muted pt-1">
                       <div className="flex items-center gap-1.5 truncate max-w-[200px]">
                         <Building2 className="w-3 h-3 shrink-0" />
                         <span className="truncate">{t.company.name}</span>
@@ -348,18 +348,18 @@ export default function SupportTicketsPage() {
           {selectedTicket ? (
             <>
               {/* Ticket Top Bar */}
-              <div className="p-5 border-b border-[#E7EAE6] bg-[#F8F9F7]/60 space-y-3">
+              <div className="p-5 border-b border-hairline bg-paper/60 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-sm font-bold text-[#0F2D2A]">
+                      <span className="font-mono text-sm font-bold text-pine-deep">
                         {selectedTicket.ticketNo}
                       </span>
                       <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold border border-emerald-200">
                         {selectedTicket.category}
                       </span>
                     </div>
-                    <h2 className="text-base font-bold text-[#14201C] mt-1">
+                    <h2 className="text-base font-bold text-ink mt-1">
                       {selectedTicket.subject}
                     </h2>
                   </div>
@@ -377,7 +377,7 @@ export default function SupportTicketsPage() {
                     {selectedTicket.status !== 'closed' ? (
                       <button
                         onClick={() => handleStatusChange('closed')}
-                        className="px-3 py-1.5 rounded-xl border border-[#E7EAE6] bg-white hover:bg-gray-50 text-xs font-semibold text-[#14201C] transition-colors flex items-center gap-1.5 cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl border border-hairline bg-white hover:bg-gray-50 text-xs font-semibold text-ink transition-colors flex items-center gap-1.5 cursor-pointer"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         Close
@@ -395,16 +395,16 @@ export default function SupportTicketsPage() {
                 </div>
 
                 {/* Company & Meta details row */}
-                <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-xs text-[#6B7770] pt-1">
+                <div className="flex flex-wrap items-center gap-y-2 gap-x-4 text-xs text-muted pt-1">
                   <div className="flex items-center gap-1.5">
-                    <Building2 className="w-3.5 h-3.5 text-[#3A8A55]" />
-                    <strong className="text-[#14201C]">{selectedTicket.company.name}</strong>
+                    <Building2 className="w-3.5 h-3.5 text-pine" />
+                    <strong className="text-ink">{selectedTicket.company.name}</strong>
                   </div>
                   <div>•</div>
                   <div className="flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5" />
                     <span>Raised by: </span>
-                    <strong className="text-[#14201C]">
+                    <strong className="text-ink">
                       {selectedTicket.raisedByName || selectedTicket.raisedByEmail || 'Company Admin'}
                     </strong>
                   </div>
@@ -414,7 +414,7 @@ export default function SupportTicketsPage() {
                     <select
                       value={selectedTicket.priority}
                       onChange={(e) => handlePriorityChange(e.target.value)}
-                      className="font-bold text-[#14201C] bg-white border border-[#E7EAE6] rounded-md px-1.5 py-0.5 text-xs outline-none cursor-pointer"
+                      className="font-bold text-ink bg-white border border-hairline rounded-md px-1.5 py-0.5 text-xs outline-none cursor-pointer"
                     >
                       <option value="low">Low</option>
                       <option value="medium">Medium</option>
@@ -462,17 +462,17 @@ export default function SupportTicketsPage() {
                       className={`flex flex-col ${isStaff ? 'items-end' : 'items-start'}`}
                     >
                       <div
-                        className={`max-w-[85%] rounded-2xl p-4 shadow-sm border ${
+                        className={`max-w-[85%] rounded-2xl p-4 border ${
                           isStaff
-                            ? 'bg-emerald-50/90 border-emerald-200 text-[#0F2D2A]'
-                            : 'bg-white border-[#E7EAE6] text-[#14201C]'
+                            ? 'bg-emerald-50/90 border-emerald-200 text-pine-deep'
+                            : 'bg-white border-hairline text-ink'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-4 mb-2 pb-1.5 border-b border-black/5 text-xs">
                           <span className="font-bold">
                             {msg.senderName} {isStaff && <span className="text-[10px] text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded ml-1">Staff</span>}
                           </span>
-                          <span className="text-[11px] text-[#6B7770]">
+                          <span className="text-[11px] text-muted">
                             {formatDateTimeIST(msg.createdAt)}
                           </span>
                         </div>
@@ -486,7 +486,7 @@ export default function SupportTicketsPage() {
               </div>
 
               {/* Composer Box */}
-              <div className="p-4 border-t border-[#E7EAE6] bg-[#F8F9F7] space-y-3">
+              <div className="p-4 border-t border-hairline bg-paper space-y-3">
                 {/* Mode Selector and Canned Responses */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -495,8 +495,8 @@ export default function SupportTicketsPage() {
                       onClick={() => setIsInternalNote(false)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                         !isInternalNote
-                          ? 'bg-[#3A8A55] text-white shadow-xs'
-                          : 'bg-white text-[#6B7770] border border-[#E7EAE6]'
+                          ? 'bg-pine text-white'
+                          : 'bg-white text-muted border border-hairline'
                       }`}
                     >
                       Reply to Customer
@@ -506,8 +506,8 @@ export default function SupportTicketsPage() {
                       onClick={() => setIsInternalNote(true)}
                       className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
                         isInternalNote
-                          ? 'bg-amber-600 text-white shadow-xs'
-                          : 'bg-white text-[#6B7770] border border-[#E7EAE6]'
+                          ? 'bg-amber-600 text-white'
+                          : 'bg-white text-muted border border-hairline'
                       }`}
                     >
                       <Lock className="w-3 h-3" />
@@ -521,7 +521,7 @@ export default function SupportTicketsPage() {
                         const val = e.target.value;
                         if (val) setReplyText(val);
                       }}
-                      className="text-xs text-[#6B7770] bg-white border border-[#E7EAE6] rounded-xl px-2.5 py-1.5 outline-none cursor-pointer"
+                      className="text-xs text-muted bg-white border border-hairline rounded-xl px-2.5 py-1.5 outline-none cursor-pointer"
                       defaultValue=""
                     >
                       <option value="" disabled>
@@ -552,11 +552,11 @@ export default function SupportTicketsPage() {
                       ? 'Write a private internal note for platform support/engineering...'
                       : 'Type your message to the customer workspace admin (notifies via email)...'
                   }
-                  className="w-full p-3 rounded-2xl border border-[#E7EAE6] text-xs bg-white focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55] leading-relaxed"
+                  className="w-full p-3 rounded-2xl border border-hairline text-xs bg-white focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine leading-relaxed"
                 />
 
                 <div className="flex items-center justify-between">
-                  <div className="text-[11px] text-[#6B7770]">
+                  <div className="text-[11px] text-muted">
                     Press <strong>Send</strong> to dispatch.
                   </div>
 
@@ -566,8 +566,8 @@ export default function SupportTicketsPage() {
                     onClick={handleSendReply}
                     className={`px-5 py-2 rounded-xl text-xs font-bold text-white transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50 ${
                       isInternalNote
-                        ? 'bg-amber-600 hover:bg-amber-700 shadow-sm'
-                        : 'bg-gradient-to-r from-[#52B183] to-[#3A8A55] hover:opacity-95 shadow-sm'
+                        ? 'bg-amber-600 hover:bg-amber-700'
+                        : 'bg-gradient-to-r from-pine to-pine hover:opacity-95'
                     }`}
                   >
                     <Send className="w-3.5 h-3.5" />

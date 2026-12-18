@@ -70,10 +70,10 @@ export default function SuperAdminDashboard() {
   return (
     <div className="space-y-6 pb-12">
       {/* 1. HERO CARD */}
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F2D2A] via-[#16403A] to-[#1F544D] text-white p-6 sm:p-8 shadow-xl border border-emerald-900/40">
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-pine-deep via-pine-deep to-[#1F544D] text-white p-6 sm:p-8 shadow-xl border border-emerald-900/40">
         {/* Subtle decorative circles */}
         <div className="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute right-32 -bottom-20 w-80 h-80 rounded-full bg-[#C9A24B]/10 blur-3xl pointer-events-none" />
+        <div className="absolute right-32 -bottom-20 w-80 h-80 rounded-full bg-gold/10 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div className="max-w-2xl">
@@ -101,7 +101,7 @@ export default function SuperAdminDashboard() {
               type="button"
               onClick={() => fetchStats(true)}
               disabled={isRefreshing}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 active:bg-white/20 text-white text-xs font-semibold backdrop-blur-sm border border-white/15 transition-all shadow-sm cursor-pointer disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 active:bg-white/20 text-white text-xs font-semibold backdrop-blur-sm border border-white/15 transition-all cursor-pointer disabled:opacity-50"
             >
               <RotateCw className={`w-3.5 h-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
               <span>{isRefreshing ? 'Refreshing...' : 'Refresh'}</span>
@@ -109,7 +109,7 @@ export default function SuperAdminDashboard() {
 
             <Link
               to="/superadmin/companies/new"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] hover:from-[#439c71] hover:to-[#327749] text-white text-xs font-semibold shadow-md transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pine to-pine hover:from-[#439c71] hover:to-pine-deep text-white text-xs font-semibold transition-all cursor-pointer"
             >
               <PlusCircle className="w-4 h-4" />
               <span>Add Company</span>
@@ -119,68 +119,68 @@ export default function SuperAdminDashboard() {
       </div>
 
       {/* 2. QUICK ACTIONS LAUNCHPAD */}
-      <div className="bg-white rounded-2xl border border-[#E7EAE6] p-4 shadow-sm">
-        <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770] mb-3 px-1">
+      <div className="bg-white rounded-2xl border border-hairline p-4">
+        <div className="text-[11px] font-bold uppercase tracking-wider text-muted mb-3 px-1">
           Quick Launchpad
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <Link
             to="/superadmin/companies/new"
-            className="flex items-center gap-3 p-3 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] hover:bg-emerald-50/50 hover:border-[#3A8A55]/30 hover:shadow-xs transition-all group"
+            className="flex items-center gap-3 p-3 rounded-xl border border-hairline bg-paper hover:bg-emerald-50/50 hover:border-pine/30 hover:shadow-xs transition-all group"
           >
-            <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-[#3A8A55] flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+            <div className="w-9 h-9 rounded-lg bg-emerald-500/10 text-pine flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <Building2 className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-[#14201C] group-hover:text-[#3A8A55] transition-colors truncate">
+              <div className="text-xs font-bold text-ink group-hover:text-pine transition-colors truncate">
                 Add Company
               </div>
-              <div className="text-[11px] text-[#6B7770] truncate">Provision workspace</div>
+              <div className="text-[11px] text-muted truncate">Provision workspace</div>
             </div>
           </Link>
 
           <Link
             to="/superadmin/communication/announcements"
-            className="flex items-center gap-3 p-3 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] hover:bg-amber-50/50 hover:border-amber-500/30 hover:shadow-xs transition-all group"
+            className="flex items-center gap-3 p-3 rounded-xl border border-hairline bg-paper hover:bg-amber-50/50 hover:border-amber-500/30 hover:shadow-xs transition-all group"
           >
             <div className="w-9 h-9 rounded-lg bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <Megaphone className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-[#14201C] group-hover:text-amber-700 transition-colors truncate">
+              <div className="text-xs font-bold text-ink group-hover:text-amber-700 transition-colors truncate">
                 Send Announcement
               </div>
-              <div className="text-[11px] text-[#6B7770] truncate">Broadcast alert</div>
+              <div className="text-[11px] text-muted truncate">Broadcast alert</div>
             </div>
           </Link>
 
           <Link
             to="/superadmin/invoices"
-            className="flex items-center gap-3 p-3 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] hover:bg-indigo-50/50 hover:border-indigo-500/30 hover:shadow-xs transition-all group"
+            className="flex items-center gap-3 p-3 rounded-xl border border-hairline bg-paper hover:bg-indigo-50/50 hover:border-indigo-500/30 hover:shadow-xs transition-all group"
           >
             <div className="w-9 h-9 rounded-lg bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <FileSpreadsheet className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-[#14201C] group-hover:text-indigo-700 transition-colors truncate">
+              <div className="text-xs font-bold text-ink group-hover:text-indigo-700 transition-colors truncate">
                 Create Invoice
               </div>
-              <div className="text-[11px] text-[#6B7770] truncate">Billing & payments</div>
+              <div className="text-[11px] text-muted truncate">Billing & payments</div>
             </div>
           </Link>
 
           <Link
             to="/superadmin/support"
-            className="flex items-center gap-3 p-3 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] hover:bg-rose-50/50 hover:border-rose-500/30 hover:shadow-xs transition-all group"
+            className="flex items-center gap-3 p-3 rounded-xl border border-hairline bg-paper hover:bg-rose-50/50 hover:border-rose-500/30 hover:shadow-xs transition-all group"
           >
             <div className="w-9 h-9 rounded-lg bg-rose-500/10 text-rose-600 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
               <Headphones className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <div className="text-xs font-bold text-[#14201C] group-hover:text-rose-700 transition-colors truncate">
+              <div className="text-xs font-bold text-ink group-hover:text-rose-700 transition-colors truncate">
                 View Tickets
               </div>
-              <div className="text-[11px] text-[#6B7770] truncate">Support desk</div>
+              <div className="text-[11px] text-muted truncate">Support desk</div>
             </div>
           </Link>
         </div>
@@ -201,7 +201,7 @@ export default function SuperAdminDashboard() {
           value={isLoading ? '—' : kpi?.totalCompanies ?? 0}
           icon={Building2}
           iconBg="bg-emerald-50 border-emerald-100"
-          iconColor="text-[#3A8A55]"
+          iconColor="text-pine"
           subtitle="All onboarded organizations"
           onClick={() => navigate('/superadmin/companies')}
         />
@@ -226,7 +226,7 @@ export default function SuperAdminDashboard() {
           value={isLoading ? '—' : formatINR(kpi?.mrr)}
           icon={CreditCard}
           iconBg="bg-amber-50 border-amber-100"
-          iconColor="text-[#C9A24B]"
+          iconColor="text-gold"
           subtitle="Fleet MRR run-rate"
           trend={{ value: 'Fleet live', isPositive: true }}
           onClick={() => navigate('/superadmin/subscriptions')}
@@ -261,10 +261,10 @@ export default function SuperAdminDashboard() {
 
       {/* SECONDARY ROW OF MINI STATS */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl border border-[#E7EAE6] p-4 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-hairline p-4 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">Trial Companies</div>
-            <div className="font-display text-2xl font-extrabold text-[#14201C] mt-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Trial Companies</div>
+            <div className="font-display text-2xl font-extrabold text-ink mt-1">
               {isLoading ? '—' : kpi?.trialCompanies ?? 0}
             </div>
           </div>
@@ -273,10 +273,10 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E7EAE6] p-4 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-hairline p-4 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">Suspended / Inactive</div>
-            <div className="font-display text-2xl font-extrabold text-[#14201C] mt-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Suspended / Inactive</div>
+            <div className="font-display text-2xl font-extrabold text-ink mt-1">
               {isLoading ? '—' : kpi?.suspendedCompanies ?? 0}
             </div>
           </div>
@@ -285,22 +285,22 @@ export default function SuperAdminDashboard() {
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E7EAE6] p-4 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-hairline p-4 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">Open Tickets</div>
-            <div className="font-display text-2xl font-extrabold text-[#14201C] mt-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Open Tickets</div>
+            <div className="font-display text-2xl font-extrabold text-ink mt-1">
               {isLoading ? '—' : kpi?.openTickets ?? 0}
             </div>
           </div>
-          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#3A8A55] flex items-center justify-center font-bold text-xs border border-emerald-100">
+          <div className="w-8 h-8 rounded-lg bg-emerald-50 text-pine flex items-center justify-center font-bold text-xs border border-emerald-100">
             TK
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-[#E7EAE6] p-4 flex items-center justify-between">
+        <div className="bg-white rounded-2xl border border-hairline p-4 flex items-center justify-between">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">New Enquiries</div>
-            <div className="font-display text-2xl font-extrabold text-[#14201C] mt-1">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-muted">New Enquiries</div>
+            <div className="font-display text-2xl font-extrabold text-ink mt-1">
               {isLoading ? '—' : kpi?.newEnquiries ?? 0}
             </div>
           </div>
@@ -328,16 +328,16 @@ export default function SuperAdminDashboard() {
                     const heightPercent = Math.max(12, Math.round((item.count / maxVal) * 100));
                     return (
                       <div key={idx} className="flex-1 flex flex-col items-center gap-2 group">
-                        <span className="text-[10px] font-bold text-[#6B7770] opacity-0 group-hover:opacity-100 transition-opacity">
+                        <span className="text-[10px] font-bold text-muted opacity-0 group-hover:opacity-100 transition-opacity">
                           {item.count}
                         </span>
                         <div className="w-full max-w-[40px] bg-emerald-50 rounded-t-lg relative flex items-end h-full">
                           <div
                             style={{ height: `${heightPercent}%` }}
-                            className="w-full bg-gradient-to-t from-[#3A8A55] to-[#52B183] rounded-t-lg transition-all duration-500 group-hover:brightness-110 shadow-xs"
+                            className="w-full bg-gradient-to-t from-pine to-pine rounded-t-lg transition-all duration-500 group-hover:brightness-110"
                           />
                         </div>
-                        <span className="text-[11px] font-medium text-[#6B7770] truncate max-w-full">
+                        <span className="text-[11px] font-medium text-muted truncate max-w-full">
                           {item.month}
                         </span>
                       </div>
@@ -347,7 +347,7 @@ export default function SuperAdminDashboard() {
               </div>
             </div>
           ) : (
-            <div className="text-xs text-[#6B7770]">No trend data available</div>
+            <div className="text-xs text-muted">No trend data available</div>
           )}
         </ChartCard>
 
@@ -389,10 +389,10 @@ export default function SuperAdminDashboard() {
                   })()}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                  <span className="font-display text-xl font-bold text-[#14201C]">
+                  <span className="font-display text-xl font-bold text-ink">
                     {data.charts.planDistribution.reduce((acc, curr) => acc + curr.count, 0)}
                   </span>
-                  <span className="text-[10px] text-[#6B7770] uppercase font-bold tracking-wider">Plans</span>
+                  <span className="text-[10px] text-muted uppercase font-bold tracking-wider">Plans</span>
                 </div>
               </div>
 
@@ -404,14 +404,14 @@ export default function SuperAdminDashboard() {
                       className="w-3 h-3 rounded-full shrink-0"
                       style={{ backgroundColor: slice.color }}
                     />
-                    <span className="font-medium text-[#14201C]">{slice.name}</span>
-                    <span className="text-[#6B7770] font-semibold ml-auto">{slice.count}</span>
+                    <span className="font-medium text-ink">{slice.name}</span>
+                    <span className="text-muted font-semibold ml-auto">{slice.count}</span>
                   </div>
                 ))}
               </div>
             </div>
           ) : (
-            <div className="text-xs text-[#6B7770]">No plan data available</div>
+            <div className="text-xs text-muted">No plan data available</div>
           )}
         </ChartCard>
 
@@ -434,9 +434,9 @@ export default function SuperAdminDashboard() {
                         <div
                           title={`${item.month}: ${formatINR(item.revenue)}`}
                           style={{ height: `${heightPercent}%` }}
-                          className="w-full max-w-[20px] bg-gradient-to-t from-[#C9A24B] to-[#E3C379] rounded-t-sm transition-all duration-500 group-hover:brightness-110 shadow-xs cursor-pointer"
+                          className="w-full max-w-[20px] bg-gradient-to-t from-gold to-[#E3C379] rounded-t-sm transition-all duration-500 group-hover:brightness-110 cursor-pointer"
                         />
-                        <span className="text-[10px] text-[#6B7770] truncate max-w-full">
+                        <span className="text-[10px] text-muted truncate max-w-full">
                           {item.month}
                         </span>
                       </div>
@@ -446,7 +446,7 @@ export default function SuperAdminDashboard() {
               </div>
             </div>
           ) : (
-            <div className="text-xs text-[#6B7770]">No revenue records yet</div>
+            <div className="text-xs text-muted">No revenue records yet</div>
           )}
         </ChartCard>
       </div>
@@ -454,46 +454,46 @@ export default function SuperAdminDashboard() {
       {/* 5. BOTTOM SECTION: EXPIRING SOON & RECENT ACTIVITY */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Expiring Soon List (Next 15 days) */}
-        <div className="bg-white rounded-2xl border border-[#E7EAE6] p-5 sm:p-6 shadow-sm">
+        <div className="bg-white rounded-2xl border border-hairline p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#14201C] tracking-tight flex items-center gap-2">
+              <h3 className="font-display text-lg font-bold text-ink tracking-tight flex items-center gap-2">
                 <Clock className="w-4 h-4 text-amber-600" />
                 <span>Expiring Soon</span>
               </h3>
-              <p className="text-xs text-[#6B7770] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Subscriptions due for renewal or trial ending within 15 days
               </p>
             </div>
             <Link
               to="/superadmin/subscriptions/expiring"
-              className="text-xs font-semibold text-[#3A8A55] hover:text-[#327749] flex items-center gap-1"
+              className="text-xs font-semibold text-pine hover:text-pine-deep flex items-center gap-1"
             >
               <span>View all</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="divide-y divide-[#E7EAE6]">
+          <div className="divide-y divide-hairline">
             {data?.expiringSoonList && data.expiringSoonList.length > 0 ? (
               data.expiringSoonList.map((sub) => {
                 const badge = getDaysLeftBadge(sub.daysLeft);
                 return (
                   <div
                     key={sub.id}
-                    className="py-3 flex items-center justify-between gap-3 hover:bg-[#F8F9F7] px-2 rounded-xl transition-colors"
+                    className="py-3 flex items-center justify-between gap-3 hover:bg-paper px-2 rounded-xl transition-colors"
                   >
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Link
                           to={`/superadmin/companies/${sub.companyId}`}
-                          className="font-semibold text-sm text-[#14201C] hover:text-[#3A8A55] truncate"
+                          className="font-semibold text-sm text-ink hover:text-pine truncate"
                         >
                           {sub.companyName}
                         </Link>
                         <PlanBadge plan={sub.planKey} size="sm" />
                       </div>
-                      <div className="text-xs text-[#6B7770] mt-0.5 flex items-center gap-2">
+                      <div className="text-xs text-muted mt-0.5 flex items-center gap-2">
                         <span>Ends {formatDateIST(sub.endDate)}</span>
                         <span>•</span>
                         <span className="font-mono text-[11px]">/{sub.slug}</span>
@@ -514,7 +514,7 @@ export default function SuperAdminDashboard() {
                       </span>
                       <Link
                         to={`/superadmin/companies/${sub.companyId}`}
-                        className="px-2.5 py-1 rounded-lg border border-[#E7EAE6] text-xs font-semibold text-[#14201C] hover:bg-white hover:border-[#3A8A55]/40 transition-colors"
+                        className="px-2.5 py-1 rounded-lg border border-hairline text-xs font-semibold text-ink hover:bg-white hover:border-pine/40 transition-colors"
                       >
                         View
                       </Link>
@@ -523,7 +523,7 @@ export default function SuperAdminDashboard() {
                 );
               })
             ) : (
-              <div className="py-8 text-center text-xs text-[#6B7770]">
+              <div className="py-8 text-center text-xs text-muted">
                 No subscriptions expiring in the next 15 days. All fleet accounts healthy!
               </div>
             )}
@@ -531,44 +531,44 @@ export default function SuperAdminDashboard() {
         </div>
 
         {/* Recent Activity Feed */}
-        <div className="bg-white rounded-2xl border border-[#E7EAE6] p-5 sm:p-6 shadow-sm">
+        <div className="bg-white rounded-2xl border border-hairline p-5 sm:p-6">
           <div className="flex items-center justify-between gap-3 mb-4">
             <div>
-              <h3 className="font-display text-lg font-bold text-[#14201C] tracking-tight flex items-center gap-2">
-                <Activity className="w-4 h-4 text-[#3A8A55]" />
+              <h3 className="font-display text-lg font-bold text-ink tracking-tight flex items-center gap-2">
+                <Activity className="w-4 h-4 text-pine" />
                 <span>Recent Platform Activity</span>
               </h3>
-              <p className="text-xs text-[#6B7770] mt-0.5">
+              <p className="text-xs text-muted mt-0.5">
                 Audit logs and events recorded across platform operations
               </p>
             </div>
             <Link
               to="/superadmin/audit-logs"
-              className="text-xs font-semibold text-[#3A8A55] hover:text-[#327749] flex items-center gap-1"
+              className="text-xs font-semibold text-pine hover:text-pine-deep flex items-center gap-1"
             >
               <span>Full audit</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
-          <div className="divide-y divide-[#E7EAE6]">
+          <div className="divide-y divide-hairline">
             {data?.recentActivity && data.recentActivity.length > 0 ? (
               data.recentActivity.map((log) => (
                 <div
                   key={log.id}
-                  className="py-3 flex items-start gap-3 hover:bg-[#F8F9F7] px-2 rounded-xl transition-colors"
+                  className="py-3 flex items-start gap-3 hover:bg-paper px-2 rounded-xl transition-colors"
                 >
-                  <div className="w-7 h-7 rounded-lg bg-emerald-50 text-[#3A8A55] border border-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
+                  <div className="w-7 h-7 rounded-lg bg-emerald-50 text-pine border border-emerald-100 flex items-center justify-center shrink-0 mt-0.5">
                     <Shield className="w-3.5 h-3.5" />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="text-xs font-semibold text-[#14201C] flex items-center gap-2">
-                      <span className="font-mono text-[#3A8A55]">{log.action}</span>
-                      <span className="text-[11px] text-[#6B7770] font-normal">
+                    <div className="text-xs font-semibold text-ink flex items-center gap-2">
+                      <span className="font-mono text-pine">{log.action}</span>
+                      <span className="text-[11px] text-muted font-normal">
                         by {log.actor?.name || log.actor?.email || 'System'}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#6B7770] mt-0.5 flex items-center gap-2">
+                    <div className="text-[11px] text-muted mt-0.5 flex items-center gap-2">
                       <span>{formatDateTimeIST(log.createdAt)}</span>
                       {log.ip && (
                         <>
@@ -581,7 +581,7 @@ export default function SuperAdminDashboard() {
                 </div>
               ))
             ) : (
-              <div className="py-8 text-center text-xs text-[#6B7770]">
+              <div className="py-8 text-center text-xs text-muted">
                 No recent platform audit events logged yet.
               </div>
             )}

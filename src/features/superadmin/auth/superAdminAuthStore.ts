@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { hasBackend } from '@/config/env';
 import {
+  clearSuperAdminToken,
+  rememberSuperAdminToken,
   superAdminApiClient,
   superAdminErrorMessage,
 } from '../services/superAdminApiClient';
@@ -65,6 +67,7 @@ export const useSuperAdminAuthStore = create<SuperAdminAuthState>()(
           }
 
           const user = res.data.user;
+          rememberSuperAdminToken(res.data.token);
           set({
             user,
             isAuthenticated: true,
@@ -91,6 +94,7 @@ export const useSuperAdminAuthStore = create<SuperAdminAuthState>()(
           }>('/api/superadmin/auth/verify-2fa', { tempToken, code });
 
           const user = res.data.user;
+          rememberSuperAdminToken(res.data.token);
           set({
             user,
             isAuthenticated: true,
@@ -187,6 +191,7 @@ export const useSuperAdminAuthStore = create<SuperAdminAuthState>()(
       },
 
       clearSession: () => {
+        clearSuperAdminToken()
         set({
           user: null,
           isAuthenticated: false,

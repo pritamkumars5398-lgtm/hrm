@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { clearAuthToken } from '@/services/apiClient'
 import { authService, type Role, type User } from '@/services/authService'
 
 /** A single company membership returned by the backend. */
@@ -81,11 +82,9 @@ type AuthState = {
 export function deriveRole(permissions: string[], jobTitle?: string): Role {
   if (permissions.includes('*')) return 'OWNER'
 
+  // A job title never grants owner rights: only full access (`*`) does.
   const normTitle = (jobTitle || '').trim().toLowerCase()
-  if (normTitle.includes('owner') || normTitle.includes('founder') || normTitle.includes('ceo')) {
-    return 'OWNER'
-  }
-  if (normTitle.includes('hr')) {
+  if (/\bhr\b/.test(normTitle) || normTitle.includes('human resources')) {
     return 'HR'
   }
   if (normTitle.includes('manager') || normTitle.includes('lead')) {
@@ -171,7 +170,7 @@ export const useAuthStore = create<AuthState>()(
               activeOrganizationId: organizationId,
               organizationId,
               permissions: mem ? mem.permissions : state.user.permissions,
-              role: mem ? deriveRole(mem.permissions) : state.user.role,
+              role: mem ? deriveRole(mem.permissions, mem.jobTitle) : state.user.role,
               jobTitle: mem ? mem.jobTitle : state.user.jobTitle,
             },
           }
@@ -222,7 +221,7 @@ export const useAuthStore = create<AuthState>()(
               activeOrganizationId: next?.organizationId ?? null,
               organizationId: next?.organizationId ?? null,
               permissions: next?.permissions ?? state.user.permissions,
-              role: next ? deriveRole(next.permissions) : state.user.role,
+              role: next ? deriveRole(next.permissions, next.jobTitle) : state.user.role,
               jobTitle: next?.jobTitle ?? state.user.jobTitle,
             },
           }
@@ -239,10 +238,12 @@ export const useAuthStore = create<AuthState>()(
         // The cookie is httpOnly, so only the server can clear it — dropping local
         // state alone would leave a valid session sitting in the browser.
         await authService.logout()
+        clearAuthToken()
         set({ user: null, isAuthenticated: false })
       },
 
       clearSession: () => {
+        clearAuthToken()
         for (let i = sessionStorage.length - 1; i >= 0; i--) {
           const key = sessionStorage.key(i)
           if (key && key.startsWith('welcome_shown_')) {

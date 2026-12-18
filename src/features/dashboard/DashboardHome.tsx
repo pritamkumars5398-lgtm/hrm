@@ -10,10 +10,18 @@ import {
   Activity,
   Star,
   Info,
+  Megaphone,
+  FormInput,
+  Briefcase,
+  Laptop,
+  CreditCard,
+  ClipboardCheck,
+  FileText,
+  type LucideIcon,
 } from 'lucide-react'
 import Button from '@/shared/components/Button'
 import { useAuthStore } from '@/features/auth/store/authStore'
-import { hasPermission } from '@/shared/config/navigation'
+import { canAccess, hasPermission } from '@/shared/config/navigation'
 import { timeAgo } from '@/shared/utils/timeAgo'
 import { useAttendanceStore } from '@/features/attendance/store/attendanceStore'
 import CheckInOutCard from '@/features/attendance/components/CheckInOutCard'
@@ -45,6 +53,17 @@ const ACTIVITY_ICON = {
   performance: Target,
 } as const
 
+/** Shortcuts to modules with a working backend, shown only to people who can open them. */
+const LAUNCHPAD: Array<{ to: string; label: string; Icon: LucideIcon; tone: string; allowed: (p: string[]) => boolean }> = [
+  { to: '/dashboard/approvals', label: 'Approvals', Icon: ClipboardCheck, tone: 'bg-emerald-50 text-emerald-600', allowed: (p) => canAccess(p, 'approvals') },
+  { to: '/dashboard/announcements', label: 'Send alert', Icon: Megaphone, tone: 'bg-emerald-50 text-emerald-600', allowed: (p) => p.includes('*') || hasPermission(p, 'employees.manage') },
+  { to: '/dashboard/forms', label: 'Forms', Icon: FormInput, tone: 'bg-indigo-50 text-indigo-600', allowed: (p) => hasPermission(p, 'forms.manage') },
+  { to: '/dashboard/recruitment', label: 'Recruitment', Icon: Briefcase, tone: 'bg-emerald-50 text-emerald-600', allowed: (p) => canAccess(p, 'recruitment') },
+  { to: '/dashboard/assets', label: 'Assets', Icon: Laptop, tone: 'bg-blue-50 text-blue-600', allowed: (p) => canAccess(p, 'assets') },
+  { to: '/dashboard/expenses', label: 'Expenses', Icon: CreditCard, tone: 'bg-amber-50 text-amber-600', allowed: (p) => canAccess(p, 'expenses') },
+  { to: '/dashboard/documents', label: 'Documents', Icon: FileText, tone: 'bg-purple-50 text-purple-600', allowed: (p) => canAccess(p, 'documents') },
+]
+
 function greetingFor(hour: number): string {
   if (hour < 12) return 'Good morning'
   if (hour < 18) return 'Good afternoon'
@@ -54,7 +73,7 @@ function greetingFor(hour: number): string {
 
 function StatSkeleton() {
   return (
-    <div className="rounded-card border border-hairline bg-surface p-3 h-[104px] flex flex-col gap-2 animate-pulse">
+    <div className="rounded-card bg-surface p-3 h-[104px] flex flex-col gap-2 animate-pulse">
       <div className="size-8 rounded-full bg-wash shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="h-2.5 w-14 rounded bg-wash" />
@@ -120,7 +139,7 @@ export default function DashboardHome() {
     checkOut,
   } = useAttendanceStore()
 
-  const isOwner = user?.role === 'OWNER' || (user?.permissions?.includes('*') ?? false)
+  const isOwner = user?.permissions?.includes('*') ?? false
   const viewer = { permissions: user?.permissions ?? [], name: user?.name ?? '' }
 
   useEffect(() => {
@@ -140,6 +159,7 @@ export default function DashboardHome() {
   const statsToShow = data?.stats ?? []
   const canSeeAttendanceOverview = hasPermission(user.permissions, 'attendance.manage')
   const canSeeLeaveOverview = hasPermission(user.permissions, 'leave.approve')
+  const launchpad = LAUNCHPAD.filter((item) => item.allowed(user.permissions))
 
   return (
     <div className="space-y-6">
@@ -147,7 +167,7 @@ export default function DashboardHome() {
       <PlatformAnnouncementBanner />
 
       {/* Welcome Banner Card */}
-      <div className="rounded-card border border-hairline bg-surface p-6 flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
+      <div className="rounded-card bg-surface p-6 flex flex-col md:flex-row items-center justify-between gap-6 overflow-hidden">
         <div className="flex-1 space-y-4 text-left">
           <div>
             <p className="text-[12px] font-semibold text-muted/70 uppercase tracking-wider mb-0.5">Welcome Back</p>
@@ -186,46 +206,29 @@ export default function DashboardHome() {
 
       <OnboardingChecklistCard />
 
-      {/* Enterprise Operations Quick Access Grid */}
-      <div className="bg-wash/40 p-4 rounded-card border border-hairline space-y-3">
-        <div className="flex items-center justify-between">
+      {/* Quick links — only modules this person can open */}
+      {launchpad.length > 0 && (
+        <div className="bg-wash/40 p-4 rounded-card space-y-3">
           <span className="text-[11px] font-extrabold uppercase tracking-wider text-muted">
-            Enterprise Operations & Custom Tools Launchpad
+            Quick links
           </span>
-          <span className="text-emerald-700 text-[11px] font-bold">100% Operational</span>
-        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-7 gap-2.5 text-xs">
-          <Link to="/dashboard/announcements" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
-            <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600 font-bold">📢</span>
-            <span>Send Alert</span>
-          </Link>
-          <Link to="/dashboard/forms" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
-            <span className="p-2 rounded-lg bg-indigo-50 text-indigo-600 font-bold">📝</span>
-            <span>Form Builder</span>
-          </Link>
-          <Link to="/dashboard/recruitment" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
-            <span className="p-2 rounded-lg bg-emerald-50 text-emerald-600 font-bold">💼</span>
-            <span>Recruitment ATS</span>
-          </Link>
-          <Link to="/dashboard/lms" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
-            <span className="p-2 rounded-lg bg-purple-50 text-purple-600 font-bold">🎓</span>
-            <span>LMS Academy</span>
-          </Link>
-          <Link to="/dashboard/assets" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
-            <span className="p-2 rounded-lg bg-blue-50 text-blue-600 font-bold">💻</span>
-            <span>Asset Control</span>
-          </Link>
-          <Link to="/dashboard/expenses" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
-            <span className="p-2 rounded-lg bg-amber-50 text-amber-600 font-bold">💳</span>
-            <span>Expense Claims</span>
-          </Link>
-          <Link to="/dashboard/ai-copilot" className="bg-white p-3 rounded-xl border border-hairline shadow-2xs hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink">
-            <span className="p-2 rounded-lg bg-pink-50 text-pink-600 font-bold">✨</span>
-            <span>AI HR Copilot</span>
-          </Link>
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 text-xs">
+            {launchpad.map(({ to, label, Icon, tone }) => (
+              <Link
+                key={to}
+                to={to}
+                className="bg-white p-3 rounded-xl border border-hairline hover:border-emerald-500 hover:shadow-xs transition flex flex-col items-center text-center gap-1.5 font-semibold text-ink"
+              >
+                <span className={`p-2 rounded-lg ${tone}`}>
+                  <Icon size={16} aria-hidden="true" />
+                </span>
+                <span>{label}</span>
+              </Link>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       {status === 'error' && (
         <div className="flex items-start gap-3 rounded-card border border-clay/30 bg-clay/5 p-5">
@@ -252,7 +255,7 @@ export default function DashboardHome() {
                 const style = getStatStyle(stat.id, stat.label)
                 const StatIcon = style.Icon
                 return (
-                  <div key={stat.id} className="group relative rounded-card border border-hairline bg-surface p-3 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-hairline-strong overflow-hidden h-[104px]">
+                  <div key={stat.id} className="group relative rounded-card bg-surface p-3 flex flex-col justify-between transition-all duration-300 hover:-translate-y-1 hover:shadow-lg hover:border-hairline-strong overflow-hidden h-[104px]">
                     <div className="flex items-start justify-between w-full">
                       <div className={`p-2 rounded-full shrink-0 flex items-center justify-center transition-transform duration-300 group-hover:scale-105 ${style.iconBg}`}>
                         <StatIcon className={`size-4 ${style.iconColor}`} />
@@ -282,7 +285,7 @@ export default function DashboardHome() {
           <div className="grid gap-4 lg:grid-cols-5">
             {/* Attendance Chart — real check-ins, last 7 days */}
             {canSeeAttendanceOverview && (
-              <div className="lg:col-span-3 rounded-card border border-hairline bg-surface p-4 flex flex-col justify-between relative">
+              <div className="lg:col-span-3 rounded-card bg-surface p-4 flex flex-col justify-between relative">
                 <div className="flex items-center justify-between border-b border-hairline pb-3">
                   <div className="flex items-center gap-1.5">
                     <h2 className="text-[14px] font-semibold text-ink">Attendance Overview</h2>
@@ -334,7 +337,7 @@ export default function DashboardHome() {
               let cumulative = 0
 
               return (
-                <div className="lg:col-span-2 rounded-card border border-hairline bg-surface p-4 flex flex-col justify-between">
+                <div className="lg:col-span-2 rounded-card bg-surface p-4 flex flex-col justify-between">
                   <div className="flex items-center justify-between border-b border-hairline pb-3">
                     <div className="flex items-center gap-1.5">
                       <h2 className="text-[14px] font-semibold text-ink">Leave Overview</h2>
@@ -410,7 +413,7 @@ export default function DashboardHome() {
           {/* Activity / Upcoming Leave / Check In Grid */}
           <div className="grid gap-4 lg:grid-cols-3">
             {/* Recent Activity */}
-            <div className="rounded-card border border-hairline bg-surface p-4 flex flex-col justify-between">
+            <div className="rounded-card bg-surface p-4 flex flex-col justify-between">
               <div>
                 <div className="flex items-center justify-between border-b border-hairline pb-3">
                   <h2 className="text-[14px] font-semibold text-ink">Recent Activity</h2>
@@ -465,7 +468,7 @@ export default function DashboardHome() {
 
             {/* Upcoming Leave — real approved leave, not fake calendar events */}
             {canSeeLeaveOverview && (
-              <div className="rounded-card border border-hairline bg-surface p-4 flex flex-col justify-between">
+              <div className="rounded-card bg-surface p-4 flex flex-col justify-between">
                 <div>
                   <div className="flex items-center justify-between border-b border-hairline pb-3">
                     <h2 className="text-[14px] font-semibold text-ink">Upcoming Leave</h2>

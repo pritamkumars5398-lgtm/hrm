@@ -4,13 +4,16 @@ import { Sparkles } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { hasPermission } from '@/shared/config/navigation'
+import { Tabs, TabPanel } from '@/shared/components/Tabs'
 import SalaryStructuresView from './components/SalaryStructuresView'
 import MonthlyPayrollView from './components/MonthlyPayrollView'
+import PayrollRunView from './components/PayrollRunView'
 
 const TABS = [
   { key: 'salary', label: 'Salary structures' },
   { key: 'monthly', label: 'Monthly payroll' },
-  { key: 'fnf', label: 'F&F Settlement & Salary Advances' },
+  { key: 'run', label: 'Payroll run' },
+  { key: 'fnf', label: 'F&F settlement' },
 ] as const
 
 export default function PayrollPage() {
@@ -18,9 +21,10 @@ export default function PayrollPage() {
   const canManage = hasPermission(user.permissions, 'payroll.manage')
   const [searchParams] = useSearchParams()
   // Coming back from a payslip page (?tab=monthly) should land on the tab you left, not reset to the first one.
-  const [tab, setTab] = useState<(typeof TABS)[number]['key']>(
-    searchParams.get('tab') === 'monthly' ? 'monthly' : 'salary',
-  )
+  const [tab, setTab] = useState<(typeof TABS)[number]['key']>(() => {
+    const wanted = searchParams.get('tab')
+    return TABS.find((t) => t.key === wanted)?.key ?? 'salary'
+  })
 
   return (
     <motion.div
@@ -39,46 +43,26 @@ export default function PayrollPage() {
           </span>
         </div>
         <p className="mt-1.5 text-[14px] text-muted">
-          Salary components, monthly earnings, loans & advances, statutory deductions, and Full & Final settlements.
+          Salary structures, monthly payslips and the month's payroll run.
         </p>
       </div>
 
-      <div className="flex items-center gap-1 border-b border-hairline">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setTab(t.key)}
-            aria-pressed={tab === t.key}
-            className={`px-3 py-2 text-[13.5px] font-medium transition-colors cursor-pointer border-b-2 -mb-px ${
-              tab === t.key
-                ? 'border-pine text-pine-deep font-semibold'
-                : 'border-transparent text-muted hover:text-ink'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      <Tabs tabs={[...TABS]} value={tab} onChange={setTab} aria-label="Payroll sections" />
 
+      <TabPanel tabKey={tab}>
       {tab === 'salary' && <SalaryStructuresView canManage={canManage} />}
       {tab === 'monthly' && <MonthlyPayrollView canManage={canManage} />}
+      {tab === 'run' && <PayrollRunView canManage={canManage} />}
       {tab === 'fnf' && (
-        <div className="bg-white p-6 rounded-2xl border border-hairline shadow-sm space-y-4">
-          <h3 className="font-bold text-sm text-ink">Full & Final (F&F) Settlement & Employee Loan Ledger</h3>
-          <p className="text-xs text-muted">Process gratuity payouts, leave encashment encashments, notice period recovery, and salary advance repayments.</p>
-          <div className="p-4 bg-wash rounded-xl text-xs space-y-2 border border-hairline">
-            <div className="flex justify-between font-bold">
-              <span>Active Salary Advances</span>
-              <span className="text-emerald-600">₹45,000 Total Active</span>
-            </div>
-            <div className="flex justify-between font-bold">
-              <span>Gratuity Eligibility Pool</span>
-              <span className="text-indigo-600">12 Employees Eligible (&gt; 5 yrs)</span>
-            </div>
-          </div>
+        <div className="bg-white p-6 rounded-2xl space-y-2">
+          <h3 className="text-[14px] font-semibold text-ink">Full & final settlement</h3>
+          <p className="text-[13px] text-muted">
+            No settlements to show here yet. Full & final pay is worked out on each exit case when someone leaves.
+            Their last month's payslip is prorated to the last working day automatically.
+          </p>
         </div>
       )}
+      </TabPanel>
     </motion.div>
   )
 }

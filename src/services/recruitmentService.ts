@@ -1,4 +1,4 @@
-import { apiClient } from '@/services/apiClient'
+import { apiClient, apiErrorMessage } from '@/services/apiClient'
 import { hasBackend } from '@/config/env'
 
 export type JobPosting = {
@@ -14,9 +14,52 @@ export type JobPosting = {
   requirements: string[]
   benefits: string[]
   headcount?: number
-  status: 'OPEN' | 'CLOSED' | 'DRAFT'
+  status: 'OPEN' | 'CLOSED' | 'DRAFT' | 'PENDING'
   createdAt: string
   applicantCount?: number
+}
+
+/** Pipeline order. One step forward at a time; REJECTED from any open stage. */
+export const CANDIDATE_STAGES = ['APPLIED', 'SCREENED', 'INTERVIEW', 'OFFERED', 'HIRED'] as const
+export type CandidateStage = (typeof CANDIDATE_STAGES)[number] | 'REJECTED'
+
+export type Candidate = {
+  id: string
+  organizationId?: string
+  requisitionId: string
+  name: string
+  email: string
+  phone?: string | null
+  resumeUrl?: string | null
+  stage: CandidateStage
+  createdAt?: string
+}
+
+export type CreateJobPayload = {
+  title: string
+  department: string
+  location: string
+  headcount: number
+  description?: string
+  status?: 'DRAFT' | 'OPEN'
+}
+
+export type CreateCandidatePayload = {
+  name: string
+  email: string
+  phone?: string
+  resumeUrl?: string
+  requisitionId: string
+}
+
+export class RecruitmentError extends Error {}
+
+/** The API stores SCREENED/OFFERED and also accepts SCREENING/OFFER. */
+function normaliseStage(stage: string): CandidateStage {
+  const upper = String(stage ?? '').toUpperCase()
+  if (upper === 'SCREENING') return 'SCREENED'
+  if (upper === 'OFFER') return 'OFFERED'
+  return upper as CandidateStage
 }
 
 export type JobApplication = {
@@ -148,174 +191,131 @@ let mockJobs: JobPosting[] = [...SEED_JOBS]
 let mockApps: JobApplication[] = [...SEED_APPLICATIONS]
 
 export const recruitmentService = {
-  // Public APIs
-  getPublicJobs: async (search?: string, department?: string): Promise<JobPosting[]> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.get('/recruitment/public/jobs', { params: { search, department } })
-        return res.data
-      } catch {}
-    }
-    return mockJobs.filter(
-      (j) =>
-        j.status === 'OPEN' &&
-        (!department || j.department === department) &&
-        (!search || j.title.toLowerCase().includes(search.toLowerCase())),
-    )
-  },
+  // The public careers page has its own client: features/careers/careersService.ts.
 
-  getPublicJobById: async (id: string): Promise<JobPosting> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.get(`/recruitment/public/jobs/${id}`)
-        return res.data
-      } catch {}
-    }
-    const found = mockJobs.find((j) => j.id === id)
-    if (!found) throw new Error('Job posting not found')
-    return found
-  },
+  // ---- Signed-in recruitment (ATS) ----
+  // These match /recruitment on the backend. Errors are thrown so the page can
+  // show them; seed data is only used in local demo mode (no backend URL).
 
-  submitApplication: async (payload: {
-    jobPostingId: string
-    candidateName: string
-    email: string
-    phone: string
-    resumeUrl?: string
-    coverLetter?: string
-    experienceYears?: number
-    expectedSalary?: string
-  }): Promise<JobApplication> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post('/recruitment/public/apply', payload)
-        return res.data
-      } catch {}
-    }
-    const job = mockJobs.find((j) => j.id === payload.jobPostingId)
-    const newApp: JobApplication = {
-      id: `app-${crypto.randomUUID().slice(0, 8)}`,
-      jobPostingId: payload.jobPostingId,
-      organizationId: 'org-alderway',
-      candidateName: payload.candidateName,
-      email: payload.email,
-      phone: payload.phone,
-      resumeUrl: payload.resumeUrl,
-      coverLetter: payload.coverLetter,
-      experienceYears: payload.experienceYears,
-      expectedSalary: payload.expectedSalary,
-      status: 'APPLIED',
-      appliedAt: new Date().toISOString().slice(0, 10),
-      jobTitle: job?.title,
-      department: job?.department,
-    }
-    mockApps = [newApp, ...mockApps]
-    if (job) {
-      job.applicantCount = (job.applicantCount || 0) + 1
-    }
-    return newApp
-  },
-
-  // Admin ATS Dashboard APIs
   getJobs: async (): Promise<JobPosting[]> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.get('/recruitment/jobs')
-        return res.data
-      } catch {}
+    if (!hasBackend) return mockJobs
+    try {
+      const res = await apiClient.get<JobPosting[]>('/recruitment/jobs')
+      return res.data
+    } catch (error) {
+      throw new RecruitmentError(apiErrorMessage(error, 'Could not load job requisitions.'))
     }
-    return mockJobs
   },
 
-  createJob: async (payload: Partial<JobPosting>): Promise<JobPosting> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post('/recruitment/jobs', payload)
-        return res.data
-      } catch {}
+  /** DRAFT keeps it private; anything else goes to approval and opens once approved. */
+  createJob: async (payload: CreateJobPayload): Promise<JobPosting> => {
+    if (!hasBackend) {
+      const job: JobPosting = {
+        id: `job-${crypto.randomUUID().slice(0, 8)}`,
+        organizationId: 'demo',
+        title: payload.title,
+        department: payload.department,
+        location: payload.location,
+        type: 'Full-time',
+        experienceLevel: '',
+        description: payload.description ?? '',
+        requirements: [],
+        benefits: [],
+        headcount: payload.headcount,
+        status: payload.status === 'DRAFT' ? 'DRAFT' : 'PENDING',
+        createdAt: new Date().toISOString().slice(0, 10),
+      }
+      mockJobs = [job, ...mockJobs]
+      return job
     }
-    const newJob: JobPosting = {
-      id: `job-${crypto.randomUUID().slice(0, 8)}`,
-      organizationId: 'org-alderway',
-      title: payload.title || 'Untitled Role',
-      department: payload.department || 'Engineering',
-      location: payload.location || 'London',
-      type: payload.type || 'Full-time',
-      experienceLevel: payload.experienceLevel || 'Mid',
-      salaryRange: payload.salaryRange,
-      description: payload.description || '',
-      requirements: payload.requirements || [],
-      benefits: payload.benefits || [],
-      headcount: payload.headcount || 1,
-      status: payload.status || 'OPEN',
-      createdAt: new Date().toISOString().slice(0, 10),
-      applicantCount: 0,
+    try {
+      const res = await apiClient.post<JobPosting>('/recruitment/jobs', payload)
+      return res.data
+    } catch (error) {
+      throw new RecruitmentError(apiErrorMessage(error, 'Could not create the job requisition.'))
     }
-    mockJobs = [newJob, ...mockJobs]
-    return newJob
   },
 
-  updateJob: async (id: string, payload: Partial<JobPosting>): Promise<JobPosting> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.patch(`/recruitment/jobs/${id}`, payload)
-        return res.data
-      } catch {}
+  /** Sends a DRAFT job for approval. */
+  submitJob: async (id: string): Promise<JobPosting> => {
+    try {
+      const res = await apiClient.post<JobPosting>(`/recruitment/jobs/${id}/submit`)
+      return res.data
+    } catch (error) {
+      throw new RecruitmentError(apiErrorMessage(error, 'Could not send the job for approval.'))
     }
-    const idx = mockJobs.findIndex((j) => j.id === id)
-    if (idx === -1) throw new Error('Job not found')
-    mockJobs[idx] = { ...mockJobs[idx]!, ...payload }
-    return mockJobs[idx]!
   },
 
-  deleteJob: async (id: string): Promise<void> => {
-    if (hasBackend) {
-      try {
-        await apiClient.delete(`/recruitment/jobs/${id}`)
-        return
-      } catch {}
+  listCandidates: async (): Promise<Candidate[]> => {
+    if (!hasBackend) {
+      return mockApps.map((a) => ({
+        id: a.id,
+        requisitionId: a.jobPostingId,
+        name: a.candidateName,
+        email: a.email,
+        phone: a.phone,
+        stage: a.status,
+        createdAt: a.appliedAt,
+      }))
     }
-    mockJobs = mockJobs.filter((j) => j.id !== id)
+    try {
+      const res = await apiClient.get<Candidate[]>('/recruitment/candidates')
+      return res.data.map((c) => ({ ...c, stage: normaliseStage(c.stage) }))
+    } catch (error) {
+      throw new RecruitmentError(apiErrorMessage(error, 'Could not load candidates.'))
+    }
   },
 
-  getApplications: async (jobPostingId?: string, status?: string): Promise<JobApplication[]> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.get('/recruitment/applications', {
-          params: { jobPostingId, status },
-        })
-        return res.data
-      } catch {}
+  createCandidate: async (payload: CreateCandidatePayload): Promise<Candidate> => {
+    try {
+      const res = await apiClient.post<Candidate>('/recruitment/candidates', payload)
+      return res.data
+    } catch (error) {
+      throw new RecruitmentError(apiErrorMessage(error, 'Could not add the candidate.'))
     }
-    return mockApps.filter(
-      (a) =>
-        (!jobPostingId || a.jobPostingId === jobPostingId) &&
-        (!status || a.status === status),
-    )
   },
 
-  updateApplication: async (id: string, payload: Partial<JobApplication>): Promise<JobApplication> => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.patch(`/recruitment/applications/${id}`, payload)
-        return res.data
-      } catch {}
+  /**
+   * Moves a candidate one stage forward, or to REJECTED. HIRED also invites
+   * them to the workspace, creates their employee record and starts onboarding.
+   */
+  updateCandidateStage: async (
+    id: string,
+    stage: CandidateStage,
+    buddyEmployeeId?: string,
+  ): Promise<Candidate> => {
+    try {
+      const res = await apiClient.patch<Candidate>(`/recruitment/candidates/${id}/stage`, {
+        stage,
+        ...(buddyEmployeeId ? { buddyEmployeeId } : {}),
+      })
+      return res.data
+    } catch (error) {
+      throw new RecruitmentError(apiErrorMessage(error, 'Could not move the candidate.'))
     }
-    const idx = mockApps.findIndex((a) => a.id === id)
-    if (idx === -1) throw new Error('Application not found')
-    mockApps[idx] = { ...mockApps[idx]!, ...payload }
-    return mockApps[idx]!
   },
 
-  convertToEmployee: async (applicationId: string) => {
-    if (hasBackend) {
-      try {
-        const res = await apiClient.post(`/recruitment/applications/${applicationId}/convert`)
-        return res.data
-      } catch {}
-    }
-    const app = mockApps.find((a) => a.id === applicationId)
-    if (app) app.status = 'HIRED'
-    return { success: true, message: 'Candidate converted to employee successfully.' }
+  /** Candidates in the older JobApplication shape (used by the AI Copilot). */
+  getApplications: async (): Promise<JobApplication[]> => {
+    const [candidates, jobs] = await Promise.all([
+      recruitmentService.listCandidates(),
+      recruitmentService.getJobs(),
+    ])
+    return candidates.map((c) => {
+      const job = jobs.find((j) => j.id === c.requisitionId)
+      return {
+        id: c.id,
+        jobPostingId: c.requisitionId,
+        organizationId: job?.organizationId ?? '',
+        candidateName: c.name,
+        email: c.email,
+        phone: c.phone ?? '',
+        resumeUrl: c.resumeUrl ?? undefined,
+        status: c.stage,
+        appliedAt: String(c.createdAt ?? '').slice(0, 10),
+        jobTitle: job?.title,
+        department: job?.department,
+      }
+    })
   },
 }

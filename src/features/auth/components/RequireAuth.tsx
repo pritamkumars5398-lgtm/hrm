@@ -9,6 +9,7 @@ import { useAuthStore } from '../store/authStore'
  */
 export default function RequireAuth({ children }: { children: ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
+  const requiresPasswordReset = useAuthStore((s) => s.user?.requiresPasswordReset ?? false)
   const location = useLocation()
 
   if (!isAuthenticated) {
@@ -16,8 +17,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
     return <Navigate to={`/login?next=${encodeURIComponent(nextPath)}`} replace state={{ from: location.pathname }} />
   }
 
-  const user = useAuthStore.getState().user
-  if (user?.requiresPasswordReset && location.pathname !== '/reset-password') {
+  if (requiresPasswordReset && location.pathname !== '/reset-password') {
     return <Navigate to="/reset-password" replace />
   }
 

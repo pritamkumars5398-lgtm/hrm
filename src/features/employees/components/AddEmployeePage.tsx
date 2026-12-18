@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useForm, useFieldArray } from 'react-hook-form'
 import { Link, useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import {
   ArrowLeft,
   Briefcase,
@@ -18,10 +19,12 @@ import Card from '@/shared/components/Card'
 import Input from '@/shared/components/Input'
 import Select from '@/shared/components/Select'
 import Button from '@/shared/components/Button'
+import { EASE_OUT } from '@/shared/components/Tabs'
 import { teamService, TeamError } from '@/services/teamService'
 import { sendInviteEmail } from '@/services/emailService'
 import { employeeService } from '@/services/employeeService'
 import { organizationService } from '@/services/organizationService'
+import { useAuthStore } from '@/features/auth/store/authStore'
 
 type EducationRow = { degree: string; institution: string; year: string }
 type FamilyRow = { name: string; relationship: string; contactNumber: string }
@@ -85,10 +88,12 @@ function SectionShell({
 function InviteResultPanel({
   link,
   tempPassword,
+  linkedExistingLogin,
   onDone,
 }: {
   link: string
   tempPassword: string | null
+  linkedExistingLogin?: boolean
   onDone: () => void
 }) {
   const [copied, setCopied] = useState(false)
@@ -109,10 +114,12 @@ function InviteResultPanel({
         Employee added
       </h2>
       <p className="mt-1 text-[13.5px] leading-relaxed text-muted">
-        Their account was created and an invite email was sent. You can also share the credentials
-        below manually.
+        {linkedExistingLogin
+          ? 'This work email already had a company login, so no new account or password was created. They are now on the employee list.'
+          : 'Their account was created and an invite email was sent. You can also share the credentials below manually.'}
       </p>
 
+      {!linkedExistingLogin && (
       <div className="mt-4 rounded-ctl border border-hairline bg-wash/50 p-3.5">
         <code className="block text-[12px] leading-relaxed break-all text-muted">
           Link: {link}
@@ -124,16 +131,19 @@ function InviteResultPanel({
           )}
         </code>
       </div>
+      )}
 
       <div className="mt-4 flex items-center justify-end gap-2">
-        <button
-          type="button"
-          onClick={() => void copy()}
-          className="inline-flex h-10 items-center gap-1.5 rounded-ctl border border-hairline-strong bg-surface px-3.5 text-[13px] font-medium transition-colors hover:border-pine hover:text-pine"
-        >
-          {copied ? <Check size={14} className="text-pine" /> : <Copy size={14} />}
-          {copied ? 'Copied' : 'Copy details'}
-        </button>
+        {!linkedExistingLogin && (
+          <button
+            type="button"
+            onClick={() => void copy()}
+            className="inline-flex h-10 items-center gap-1.5 rounded-ctl border border-hairline-strong bg-surface px-3.5 text-[13px] font-medium transition-colors hover:border-pine hover:text-pine"
+          >
+            {copied ? <Check size={14} className="text-pine" /> : <Copy size={14} />}
+            {copied ? 'Copied' : 'Copy details'}
+          </button>
+        )}
         <Button onClick={onDone}>Back to directory</Button>
       </div>
     </Card>
@@ -142,7 +152,11 @@ function InviteResultPanel({
 
 export default function AddEmployeePage() {
   const navigate = useNavigate()
-  const [inviteResult, setInviteResult] = useState<{ link: string; tempPassword: string | null } | null>(null)
+  const [inviteResult, setInviteResult] = useState<{
+    link: string
+    tempPassword: string | null
+    linkedExistingLogin?: boolean
+  } | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState<string>('basic')
   const [avatarImg, setAvatarImg] = useState<string | null>('/default_avatar.png')
@@ -225,8 +239,19 @@ export default function AddEmployeePage() {
     setActiveSection(id)
   }
 
+  const signedIn = useAuthStore((s) => s.user)
+
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null)
+
+    const ownerEmail = signedIn?.email?.trim().toLowerCase()
+    const isOwner =
+      signedIn?.role === 'OWNER' || Boolean(signedIn?.permissions?.includes('*'))
+    if (isOwner && ownerEmail && values.email.trim().toLowerCase() === ownerEmail) {
+      setFormError('The company owner is not added as an employee.')
+      scrollTo('basic')
+      return
+    }
 
     // Financial block is all-or-nothing — a partial bank record is worse than none.
     const financialFilled = [values.bankName, values.accName, values.accNumber, values.ifscCode].filter(Boolean)
@@ -293,7 +318,11 @@ export default function AddEmployeePage() {
         })
       }
 
-      setInviteResult({ link: result.inviteLink, tempPassword: result.tempPassword })
+      setInviteResult({
+        link: result.inviteLink,
+        tempPassword: result.tempPassword,
+        linkedExistingLogin: result.linkedExistingLogin,
+      })
     } catch (err) {
       if (err instanceof TeamError && /email/i.test(err.message)) {
         setError('email', { message: err.message })
@@ -308,6 +337,7 @@ export default function AddEmployeePage() {
       <InviteResultPanel
         link={inviteResult.link}
         tempPassword={inviteResult.tempPassword}
+        linkedExistingLogin={inviteResult.linkedExistingLogin}
         onDone={() => navigate('/dashboard/employees')}
       />
     )
@@ -356,7 +386,7 @@ export default function AddEmployeePage() {
                       onClick={() => scrollTo(id)}
                       aria-current={active ? 'true' : undefined}
                       className={`flex w-full items-center gap-2.5 rounded-ctl px-3 py-2 text-[13.5px] transition-all duration-200 cursor-pointer ${
-                        active ? 'bg-emerald-50 text-emerald-800 border border-emerald-100/50 font-bold shadow-sm' : 'text-muted hover:bg-wash hover:text-ink border border-transparent'
+                        active ? 'bg-emerald-50 text-emerald-800 border border-emerald-100/50 font-bold' : 'text-muted hover:bg-wash hover:text-ink border border-transparent'
                       }`}
                     >
                       <Icon size={16} className={active ? 'text-emerald-600' : 'text-muted'} />
@@ -369,7 +399,7 @@ export default function AddEmployeePage() {
           </Card>
 
           {/* Onboarding illustration card */}
-          <div className="hidden lg:block rounded-card border border-hairline bg-surface p-4 text-center font-sans">
+          <div className="hidden lg:block rounded-card bg-surface p-4 text-center font-sans">
             <img src="/employee_onboarding.png" alt="Onboarding Team" className="w-full rounded-ctl border border-hairline/30 object-cover aspect-video mb-3" />
             <p className="text-[12px] font-bold text-ink leading-tight">Build your dream team</p>
             <p className="text-[10px] text-muted mt-1 leading-normal">
@@ -387,7 +417,7 @@ export default function AddEmployeePage() {
           )}
 
           {/* Section 1: Basic Info */}
-          <div style={{ display: activeSection === 'basic' ? 'block' : 'none' }}>
+          <StepPane active={activeSection === 'basic'}>
             <SectionShell
               id="basic"
               refFn={setRef('basic')}
@@ -421,7 +451,7 @@ export default function AddEmployeePage() {
                     Upload a clear face photo. This will be shown on their workspace profile.
                   </p>
                   <div className="mt-2.5 flex items-center gap-2 justify-center sm:justify-start">
-                    <label className="h-8 inline-flex items-center justify-center rounded-ctl border border-hairline-strong bg-surface hover:bg-wash px-3.5 text-[12px] font-semibold text-ink transition-colors cursor-pointer shadow-sm">
+                    <label className="h-8 inline-flex items-center justify-center rounded-ctl border border-hairline-strong bg-surface hover:bg-wash px-3.5 text-[12px] font-semibold text-ink transition-colors cursor-pointer">
                       Select File
                       <input
                         type="file"
@@ -545,16 +575,16 @@ export default function AddEmployeePage() {
                     const valid = await trigger(['firstName', 'lastName', 'employeeId', 'email', 'contactNumber', 'dob'])
                     if (valid) setActiveSection('work')
                   }}
-                  className="font-bold shadow-sm"
+                  className="font-bold"
                 >
                   Next Section: Work Info
                 </Button>
               </div>
             </SectionShell>
-          </div>
+          </StepPane>
 
           {/* Section 2: Work Info */}
-          <div style={{ display: activeSection === 'work' ? 'block' : 'none' }}>
+          <StepPane active={activeSection === 'work'}>
             <SectionShell
               id="work"
               refFn={setRef('work')}
@@ -595,16 +625,16 @@ export default function AddEmployeePage() {
                     const valid = await trigger(['jobTitle', 'department', 'startDate'])
                     if (valid) setActiveSection('education')
                   }}
-                  className="font-bold shadow-sm"
+                  className="font-bold"
                 >
                   Next Section: Education
                 </Button>
               </div>
             </SectionShell>
-          </div>
+          </StepPane>
 
           {/* Section 3: Education */}
-          <div style={{ display: activeSection === 'education' ? 'block' : 'none' }}>
+          <StepPane active={activeSection === 'education'}>
             <SectionShell
               id="education"
               refFn={setRef('education')}
@@ -650,15 +680,15 @@ export default function AddEmployeePage() {
                 <Button type="button" variant="secondary" onClick={() => setActiveSection('work')}>
                   Back
                 </Button>
-                <Button type="button" onClick={() => setActiveSection('family')} className="font-bold shadow-sm">
+                <Button type="button" onClick={() => setActiveSection('family')} className="font-bold">
                   Next Section: Family
                 </Button>
               </div>
             </SectionShell>
-          </div>
+          </StepPane>
 
           {/* Section 4: Family */}
-          <div style={{ display: activeSection === 'family' ? 'block' : 'none' }}>
+          <StepPane active={activeSection === 'family'}>
             <SectionShell
               id="family"
               refFn={setRef('family')}
@@ -704,15 +734,15 @@ export default function AddEmployeePage() {
                 <Button type="button" variant="secondary" onClick={() => setActiveSection('education')}>
                   Back
                 </Button>
-                <Button type="button" onClick={() => setActiveSection('financial')} className="font-bold shadow-sm">
+                <Button type="button" onClick={() => setActiveSection('financial')} className="font-bold">
                   Next Section: Financial
                 </Button>
               </div>
             </SectionShell>
-          </div>
+          </StepPane>
 
           {/* Section 5: Financial */}
-          <div style={{ display: activeSection === 'financial' ? 'block' : 'none' }}>
+          <StepPane active={activeSection === 'financial'}>
             <SectionShell
               id="financial"
               refFn={setRef('financial')}
@@ -734,7 +764,7 @@ export default function AddEmployeePage() {
                   <Button type="button" variant="secondary" onClick={() => navigate('/dashboard/employees')}>
                     Cancel
                   </Button>
-                  <Button type="submit" disabled={isSubmitting || photoUploading} className="font-bold shadow-sm">
+                  <Button type="submit" disabled={isSubmitting || photoUploading} className="font-bold">
                     {isSubmitting ? (
                       <>
                         <Loader2 size={16} className="animate-spin" /> Saving…
@@ -746,9 +776,27 @@ export default function AddEmployeePage() {
                 </div>
               </div>
             </SectionShell>
-          </div>
+          </StepPane>
         </div>
       </form>
     </div>
+  )
+}
+
+/**
+ * One wizard step. Every step stays mounted so the form keeps its fields;
+ * the step that becomes active fades and rises in, the same motion as TabPanel.
+ */
+function StepPane({ active, children }: { active: boolean; children: React.ReactNode }) {
+  return (
+    <motion.div
+      role="tabpanel"
+      hidden={!active}
+      initial={false}
+      animate={active ? { opacity: 1, y: 0 } : { opacity: 0, y: 6 }}
+      transition={{ duration: active ? 0.22 : 0, ease: EASE_OUT }}
+    >
+      {children}
+    </motion.div>
   )
 }

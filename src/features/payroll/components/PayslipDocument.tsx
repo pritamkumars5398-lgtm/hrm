@@ -114,12 +114,12 @@ const styles = StyleSheet.create({
   netLabel: {
     fontSize: 11,
     fontFamily: 'Helvetica-Bold',
-    color: '#1f4d3f',
+    color: '#047857',
   },
   netValue: {
     fontSize: 16,
     fontFamily: 'Helvetica-Bold',
-    color: '#1f4d3f',
+    color: '#047857',
   },
   notes: {
     fontSize: 9,
@@ -283,7 +283,7 @@ export default function PayslipDocument({ payslip, companyName }: Props) {
         )}
 
         <Text style={styles.footer}>
-          {payslip.status === 'FINALIZED' && payslip.finalizedAt
+          {(payslip.status === 'FINALIZED' || payslip.status === 'PAID') && payslip.finalizedAt
             ? `Finalized on ${payslip.finalizedAt}${payslip.finalizedBy ? ` by ${payslip.finalizedBy}` : ''} — structure gross ${formatMoney(structureGross)}, ${payslip.daysInMonth} days in period.`
             : payslip.status === 'PENDING_APPROVAL'
               ? `Pending owner approval review — structure gross ${formatMoney(structureGross)}, ${payslip.daysInMonth} days in period.`

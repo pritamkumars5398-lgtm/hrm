@@ -98,16 +98,16 @@ export default function Nav() {
             animate={{ height: 'auto', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="relative bg-gradient-to-r from-[#143329] via-[#1f4d3f] to-[#143329] text-white text-center text-[12.5px] font-medium py-2 px-4 flex items-center justify-center overflow-hidden border-b border-[#2d5e4f]/30"
+            className="relative bg-gradient-to-r from-[#143329] via-pine to-[#143329] text-white text-center text-[12.5px] font-medium py-2 px-4 flex items-center justify-center overflow-hidden border-b border-[#2d5e4f]/30"
           >
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(164,219,198,0.08),transparent_60%)] pointer-events-none" />
             
             <div className="relative z-10 flex items-center gap-2 flex-wrap justify-center pr-8 leading-tight">
-              <span className="inline-flex items-center gap-1 bg-[#2d5e4f] text-[#a4dbc6] px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider border border-[#44806c]/30">
+              <span className="inline-flex items-center gap-1 bg-[#2d5e4f] text-gold px-2 py-0.5 rounded-full text-[9.5px] font-extrabold uppercase tracking-wider border border-[#44806c]/30">
                 New
               </span>
               <span>Keystone v2.0 is live! Automated payroll, compliant leave tracking & instant calculators.</span>
-              <Link to="/register" className="text-white font-bold underline hover:text-[#a4dbc6] transition-colors inline-flex items-center gap-0.5">
+              <Link to="/register" className="text-white font-bold underline hover:text-gold transition-colors inline-flex items-center gap-0.5">
                 Get started free <Sparkles size={11} className="inline animate-pulse" />
               </Link>
             </div>
@@ -532,7 +532,7 @@ export default function Nav() {
           </nav>
 
           <div className="hidden items-center gap-2.5 md:flex">
-            <Button to="/login" variant="secondary" size="sm" className="font-bold border border-[#10b981]/20 text-[#15803d] bg-[#10b981]/5 hover:bg-[#10b981]/10 hover:border-[#10b981]/40 transition-all duration-300">
+            <Button to="/login" variant="secondary" size="sm" className="font-bold border border-pine/20 text-pine bg-pine/5 hover:bg-pine/10 hover:border-pine/40 transition-all duration-300">
               Sign in
             </Button>
             

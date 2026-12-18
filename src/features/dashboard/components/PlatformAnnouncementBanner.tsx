@@ -81,7 +81,7 @@ export default function PlatformAnnouncementBanner() {
         return (
           <div
             key={a.id}
-            className={`rounded-xl border p-3.5 shadow-xs flex items-start justify-between gap-3 ${config.bg}`}
+            className={`rounded-xl border p-3.5 flex items-start justify-between gap-3 ${config.bg}`}
           >
             <div className="flex items-start gap-3 min-w-0">
               <span className={`flex size-8 shrink-0 items-center justify-center rounded-lg mt-0.5 ${config.iconBg}`}>

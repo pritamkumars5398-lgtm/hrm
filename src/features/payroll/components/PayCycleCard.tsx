@@ -104,14 +104,14 @@ export default function PayCycleCard({ canManage }: Props) {
   return (
     <div className="w-full overflow-hidden rounded-3xl border border-gray-200/60 bg-white shadow-xl shadow-teal-900/5 flex flex-col md:flex-row transition-all duration-300 hover:shadow-teal-900/10">
       {/* Left Panel: Context */}
-      <div className="relative flex flex-col justify-center overflow-hidden bg-gradient-to-br from-[#047857] via-[#059669] to-[#10b981] p-5 sm:p-6 md:w-[260px] md:shrink-0">
+      <div className="relative flex flex-col justify-center overflow-hidden bg-gradient-to-br from-pine via-pine to-pine p-5 sm:p-6 md:w-[260px] md:shrink-0">
         {/* Decorative background blurs */}
         <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-3xl transition-transform duration-700 hover:scale-110" />
         <div className="absolute -bottom-32 -left-32 h-80 w-80 rounded-full bg-[#34d399]/20 blur-3xl transition-transform duration-700 hover:scale-110" />
         
         <div className="relative z-10 flex flex-col items-start">
           <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-lg shadow-emerald-900/20">
-            <Calendar className="text-[#059669]" size={20} strokeWidth={2.5} />
+            <Calendar className="text-pine" size={20} strokeWidth={2.5} />
           </div>
           <h2 className="mb-1 text-xl font-extrabold tracking-tight text-white drop-shadow-sm font-display">
             Pay cycle
@@ -140,7 +140,7 @@ export default function PayCycleCard({ canManage }: Props) {
                 <label
                   key={opt.value}
                   className={`flex-1 cursor-pointer rounded-[5px] px-3 py-1.5 text-center text-[12.5px] font-medium transition-colors ${
-                    type === opt.value ? 'bg-surface text-ink shadow-sm border border-hairline' : 'text-muted hover:text-ink'
+                    type === opt.value ? 'bg-surface text-ink border border-hairline' : 'text-muted hover:text-ink'
                   }`}
                 >
                   <input type="radio" value={opt.value} className="sr-only" {...register('type')} />
@@ -204,7 +204,7 @@ export default function PayCycleCard({ canManage }: Props) {
 
             <div className="mt-4 pt-4 border-t border-gray-100 flex items-center justify-end gap-3">
               {saved && (
-                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#059669]">
+                <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-pine">
                   <Check size={14} strokeWidth={3} />
                   Saved
                 </span>

@@ -11,7 +11,6 @@ import {
   Settings,
   Layers,
   Sparkles,
-  Command,
 } from 'lucide-react';
 import { useSuperAdminAuthStore } from '../auth/superAdminAuthStore';
 import StatusPill from '../components/shared/StatusPill';
@@ -76,13 +75,13 @@ export default function SuperAdminTopbar({
     : 'SA';
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#E7EAE6] px-4 sm:px-6 flex items-center justify-between gap-4 select-none">
+    <header className="sticky top-0 z-30 h-16 bg-white border-b border-hairline px-4 sm:px-6 flex items-center justify-between gap-4 select-none">
       {/* Left: Mobile hamburger & Global ⌘K Search Button */}
       <div className="flex items-center gap-3 flex-1 max-w-md">
         <button
           type="button"
           onClick={onOpenMobileSidebar}
-          className="lg:hidden p-2 text-[#6B7770] hover:text-[#14201C] rounded-xl hover:bg-[#F8F9F7]"
+          className="lg:hidden p-2 text-muted hover:text-ink rounded-xl hover:bg-paper"
           aria-label="Open sidebar"
         >
           <Menu className="w-5 h-5" />
@@ -92,15 +91,14 @@ export default function SuperAdminTopbar({
         <button
           type="button"
           onClick={onOpenCommandPalette}
-          className="w-full flex items-center justify-between gap-3 h-10 px-3.5 rounded-xl border border-[#E7EAE6] bg-[#F8F9F7] text-[#6B7770] hover:border-[#3A8A55]/40 hover:bg-white text-xs transition-all shadow-xs group cursor-pointer"
+          className="w-full flex items-center justify-between gap-3 h-10 px-3.5 rounded-xl border border-hairline bg-paper text-muted hover:border-pine/40 hover:bg-white text-xs transition-all group cursor-pointer"
         >
           <div className="flex items-center gap-2.5 truncate">
-            <Search className="w-4 h-4 text-[#6B7770] group-hover:text-[#3A8A55] transition-colors shrink-0" />
+            <Search className="w-4 h-4 text-muted group-hover:text-pine transition-colors shrink-0" />
             <span className="truncate">Search companies, subscriptions, pages...</span>
           </div>
-          <div className="hidden sm:flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[#E7EAE6] bg-white text-[10px] font-mono font-medium text-[#6B7770]">
-            <Command className="w-3 h-3" />
-            <span>K</span>
+          <div className="hidden sm:flex items-center px-1.5 py-0.5 rounded border border-hairline bg-white font-[system-ui] text-[11px] font-medium leading-none tracking-tight text-muted">
+            {/Mac|iPhone|iPad|iPod/i.test(`${navigator.platform ?? ''} ${navigator.userAgent ?? ''}`) ? '⌘K' : 'Ctrl K'}
           </div>
         </button>
       </div>
@@ -112,16 +110,16 @@ export default function SuperAdminTopbar({
           <button
             type="button"
             onClick={() => setIsPlatformMenuOpen(!isPlatformMenuOpen)}
-            className="hidden md:flex items-center gap-2 h-9 px-3 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#14201C] hover:bg-[#F8F9F7] transition-all cursor-pointer"
+            className="hidden md:flex items-center gap-2 h-9 px-3 rounded-xl border border-hairline text-xs font-semibold text-ink hover:bg-paper transition-all cursor-pointer"
           >
-            <span className="w-2 h-2 rounded-full bg-[#52B183]" />
+            <span className="w-2 h-2 rounded-full bg-pine" />
             <span>Platform Fleet</span>
-            <ChevronDown className="w-3.5 h-3.5 text-[#6B7770]" />
+            <ChevronDown className="w-3.5 h-3.5 text-muted" />
           </button>
 
           {isPlatformMenuOpen && (
-            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-[#E7EAE6] bg-white shadow-xl py-1.5 text-xs z-50">
-              <div className="px-3.5 py-2 border-b border-[#E7EAE6] font-semibold text-[#14201C]">
+            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-hairline bg-white shadow-xl py-1.5 text-xs z-50">
+              <div className="px-3.5 py-2 border-b border-hairline font-semibold text-ink">
                 Platform Status
                 <div className="text-[11px] font-normal text-emerald-700 mt-0.5">
                   ● All 5 customer tenants operational
@@ -130,26 +128,26 @@ export default function SuperAdminTopbar({
               <Link
                 to="/superadmin/companies"
                 onClick={() => setIsPlatformMenuOpen(false)}
-                className="flex items-center justify-between px-3.5 py-2 text-[#14201C] hover:bg-[#F8F9F7]"
+                className="flex items-center justify-between px-3.5 py-2 text-ink hover:bg-paper"
               >
                 <span>View Tenant Workspaces</span>
-                <span className="font-mono text-[#6B7770]">5 active</span>
+                <span className="font-mono text-muted">5 active</span>
               </Link>
               <Link
                 to="/superadmin/subscriptions"
                 onClick={() => setIsPlatformMenuOpen(false)}
-                className="flex items-center justify-between px-3.5 py-2 text-[#14201C] hover:bg-[#F8F9F7]"
+                className="flex items-center justify-between px-3.5 py-2 text-ink hover:bg-paper"
               >
                 <span>Active Subscriptions</span>
-                <span className="font-mono text-[#6B7770]">5</span>
+                <span className="font-mono text-muted">5</span>
               </Link>
-              <div className="my-1 border-t border-[#E7EAE6]" />
+              <div className="my-1 border-t border-hairline" />
               <Link
                 to="/"
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setIsPlatformMenuOpen(false)}
-                className="block px-3.5 py-2 text-[#3A8A55] font-semibold hover:bg-emerald-50"
+                className="block px-3.5 py-2 text-pine font-semibold hover:bg-emerald-50"
               >
                 Open Customer Portal ↗
               </Link>
@@ -162,7 +160,7 @@ export default function SuperAdminTopbar({
           <button
             type="button"
             onClick={() => setIsNotificationOpen(!isNotificationOpen)}
-            className="relative p-2 rounded-xl text-[#6B7770] hover:text-[#14201C] hover:bg-[#F8F9F7] transition-colors cursor-pointer"
+            className="relative p-2 rounded-xl text-muted hover:text-ink hover:bg-paper transition-colors cursor-pointer"
             aria-label="Platform Alerts"
           >
             <Bell className="w-5 h-5" />
@@ -170,9 +168,9 @@ export default function SuperAdminTopbar({
           </button>
 
           {isNotificationOpen && (
-            <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-[#E7EAE6] bg-white shadow-xl p-4 text-xs z-50">
-              <div className="flex items-center justify-between pb-3 border-b border-[#E7EAE6] mb-3">
-                <span className="font-bold text-[#14201C]">Platform Alerts</span>
+            <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-hairline bg-white shadow-xl p-4 text-xs z-50">
+              <div className="flex items-center justify-between pb-3 border-b border-hairline mb-3">
+                <span className="font-bold text-ink">Platform Alerts</span>
                 <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-semibold">
                   2 unread
                 </span>
@@ -191,11 +189,11 @@ export default function SuperAdminTopbar({
                   </div>
                 </div>
               </div>
-              <div className="mt-3 pt-2 border-t border-[#E7EAE6] text-center">
+              <div className="mt-3 pt-2 border-t border-hairline text-center">
                 <Link
                   to="/superadmin/support"
                   onClick={() => setIsNotificationOpen(false)}
-                  className="text-xs font-semibold text-[#3A8A55] hover:underline"
+                  className="text-xs font-semibold text-pine hover:underline"
                 >
                   View Support Queue →
                 </Link>
@@ -209,29 +207,29 @@ export default function SuperAdminTopbar({
           <button
             type="button"
             onClick={() => setIsProfileOpen(!isProfileOpen)}
-            className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-[#F8F9F7] transition-all cursor-pointer"
+            className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-paper transition-all cursor-pointer"
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-[#0F2D2A] to-[#3A8A55] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-pine-deep to-pine text-white flex items-center justify-center font-bold text-xs">
               {initials}
             </div>
             <div className="hidden sm:block text-left">
-              <div className="text-xs font-bold text-[#14201C] truncate max-w-[120px]">
+              <div className="text-xs font-bold text-ink truncate max-w-[120px]">
                 {user?.name || 'Platform Admin'}
               </div>
-              <div className="text-[10px] text-[#6B7770] font-medium capitalize">
+              <div className="text-[10px] text-muted font-medium capitalize">
                 {roleDisplay}
               </div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-[#6B7770]" />
+            <ChevronDown className="w-3.5 h-3.5 text-muted" />
           </button>
 
           {isProfileOpen && (
-            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-[#E7EAE6] bg-white shadow-xl py-1.5 text-xs z-50">
-              <div className="px-3.5 py-2.5 border-b border-[#E7EAE6]">
-                <div className="font-semibold text-[#14201C]">{user?.name}</div>
-                <div className="text-[11px] text-[#6B7770] truncate">{user?.email}</div>
+            <div className="absolute right-0 mt-2 w-56 rounded-2xl border border-hairline bg-white shadow-xl py-1.5 text-xs z-50">
+              <div className="px-3.5 py-2.5 border-b border-hairline">
+                <div className="font-semibold text-ink">{user?.name}</div>
+                <div className="text-[11px] text-muted truncate">{user?.email}</div>
                 <div className="mt-1.5">
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-[#3A8A55] border border-emerald-200">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-50 text-pine border border-emerald-200">
                     Role: {roleDisplay}
                   </span>
                 </div>
@@ -240,22 +238,22 @@ export default function SuperAdminTopbar({
               <Link
                 to="/superadmin/settings"
                 onClick={() => setIsProfileOpen(false)}
-                className="flex items-center gap-2.5 px-3.5 py-2 text-[#14201C] hover:bg-[#F8F9F7]"
+                className="flex items-center gap-2.5 px-3.5 py-2 text-ink hover:bg-paper"
               >
-                <Settings className="w-4 h-4 text-[#6B7770]" />
+                <Settings className="w-4 h-4 text-muted" />
                 <span>Console Settings</span>
               </Link>
 
               <Link
                 to="/superadmin/_components"
                 onClick={() => setIsProfileOpen(false)}
-                className="flex items-center gap-2.5 px-3.5 py-2 text-[#14201C] hover:bg-[#F8F9F7]"
+                className="flex items-center gap-2.5 px-3.5 py-2 text-ink hover:bg-paper"
               >
-                <Sparkles className="w-4 h-4 text-[#C9A24B]" />
+                <Sparkles className="w-4 h-4 text-gold" />
                 <span>Component Gallery</span>
               </Link>
 
-              <div className="my-1 border-t border-[#E7EAE6]" />
+              <div className="my-1 border-t border-hairline" />
 
               <button
                 type="button"

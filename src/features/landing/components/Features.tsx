@@ -81,8 +81,8 @@ export default function Features() {
         {/* Customized Premium Header */}
         <div className="max-w-3xl mx-auto text-center mb-16">
           <Reveal>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-[#15803d] uppercase tracking-wider shadow-sm">
-              <Sparkles size={12} className="text-[#10b981] animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-50/50 px-3 py-1.5 text-[11px] font-bold text-pine uppercase tracking-wider">
+              <Sparkles size={12} className="text-pine animate-pulse" />
               Platform Overview
             </span>
           </Reveal>
@@ -90,7 +90,7 @@ export default function Features() {
           <Reveal delay={0.08}>
             <h2 className="font-sans mt-6 text-[36px] leading-[1.08] font-extrabold tracking-[-0.04em] text-ink sm:text-[46px]">
               Everything you need to{' '}
-              <span className="bg-gradient-to-r from-[#15803d] via-[#10b981] to-[#eab308] bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-pine via-pine to-[#eab308] bg-clip-text text-transparent">
                 manage your workforce.
               </span>
             </h2>
@@ -114,7 +114,7 @@ export default function Features() {
                 className="group relative overflow-hidden rounded-2xl border border-hairline bg-surface/60 backdrop-blur-sm p-6 sm:p-7 hover:bg-surface hover:shadow-[0_15px_30px_rgba(28,29,26,0.03)] hover:-translate-y-1 transition-all duration-300"
               >
                 {/* Colored Icon Badge */}
-                <div className={`flex size-10 items-center justify-center rounded-xl ${f.bgClass} ${f.colorClass} shadow-sm group-hover:scale-105 transition-transform duration-200`}>
+                <div className={`flex size-10 items-center justify-center rounded-xl ${f.bgClass} ${f.colorClass} group-hover:scale-105 transition-transform duration-200`}>
                   <Icon size={18} />
                 </div>
                 
@@ -129,7 +129,7 @@ export default function Features() {
                 </p>
 
                 {/* Decorative hover card bottom highlight line */}
-                <div className={`absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#10b981]/20 to-transparent scale-x-0 group-hover:scale-x-100 transition-transform duration-500`} />
+                <div className={`absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-pine/20 to-transparent scale-x-0 group-hover:scale-x-100 transition-transform duration-500`} />
               </Reveal>
             )
           })}

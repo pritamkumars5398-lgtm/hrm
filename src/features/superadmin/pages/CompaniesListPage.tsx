@@ -216,7 +216,7 @@ export default function CompaniesListPage() {
         sortable: true,
         render: (row) => (
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#3A8A55] border border-emerald-100 flex items-center justify-center font-display font-extrabold text-sm shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-pine border border-emerald-100 flex items-center justify-center font-display font-extrabold text-sm shrink-0">
               {row.logo ? (
                 <img src={row.logo} alt={row.name} className="w-full h-full object-cover rounded-xl" />
               ) : (
@@ -226,11 +226,11 @@ export default function CompaniesListPage() {
             <div className="min-w-0">
               <Link
                 to={`/superadmin/companies/${row.id}`}
-                className="font-semibold text-sm text-[#14201C] hover:text-[#3A8A55] transition-colors truncate block"
+                className="font-semibold text-sm text-ink hover:text-pine transition-colors truncate block"
               >
                 {row.name}
               </Link>
-              <div className="text-xs text-[#6B7770] flex items-center gap-1.5 mt-0.5 truncate">
+              <div className="text-xs text-muted flex items-center gap-1.5 mt-0.5 truncate">
                 <span>{row.adminEmail}</span>
                 <span>•</span>
                 <span className="font-mono text-[11px]">/{row.slug}</span>
@@ -253,10 +253,10 @@ export default function CompaniesListPage() {
           const isNearLimit = row.employeeLimit > 0 && row.employeeCount >= row.employeeLimit * 0.8;
           return (
             <div className="text-xs font-semibold">
-              <span className={isNearLimit ? 'text-amber-600' : 'text-[#14201C]'}>
+              <span className={isNearLimit ? 'text-amber-600' : 'text-ink'}>
                 {row.employeeCount}
               </span>
-              <span className="text-[#6B7770]"> / {row.employeeLimit || '∞'}</span>
+              <span className="text-muted"> / {row.employeeLimit || '∞'}</span>
             </div>
           );
         },
@@ -272,11 +272,11 @@ export default function CompaniesListPage() {
         header: 'Subscription',
         sortable: true,
         render: (row) => {
-          if (!row.subscriptionEndDate) return <span className="text-xs text-[#6B7770]">No sub</span>;
+          if (!row.subscriptionEndDate) return <span className="text-xs text-muted">No sub</span>;
           const badge = getDaysLeftBadge(row.daysLeft);
           return (
             <div>
-              <div className="text-xs font-medium text-[#14201C]">
+              <div className="text-xs font-medium text-ink">
                 {formatDateIST(row.subscriptionEndDate)}
               </div>
               <div className="text-[11px] mt-0.5">
@@ -301,7 +301,7 @@ export default function CompaniesListPage() {
         header: 'Created',
         sortable: true,
         render: (row) => (
-          <span className="text-xs text-[#6B7770]">{formatDateIST(row.createdAt)}</span>
+          <span className="text-xs text-muted">{formatDateIST(row.createdAt)}</span>
         ),
       },
     ],
@@ -320,7 +320,7 @@ export default function CompaniesListPage() {
           <div className="flex items-center gap-2.5">
             <Link
               to="/superadmin/companies/archived"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E7EAE6] bg-white hover:bg-[#F8F9F7] text-xs font-semibold text-[#6B7770] hover:text-[#14201C] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-hairline bg-white hover:bg-paper text-xs font-semibold text-muted hover:text-ink transition-colors"
             >
               <Archive className="w-3.5 h-3.5" />
               <span>Archived</span>
@@ -329,7 +329,7 @@ export default function CompaniesListPage() {
             <button
               type="button"
               onClick={handleExportCSV}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#E7EAE6] bg-white hover:bg-[#F8F9F7] text-xs font-semibold text-[#14201C] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-hairline bg-white hover:bg-paper text-xs font-semibold text-ink transition-colors cursor-pointer"
             >
               <Download className="w-3.5 h-3.5" />
               <span>Export CSV</span>
@@ -337,7 +337,7 @@ export default function CompaniesListPage() {
 
             <Link
               to="/superadmin/companies/new"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-[#52B183] to-[#3A8A55] hover:from-[#439c71] hover:to-[#327749] text-white text-xs font-semibold shadow-md transition-all cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-pine to-pine hover:from-[#439c71] hover:to-pine-deep text-white text-xs font-semibold transition-all cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add Company</span>
@@ -440,8 +440,8 @@ export default function CompaniesListPage() {
         }}
         extraControls={
           selectedIds.length > 0 ? (
-            <div className="flex items-center gap-2 pl-2 border-l border-[#E7EAE6]">
-              <span className="text-xs font-semibold text-[#14201C]">
+            <div className="flex items-center gap-2 pl-2 border-l border-hairline">
+              <span className="text-xs font-semibold text-ink">
                 {selectedIds.length} selected
               </span>
               <button
@@ -494,7 +494,7 @@ export default function CompaniesListPage() {
             <Link
               to={`/superadmin/companies/${row.id}`}
               title="View Company Details"
-              className="p-1.5 rounded-lg text-[#6B7770] hover:text-[#14201C] hover:bg-[#F8F9F7] transition-colors"
+              className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-paper transition-colors"
             >
               <Eye className="w-4 h-4" />
             </Link>
@@ -503,7 +503,7 @@ export default function CompaniesListPage() {
             <Link
               to={`/superadmin/companies/${row.id}/edit`}
               title="Edit Company"
-              className="p-1.5 rounded-lg text-[#6B7770] hover:text-[#14201C] hover:bg-[#F8F9F7] transition-colors"
+              className="p-1.5 rounded-lg text-muted hover:text-ink hover:bg-paper transition-colors"
             >
               <Edit2 className="w-4 h-4" />
             </Link>
@@ -594,16 +594,16 @@ export default function CompaniesListPage() {
       {/* 7. IMPERSONATION MODAL (Owner only with reason) */}
       {showImpersonateModal && actionCompany && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="w-full max-w-lg bg-white rounded-3xl border border-[#E7EAE6] shadow-2xl p-6 overflow-hidden">
+          <div className="w-full max-w-lg bg-white rounded-3xl border border-hairline shadow-2xl p-6 overflow-hidden">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-[#3A8A55] border border-emerald-100 flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 text-pine border border-emerald-100 flex items-center justify-center shrink-0">
                 <LogIn className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-display text-lg font-bold text-[#14201C]">
+                <h3 className="font-display text-lg font-bold text-ink">
                   Login as Admin ({actionCompany.name})
                 </h3>
-                <p className="text-xs text-[#6B7770]">
+                <p className="text-xs text-muted">
                   Audit-logged temporary impersonation session
                 </p>
               </div>
@@ -615,7 +615,7 @@ export default function CompaniesListPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#14201C] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-ink uppercase tracking-wider mb-1.5">
                   Reason for Access <span className="text-rose-500">*</span>
                 </label>
                 <textarea
@@ -624,7 +624,7 @@ export default function CompaniesListPage() {
                   value={impersonateReason}
                   onChange={(e) => setImpersonateReason(e.target.value)}
                   placeholder="e.g. Investigating attendance payroll calculation discrepancy reported in ticket #102..."
-                  className="w-full p-3 rounded-xl border border-[#E7EAE6] text-xs text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55]"
+                  className="w-full p-3 rounded-xl border border-hairline text-xs text-ink focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
                 />
               </div>
 
@@ -636,14 +636,14 @@ export default function CompaniesListPage() {
                     setImpersonateReason('');
                     setActionCompany(null);
                   }}
-                  className="px-4 py-2 rounded-xl border border-[#E7EAE6] text-xs font-semibold text-[#6B7770] hover:text-[#14201C] transition-colors"
+                  className="px-4 py-2 rounded-xl border border-hairline text-xs font-semibold text-muted hover:text-ink transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!impersonateReason.trim() || isSubmittingAction}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#3A8A55] hover:bg-[#327749] text-white text-xs font-semibold shadow-md transition-all disabled:opacity-50 cursor-pointer"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-pine hover:bg-pine-deep text-white text-xs font-semibold transition-all disabled:opacity-50 cursor-pointer"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>{isSubmittingAction ? 'Connecting...' : 'Launch Workspace'}</span>

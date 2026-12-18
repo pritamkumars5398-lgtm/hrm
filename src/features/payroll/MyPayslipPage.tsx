@@ -69,7 +69,7 @@ export default function MyPayslipPage() {
               <Sparkles size={13} />
             </span>
           </div>
-          <p className="mt-1.5 text-[14px] text-muted">Your own finalized payslips, month by month.</p>
+          <p className="mt-1.5 text-[14px] text-muted">Your own payslips, once payroll is finalized.</p>
         </div>
 
         <div className="flex items-center gap-2 bg-surface border border-hairline/80 p-1.5 rounded-ctl">
@@ -127,8 +127,7 @@ export default function MyPayslipPage() {
           <Receipt size={22} className="mx-auto text-muted/50" aria-hidden="true" />
           <p className="mt-3 text-[14px] font-medium text-ink">No payslip for {formatMonthLabel(month)}</p>
           <p className="mx-auto mt-1 max-w-xs text-[13px] text-muted">
-            Either payroll for this month hasn't been finalized yet, or there's no employee record for you in this
-            company.
+            Payroll for this month is not finalized yet, or there is no employee record for you in this company.
           </p>
         </Card>
       )}

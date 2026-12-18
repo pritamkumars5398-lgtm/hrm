@@ -5,6 +5,15 @@ type Status = 'idle' | 'loading' | 'ready' | 'error'
 
 type Viewer = { permissions: string[]; name: string }
 
+export type SentCorrection = {
+  date: string
+  checkIn: string
+  checkOut: string
+  reason: string
+  sentAt: string
+  status: 'PENDING'
+}
+
 type AttendanceState = {
   status: Status
   data: AttendanceMonth | null
@@ -14,12 +23,17 @@ type AttendanceState = {
   selectedDate: string | null
   /** True while a check-in/out request is in flight — disables the button. */
   checkingInOut: boolean
+  /** Set when a punch started from search (or the card) fails, so the page can show it. */
+  punchError: string | null
+  /** Correction requests sent in this session — shown as "waiting for approval". */
+  sentCorrections: SentCorrection[]
 
   load: (viewer: Viewer, options?: { force?: boolean }) => Promise<void>
   goToMonth: (viewer: Viewer, delta: number) => Promise<void>
   selectDate: (viewer: Viewer, date: string) => Promise<void>
   checkIn: (viewer: Viewer) => Promise<{ ok: boolean; error?: string }>
   checkOut: (viewer: Viewer) => Promise<{ ok: boolean; error?: string }>
+  dismissPunchError: () => void
   requestCorrection: (viewer: Viewer, payload: { date: string; checkIn: string; checkOut: string; reason: string }) => Promise<{ ok: boolean; error?: string }>
 }
 
@@ -33,6 +47,8 @@ export const useAttendanceStore = create<AttendanceState>()((set, get) => ({
   month: now.getMonth(),
   selectedDate: null,
   checkingInOut: false,
+  punchError: null,
+  sentCorrections: [],
 
   load: async (viewer, options) => {
     const { status } = get()
@@ -75,27 +91,33 @@ export const useAttendanceStore = create<AttendanceState>()((set, get) => ({
     await get().load(viewer, { force: true })
   },
 
+  dismissPunchError: () => set({ punchError: null }),
+
   checkIn: async (viewer) => {
-    set({ checkingInOut: true })
+    set({ checkingInOut: true, punchError: null })
     try {
       await attendanceService.checkIn()
       await get().load(viewer, { force: true })
       return { ok: true }
     } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : 'Could not check in.' }
+      const message = err instanceof Error ? err.message : 'Could not check in.'
+      set({ punchError: message })
+      return { ok: false, error: message }
     } finally {
       set({ checkingInOut: false })
     }
   },
 
   checkOut: async (viewer) => {
-    set({ checkingInOut: true })
+    set({ checkingInOut: true, punchError: null })
     try {
       await attendanceService.checkOut()
       await get().load(viewer, { force: true })
       return { ok: true }
     } catch (err) {
-      return { ok: false, error: err instanceof Error ? err.message : 'Could not check out.' }
+      const message = err instanceof Error ? err.message : 'Could not check out.'
+      set({ punchError: message })
+      return { ok: false, error: message }
     } finally {
       set({ checkingInOut: false })
     }
@@ -104,6 +126,12 @@ export const useAttendanceStore = create<AttendanceState>()((set, get) => ({
   requestCorrection: async (viewer, payload) => {
     try {
       await attendanceService.requestCorrection(payload)
+      set((state) => ({
+        sentCorrections: [
+          { ...payload, sentAt: new Date().toISOString(), status: 'PENDING' as const },
+          ...state.sentCorrections.filter((c) => c.date !== payload.date),
+        ],
+      }))
       await get().load(viewer, { force: true })
       return { ok: true }
     } catch (err) {

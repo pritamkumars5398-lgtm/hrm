@@ -1,143 +1,105 @@
-import React, { useState } from 'react';
-import { formsApi } from '@/services/forms';
-import { X, Send, Calendar, Users, Building2 } from 'lucide-react';
+import { useEffect, useState } from 'react'
+import { X, Send } from 'lucide-react'
+import { formsService } from '@/services/formsService'
+import { employeeService, type Employee } from '@/services/employeeService'
+import { apiErrorMessage } from '@/services/apiClient'
 
-interface AssignFormModalProps {
-  formId: string;
-  formTitle: string;
-  isOpen: boolean;
-  onClose: () => void;
-  onAssigned?: () => void;
+type AssignFormModalProps = {
+  formId: string
+  formTitle: string
+  isOpen: boolean
+  onClose: () => void
+  onAssigned?: (employeeName: string) => void
 }
 
-export const AssignFormModal: React.FC<AssignFormModalProps> = ({
-  formId,
-  formTitle,
-  isOpen,
-  onClose,
-  onAssigned,
-}) => {
-  const [targetType, setTargetType] = useState<'all' | 'department'>('all');
-  const [department, setDepartment] = useState('IT');
-  const [dueDate, setDueDate] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+/** Sends one employee a notification asking them to fill the form. */
+export function AssignFormModal({ formId, formTitle, isOpen, onClose, onAssigned }: AssignFormModalProps) {
+  const [employees, setEmployees] = useState<Employee[]>([])
+  const [employeeId, setEmployeeId] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return
+    setEmployeeId('')
+    setError(null)
+    employeeService
+      .getAll({ pageSize: 1000 }, 'ACTIVE')
+      .then((page) => setEmployees(page.rows))
+      .catch((err) => setError(apiErrorMessage(err, 'Could not load employees.')))
+  }, [isOpen])
+
+  if (!isOpen) return null
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    setError(null);
-
+    e.preventDefault()
+    if (!employeeId) return
+    setIsSubmitting(true)
+    setError(null)
     try {
-      await formsApi.assignForm(formId, {
-        assignAll: targetType === 'all',
-        department: targetType === 'department' ? department : undefined,
-        dueDate: dueDate || undefined,
-      });
-
-      if (onAssigned) onAssigned();
-      onClose();
-    } catch (err: any) {
-      setError(err?.response?.data?.message || 'Failed to assign form');
+      await formsService.assignForm(formId, employeeId)
+      onAssigned?.(employees.find((p) => p.id === employeeId)?.name ?? 'the employee')
+      onClose()
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not send the form.'))
     } finally {
-      setIsSubmitting(false);
+      setIsSubmitting(false)
     }
-  };
+  }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-      <div className="bg-card w-full max-w-md rounded-2xl border border-border shadow-2xl overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-border">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-xs p-4">
+      <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl border border-hairline space-y-4">
+        <div className="flex items-start justify-between">
           <div>
-            <h3 className="font-semibold text-foreground">Assign Form</h3>
-            <p className="text-xs text-muted-foreground truncate max-w-xs">{formTitle}</p>
+            <h3 className="font-bold text-base text-ink">Send form</h3>
+            <p className="text-xs text-muted truncate max-w-xs">{formTitle}</p>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg text-muted-foreground hover:text-foreground hover:bg-accent">
-            <X className="w-5 h-5" />
+          <button onClick={onClose} className="p-1 text-muted hover:text-ink cursor-pointer">
+            <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
-          {error && <div className="p-3 text-xs bg-red-50 dark:bg-red-950/30 text-red-600 rounded-lg">{error}</div>}
-
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-2">Assign To</label>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setTargetType('all')}
-                className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all ${
-                  targetType === 'all'
-                    ? 'border-primary bg-primary/10 text-primary font-semibold'
-                    : 'border-border hover:border-slate-300'
-                }`}
-              >
-                <Users className="w-4 h-4" /> All Employees
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTargetType('department')}
-                className={`flex items-center justify-center gap-2 p-3 rounded-xl border text-xs font-medium transition-all ${
-                  targetType === 'department'
-                    ? 'border-primary bg-primary/10 text-primary font-semibold'
-                    : 'border-border hover:border-slate-300'
-                }`}
-              >
-                <Building2 className="w-4 h-4" /> Department
-              </button>
-            </div>
-          </div>
-
-          {targetType === 'department' && (
-            <div>
-              <label className="block text-xs font-semibold text-foreground mb-1.5">Select Department</label>
-              <select
-                value={department}
-                onChange={(e) => setDepartment(e.target.value)}
-                className="w-full px-3.5 py-2 text-xs rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-              >
-                <option value="IT">IT</option>
-                <option value="HR">HR</option>
-                <option value="Sales">Sales</option>
-                <option value="Marketing">Marketing</option>
-                <option value="Finance">Finance</option>
-              </select>
+        <form onSubmit={handleSubmit} className="space-y-3 text-xs">
+          {error && (
+            <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+              {error}
             </div>
           )}
-
-          <div>
-            <label className="block text-xs font-semibold text-foreground mb-1.5 flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5" /> Due Date (Optional)
-            </label>
-            <input
-              type="date"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              className="w-full px-3.5 py-2 text-xs rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
-            />
-          </div>
-
-          <div className="pt-2 flex items-center justify-end gap-3">
+          <label className="block font-semibold text-muted">Employee</label>
+          <select
+            required
+            value={employeeId}
+            onChange={(e) => setEmployeeId(e.target.value)}
+            className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-indigo-500 focus:outline-none"
+          >
+            <option value="">Choose an employee</option>
+            {employees.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+                {p.department ? ` · ${p.department}` : ''}
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-muted">They get a notification with a link to the form.</p>
+          <div className="pt-2 flex items-center justify-end gap-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-medium text-muted-foreground hover:text-foreground"
+              className="px-4 py-2 rounded-lg border border-hairline text-muted hover:bg-wash font-semibold"
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="flex items-center gap-1.5 px-4 py-2 bg-primary text-primary-foreground text-xs font-medium rounded-lg hover:bg-primary/90 transition-colors disabled:opacity-50"
+              disabled={isSubmitting || !employeeId}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold disabled:opacity-50"
             >
-              <Send className="w-3.5 h-3.5" /> {isSubmitting ? 'Assigning...' : 'Assign Form'}
+              <Send size={13} /> {isSubmitting ? 'Sending…' : 'Send'}
             </button>
           </div>
         </form>
       </div>
     </div>
-  );
-};
+  )
+}

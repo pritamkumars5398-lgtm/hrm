@@ -1,99 +1,153 @@
-import { useState, useEffect } from 'react'
-import {
-  Laptop,
-  Plus,
-  Search,
-  Filter,
-  Wrench,
-  CheckCircle,
-  Clock,
-  ShieldCheck,
-  UserCheck,
-  AlertTriangle,
-  Trash2,
-} from 'lucide-react'
-import { assetsService, type Asset } from '@/services/assetsService'
+import { useState, useEffect, useCallback } from 'react'
+import { Laptop, Plus, Search, Trash2, AlertCircle, X } from 'lucide-react'
+import { assetService, ASSET_CATEGORIES, type Asset } from '@/services/assetService'
+import { employeeService, type Employee } from '@/services/employeeService'
+import { apiErrorMessage } from '@/services/apiClient'
+import { useAuthStore } from '@/features/auth/store/authStore'
+import { hasPermission } from '@/shared/config/navigation'
 
 export default function AssetsPage() {
+  const user = useAuthStore((s) => s.user)
+  // Same rule as the API: the module's manage key, or HR's employees.manage.
+  const canManage =
+    hasPermission(user?.permissions, 'assets.manage') ||
+    hasPermission(user?.permissions, 'employees.manage')
+
   const [assets, setAssets] = useState<Asset[]>([])
+  const [employees, setEmployees] = useState<Employee[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [busyId, setBusyId] = useState<string | null>(null)
+
+  // Add form
   const [showAddModal, setShowAddModal] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-
-  // Form state
+  const [formError, setFormError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [category, setCategory] = useState<Asset['category']>('Laptop')
-  const [assignedTo, setAssignedTo] = useState('')
   const [serialNumber, setSerialNumber] = useState('')
+  const [assetTag, setAssetTag] = useState('')
 
-  const loadData = async () => {
+  // Assign dialog
+  const [assigning, setAssigning] = useState<Asset | null>(null)
+  const [assigneeId, setAssigneeId] = useState('')
+
+  const loadData = useCallback(async () => {
+    setLoading(true)
+    setError(null)
     try {
-      setLoading(true)
-      const data = await assetsService.getAll()
-      setAssets(data)
+      if (canManage) {
+        setAssets(await assetService.listAssets())
+        // The picker needs the directory. Failing to load it only blocks assigning.
+        employeeService
+          .getAll({ pageSize: 1000 }, 'ACTIVE')
+          .then((people) => setEmployees(people.rows))
+          .catch((err) =>
+            setError(apiErrorMessage(err, 'Could not load employees, so assets cannot be assigned.')),
+          )
+      } else {
+        setAssets(await assetService.listMyAssets())
+      }
     } catch (err) {
-      console.warn('Backend assets load fallback', err)
+      setError(apiErrorMessage(err, 'Could not load assets.'))
     } finally {
       setLoading(false)
     }
-  }
+  }, [canManage])
 
   useEffect(() => {
-    loadData()
-  }, [])
+    void loadData()
+  }, [loadData])
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!name.trim() || submitting) return
-
     setSubmitting(true)
+    setFormError(null)
     try {
-      const created = await assetsService.create({
+      const created = await assetService.createAsset({
         name: name.trim(),
         category,
-        assignedTo: assignedTo.trim() || 'Unassigned',
-        serialNumber: serialNumber.trim(),
+        serialNumber: serialNumber.trim() || undefined,
+        assetTag: assetTag.trim() || undefined,
       })
-
-      setAssets([created, ...assets])
+      setAssets((prev) => [{ ...created, assignedTo: created.assignedTo ?? 'Unassigned' }, ...prev])
       setName('')
-      setAssignedTo('')
       setSerialNumber('')
+      setAssetTag('')
       setShowAddModal(false)
     } catch (err) {
-      console.error('Failed to create asset', err)
+      setFormError(apiErrorMessage(err, 'Could not add the asset.'))
     } finally {
       setSubmitting(false)
     }
   }
 
-  const handleStatusChange = async (id: string, newStatus: Asset['status']) => {
+  /** Optimistic status change; rolls back and shows the error if the server refuses. */
+  const changeStatus = async (asset: Asset, status: Asset['status'], assignedToId?: string) => {
+    const assignedName =
+      status === 'ASSIGNED'
+        ? (employees.find((p) => p.id === assignedToId)?.name ?? 'Assigned')
+        : 'Unassigned'
+    const before = asset
+    setBusyId(asset.id)
+    setError(null)
     setAssets((prev) =>
-      prev.map((a) => (a.id === id ? { ...a, status: newStatus } : a)),
+      prev.map((a) =>
+        a.id === asset.id
+          ? { ...a, status, assignedToId: assignedToId ?? null, assignedTo: assignedName }
+          : a,
+      ),
     )
     try {
-      await assetsService.update(id, { status: newStatus })
+      await assetService.updateAssetStatus(asset.id, status, assignedToId)
     } catch (err) {
-      console.error('Failed to update asset status', err)
+      setAssets((prev) => prev.map((a) => (a.id === before.id ? before : a)))
+      setError(apiErrorMessage(err, 'Could not update the asset.'))
+    } finally {
+      setBusyId(null)
     }
   }
 
-  const handleDelete = async (id: string, assetName: string) => {
-    if (!window.confirm(`Delete asset "${assetName}"?`)) return
+  const onStatusSelect = (asset: Asset, status: Asset['status']) => {
+    if (status === asset.status) return
+    if (status === 'ASSIGNED') {
+      setAssigneeId('')
+      setAssigning(asset)
+      return
+    }
+    void changeStatus(asset, status)
+  }
+
+  const confirmAssign = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!assigning || !assigneeId) return
+    const asset = assigning
+    setAssigning(null)
+    await changeStatus(asset, 'ASSIGNED', assigneeId)
+  }
+
+  const handleDelete = async (asset: Asset) => {
+    if (!window.confirm(`Delete asset "${asset.name}"? This cannot be undone.`)) return
+    setBusyId(asset.id)
+    setError(null)
     try {
-      await assetsService.delete(id)
-      setAssets((prev) => prev.filter((a) => a.id !== id))
+      await assetService.deleteAsset(asset.id)
+      setAssets((prev) => prev.filter((a) => a.id !== asset.id))
     } catch (err) {
-      console.error('Failed to delete asset', err)
+      setError(apiErrorMessage(err, 'Could not delete the asset.'))
+    } finally {
+      setBusyId(null)
     }
   }
 
+  const q = search.toLowerCase()
   const filtered = assets.filter(
     (a) =>
-      a.name.toLowerCase().includes(search.toLowerCase()) ||
-      a.assetTag.toLowerCase().includes(search.toLowerCase()) ||
-      a.assignedTo.toLowerCase().includes(search.toLowerCase()),
+      a.name.toLowerCase().includes(q) ||
+      a.assetTag.toLowerCase().includes(q) ||
+      (a.assignedTo ?? '').toLowerCase().includes(q),
   )
 
   const assignedCount = assets.filter((a) => a.status === 'ASSIGNED').length
@@ -106,53 +160,69 @@ export default function AssetsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-slate-900 to-blue-950 text-white p-6 rounded-2xl border border-blue-500/20 shadow-xl">
         <div>
           <div className="flex items-center gap-2 text-blue-400 text-xs font-semibold uppercase tracking-wider mb-1">
-            <Laptop size={14} /> IT & Company Asset Control
+            <Laptop size={14} /> Company assets
           </div>
-          <h1 className="text-2xl font-bold font-display">Asset Inventory & Allocations</h1>
+          <h1 className="text-2xl font-bold font-display">
+            {canManage ? 'Asset inventory' : 'My assets'}
+          </h1>
           <p className="text-slate-300 text-sm mt-1">
-            Track hardware devices, IT accounts, software licenses, and repair requests.
+            {canManage
+              ? 'Track devices and licences, who has them, and what is in repair.'
+              : 'Devices and licences the company has given you.'}
           </p>
         </div>
-        <button
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-2 bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs shadow-md"
-        >
-          <Plus size={16} /> Add New Asset
-        </button>
+        {canManage && (
+          <button
+            onClick={() => {
+              setFormError(null)
+              setShowAddModal(true)
+            }}
+            className="flex items-center gap-2 bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2.5 rounded-xl transition cursor-pointer text-xs"
+          >
+            <Plus size={16} /> Add asset
+          </button>
+        )}
       </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl text-xs flex items-center justify-between"
+        >
+          <div className="flex items-center gap-2">
+            <AlertCircle size={16} />
+            <span>{error}</span>
+          </div>
+          <button onClick={() => void loadData()} className="font-bold underline cursor-pointer">
+            Try again
+          </button>
+        </div>
+      )}
 
       {/* Metrics */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
-          <span className="text-muted text-xs font-medium">Total Assets</span>
-          <p className="text-2xl font-bold text-ink mt-1">{assets.length}</p>
-          <span className="text-[11px] text-muted mt-1 inline-block">In Organization</span>
+      {canManage && (
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+          <div className="bg-white p-4 rounded-xl">
+            <span className="text-muted text-xs font-medium">Total</span>
+            <p className="text-2xl font-bold text-ink mt-1">{assets.length}</p>
+          </div>
+          <div className="bg-white p-4 rounded-xl">
+            <span className="text-muted text-xs font-medium">Assigned</span>
+            <p className="text-2xl font-bold text-emerald-600 mt-1">{assignedCount}</p>
+          </div>
+          <div className="bg-white p-4 rounded-xl">
+            <span className="text-muted text-xs font-medium">Available</span>
+            <p className="text-2xl font-bold text-blue-600 mt-1">{availableCount}</p>
+          </div>
+          <div className="bg-white p-4 rounded-xl">
+            <span className="text-muted text-xs font-medium">In repair</span>
+            <p className="text-2xl font-bold text-amber-600 mt-1">{repairCount}</p>
+          </div>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
-          <span className="text-muted text-xs font-medium">Assigned</span>
-          <p className="text-2xl font-bold text-emerald-600 mt-1">{assignedCount}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 inline-block">
-            Active with Employees
-          </span>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
-          <span className="text-muted text-xs font-medium">Available Inventory</span>
-          <p className="text-2xl font-bold text-blue-600 mt-1">{availableCount}</p>
-          <span className="text-[11px] text-blue-600 font-semibold mt-1 inline-block">
-            Ready to Allocate
-          </span>
-        </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
-          <span className="text-muted text-xs font-medium">Under Repair</span>
-          <p className="text-2xl font-bold text-amber-600 mt-1">{repairCount}</p>
-          <span className="text-[11px] text-amber-600 font-semibold mt-1 inline-block">
-            IT Maintenance
-          </span>
-        </div>
-      </div>
+      )}
 
-      {/* Filter and Table */}
-      <div className="bg-white rounded-xl border border-hairline shadow-sm p-4 space-y-4">
+      {/* Table */}
+      <div className="bg-white rounded-xl p-4 space-y-4">
         <div className="relative w-full sm:w-72">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
           <input
@@ -168,15 +238,29 @@ export default function AssetsPage() {
           <table className="w-full text-left text-xs">
             <thead className="bg-wash border-b border-hairline text-muted font-semibold uppercase text-[10px]">
               <tr>
-                <th className="p-3">Asset Tag</th>
-                <th className="p-3">Asset Name</th>
+                <th className="p-3">Tag</th>
+                <th className="p-3">Asset</th>
                 <th className="p-3">Category</th>
-                <th className="p-3">Assigned To</th>
+                <th className="p-3">Assigned to</th>
                 <th className="p-3">Status</th>
-                <th className="p-3 text-right">Actions</th>
+                {canManage && <th className="p-3 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
+              {loading && assets.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-muted">
+                    Loading assets…
+                  </td>
+                </tr>
+              )}
+              {!loading && filtered.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-muted">
+                    {canManage ? 'No assets yet.' : 'No assets are assigned to you.'}
+                  </td>
+                </tr>
+              )}
               {filtered.map((asset) => (
                 <tr key={asset.id} className="hover:bg-wash/30 transition">
                   <td className="p-3 font-mono font-bold text-blue-600">{asset.assetTag}</td>
@@ -185,7 +269,7 @@ export default function AssetsPage() {
                     <div className="text-[10px] text-muted font-mono">{asset.serialNumber}</div>
                   </td>
                   <td className="p-3 text-muted">{asset.category}</td>
-                  <td className="p-3 font-medium text-ink">{asset.assignedTo}</td>
+                  <td className="p-3 font-medium text-ink">{asset.assignedTo || 'Unassigned'}</td>
                   <td className="p-3">
                     <span
                       className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
@@ -201,29 +285,31 @@ export default function AssetsPage() {
                       {asset.status}
                     </span>
                   </td>
-                  <td className="p-3 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <select
-                        value={asset.status}
-                        onChange={(e) =>
-                          handleStatusChange(asset.id, e.target.value as Asset['status'])
-                        }
-                        className="text-[10px] font-semibold bg-wash border border-hairline rounded px-2 py-1 focus:outline-none"
-                      >
-                        <option value="AVAILABLE">Mark Available</option>
-                        <option value="ASSIGNED">Mark Assigned</option>
-                        <option value="REPAIR">Send to Repair</option>
-                        <option value="RETIRED">Retire Asset</option>
-                      </select>
-                      <button
-                        onClick={() => handleDelete(asset.id, asset.name)}
-                        className="p-1 text-slate-400 hover:text-rose-600 transition cursor-pointer"
-                        title="Delete Asset"
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </td>
+                  {canManage && (
+                    <td className="p-3 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <select
+                          value={asset.status}
+                          disabled={busyId === asset.id}
+                          onChange={(e) => onStatusSelect(asset, e.target.value as Asset['status'])}
+                          className="text-[10px] font-semibold bg-wash border border-hairline rounded px-2 py-1 focus:outline-none"
+                        >
+                          <option value="AVAILABLE">Available</option>
+                          <option value="ASSIGNED">Assign to…</option>
+                          <option value="REPAIR">In repair</option>
+                          <option value="RETIRED">Retired</option>
+                        </select>
+                        <button
+                          disabled={busyId === asset.id}
+                          onClick={() => void handleDelete(asset)}
+                          className="p-1 text-slate-400 hover:text-rose-600 transition cursor-pointer disabled:opacity-50"
+                          title="Delete asset"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      </div>
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -231,24 +317,33 @@ export default function AssetsPage() {
         </div>
       </div>
 
-      {/* Add Modal */}
+      {/* Add modal */}
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl border border-hairline">
-            <h3 className="text-lg font-bold text-ink mb-4">Add IT Asset</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-ink">Add asset</h3>
+              <button onClick={() => setShowAddModal(false)} className="p-1 text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
             <form onSubmit={handleAdd} className="space-y-4 text-xs">
+              {formError && (
+                <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                  {formError}
+                </div>
+              )}
               <div>
-                <label className="block text-muted font-semibold mb-1">Asset Name *</label>
+                <label className="block text-muted font-semibold mb-1">Name *</label>
                 <input
                   type="text"
                   required
-                  placeholder="e.g. MacBook Pro M3 Max"
+                  placeholder="e.g. MacBook Pro 14"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-blue-500 focus:outline-none"
                 />
               </div>
-
               <div>
                 <label className="block text-muted font-semibold mb-1">Category</label>
                 <select
@@ -256,38 +351,36 @@ export default function AssetsPage() {
                   onChange={(e) => setCategory(e.target.value as Asset['category'])}
                   className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-blue-500 focus:outline-none"
                 >
-                  <option value="Laptop">Laptop</option>
-                  <option value="Desktop">Desktop</option>
-                  <option value="Mobile">Mobile</option>
-                  <option value="SIM">SIM Card</option>
-                  <option value="Accessory">Accessory</option>
-                  <option value="License">Software License</option>
+                  {ASSET_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
                 </select>
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-muted font-semibold mb-1">Serial Number</label>
+                  <label className="block text-muted font-semibold mb-1">Serial number</label>
                   <input
                     type="text"
-                    placeholder="e.g. C02GX001XYZ"
+                    placeholder="Optional"
                     value={serialNumber}
                     onChange={(e) => setSerialNumber(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-blue-500 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-muted font-semibold mb-1">Assigned To</label>
+                  <label className="block text-muted font-semibold mb-1">Asset tag</label>
                   <input
                     type="text"
-                    placeholder="e.g. Priya Sharma"
-                    value={assignedTo}
-                    onChange={(e) => setAssignedTo(e.target.value)}
+                    placeholder="Made for you if empty"
+                    value={assetTag}
+                    onChange={(e) => setAssetTag(e.target.value)}
                     className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-blue-500 focus:outline-none"
                   />
                 </div>
               </div>
-
+              <p className="text-[11px] text-muted">New assets start as Available. Assign them from the list.</p>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -299,9 +392,51 @@ export default function AssetsPage() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold shadow-sm transition"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold transition"
                 >
-                  {submitting ? 'Saving...' : 'Save Asset'}
+                  {submitting ? 'Saving…' : 'Save asset'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Assign modal */}
+      {assigning && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-xs p-4">
+          <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl border border-hairline">
+            <h3 className="text-base font-bold text-ink mb-1">Assign “{assigning.name}”</h3>
+            <p className="text-xs text-muted mb-4">The employee gets a notification.</p>
+            <form onSubmit={confirmAssign} className="space-y-3 text-xs">
+              <select
+                required
+                value={assigneeId}
+                onChange={(e) => setAssigneeId(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-blue-500 focus:outline-none"
+              >
+                <option value="">Choose an employee</option>
+                {employees.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.department ? ` · ${p.department}` : ''}
+                  </option>
+                ))}
+              </select>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setAssigning(null)}
+                  className="px-4 py-2 rounded-lg border border-hairline text-muted hover:bg-wash font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={!assigneeId}
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-semibold"
+                >
+                  Assign
                 </button>
               </div>
             </form>

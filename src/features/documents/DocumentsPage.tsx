@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
   Download,
@@ -16,6 +17,7 @@ import Badge from '@/shared/components/Badge'
 import Input from '@/shared/components/Input'
 import Select from '@/shared/components/Select'
 import Modal from '@/shared/components/Modal'
+import { Tabs, TabPanel } from '@/shared/components/Tabs'
 import { useAuthStore } from '@/features/auth/store/authStore'
 import { hasPermission } from '@/shared/config/navigation'
 import {
@@ -124,7 +126,7 @@ function DocumentCard({
                 type="button"
                 onClick={() => onRequestDelete(doc)}
                 aria-label={`Delete ${doc.name}`}
-                className="inline-flex size-8 items-center justify-center rounded-ctl bg-clay text-white hover:bg-clay-deep transition-colors cursor-pointer border border-transparent shadow-sm hover:shadow"
+                className="inline-flex size-8 items-center justify-center rounded-ctl bg-clay text-white hover:bg-clay-deep transition-colors cursor-pointer border border-transparent hover:shadow"
               >
                 <Trash2 size={13} />
               </button>
@@ -150,19 +152,27 @@ function DocumentCard({
                       document.body.removeChild(a)
                       window.URL.revokeObjectURL(blobUrl)
                     })
-                    .catch((err) => console.error('Failed to download', err))
+                    // The file host may block a direct fetch; open it so the browser can save it.
+                    .catch(() => window.open(doc.cloudinaryUrl!, '_blank', 'noopener,noreferrer'))
                 }}
                 aria-label={`Download ${doc.name}`}
-                className="inline-flex h-8 items-center justify-center gap-2 rounded-ctl bg-gradient-to-r from-[#10b981] to-[#15803d] px-3.5 text-[12px] font-bold text-white shadow-sm transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
+                className="inline-flex h-8 items-center justify-center gap-2 rounded-ctl bg-gradient-to-r from-pine to-pine px-3.5 text-[12px] font-bold text-white transition-transform hover:scale-[1.03] active:scale-[0.98] cursor-pointer"
               >
                 <Download size={13} />
                 Download
               </button>
             ) : (
-              <Button size="sm" aria-label={`Download ${doc.name}`} className="h-8 text-[12px] font-bold shadow-sm">
-                <Download size={13} />
-                Download
-              </Button>
+              <span title="No file attached to this document yet" className="inline-flex cursor-not-allowed">
+                <Button
+                  size="sm"
+                  disabled
+                  aria-label={`Download ${doc.name} (no file attached)`}
+                  className="h-8 text-[12px] font-bold"
+                >
+                  <Download size={13} />
+                  Download
+                </Button>
+              </span>
             )}
           </div>
         </div>
@@ -315,8 +325,15 @@ export default function DocumentsPage() {
   const [data, setData] = useState<DocumentsData | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [category, setCategory] = useState<DocumentCategory | 'ALL'>('ALL')
-  const [search, setSearch] = useState('')
-  const [term, setTerm] = useState('')
+  const [searchParams] = useSearchParams()
+  const urlSearch = searchParams.get('search') ?? ''
+  const [search, setSearch] = useState(urlSearch)
+  const [term, setTerm] = useState(urlSearch)
+
+  useEffect(() => {
+    setSearch(urlSearch)
+    setTerm(urlSearch)
+  }, [urlSearch])
   const [uploadOpen, setUploadOpen] = useState(false)
   const [pendingDelete, setPendingDelete] = useState<CompanyDocument | null>(null)
   const [deleting, setDeleting] = useState(false)
@@ -410,7 +427,7 @@ export default function DocumentsPage() {
         </div>
 
         {canManage && (
-          <Button onClick={() => setUploadOpen(true)} className="self-start sm:self-auto shadow-sm">
+          <Button onClick={() => setUploadOpen(true)} className="self-start sm:self-auto">
             <Upload size={15} />
             Upload
           </Button>
@@ -444,33 +461,23 @@ export default function DocumentsPage() {
           />
         </div>
 
-        <div className="-mx-1 flex gap-1 overflow-x-auto px-1 pb-1">
-          {tabs.map((tab) => {
-            const active = category === tab
-            return (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => setCategory(tab)}
-                aria-pressed={active}
-                className={`shrink-0 rounded-ctl px-3 py-1.5 text-[13px] whitespace-nowrap transition-colors cursor-pointer ${
-                  active
-                    ? 'bg-pine-tint font-medium text-pine-deep font-bold'
-                    : 'text-muted hover:bg-wash hover:text-ink'
-                }`}
-              >
-                {tab === 'ALL' ? 'All' : tab}
-                {data && (
-                  <span className="tnum ml-1.5 text-[11px] bg-wash/80 border border-hairline px-1.5 py-0.2 rounded-full font-medium">
-                    {data.counts[tab] ?? 0}
-                  </span>
-                )}
-              </button>
-            )
-          })}
+        <div className="-mx-1 overflow-x-auto px-1 pb-1">
+          <Tabs<DocumentCategory | 'ALL'>
+            variant="pill"
+            aria-label="Document category"
+            value={category}
+            onChange={setCategory}
+            className="shrink-0"
+            tabs={tabs.map((tab) => ({
+              key: tab,
+              label: tab === 'ALL' ? 'All' : tab,
+              count: data ? (data.counts[tab] ?? 0) : null,
+            }))}
+          />
         </div>
       </div>
 
+      <TabPanel tabKey={category} className="space-y-6">
       {status === 'error' && (
         <Card className="mt-6 flex items-start gap-3 border-clay/30 bg-clay/5 p-5">
           <AlertCircle size={17} className="mt-px shrink-0 text-clay" />
@@ -515,6 +522,7 @@ export default function DocumentsPage() {
           </AnimatePresence>
         </div>
       )}
+      </TabPanel>
 
       <UploadModal
         open={uploadOpen}

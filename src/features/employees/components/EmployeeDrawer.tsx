@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useNavigate } from 'react-router-dom'
+import { Tabs, TabPanel } from '@/shared/components/Tabs'
 import {
   Briefcase,
   Building2,
@@ -10,8 +12,7 @@ import {
   MapPin,
   Pencil,
   Phone,
-  Trash2,
-  TriangleAlert,
+  LogOut,
   User,
   Calendar,
   Clock,
@@ -21,7 +22,7 @@ import {
   Coins,
 } from 'lucide-react'
 import Drawer from '@/shared/components/Drawer'
-import Modal from '@/shared/components/Modal'
+import StartExitDialog from '@/features/offboarding/StartExitDialog'
 import Input from '@/shared/components/Input'
 import Select from '@/shared/components/Select'
 import Button from '@/shared/components/Button'
@@ -125,6 +126,7 @@ export default function EmployeeDrawer({
   const [tabLoading, setTabLoading] = useState(false)
 
   const user = useAuthStore((s) => s.user)
+  const navigate = useNavigate()
   const permissions = user?.permissions
   const canViewPayroll = user?.role === 'OWNER' || hasPermission(user?.permissions, 'payroll.view')
   const canManage = hasPermission(permissions, 'employees.manage')
@@ -339,46 +341,41 @@ export default function EmployeeDrawer({
                   <Pencil size={14} />
                   Edit
                 </button>
-                <button
-                  type="button"
-                  onClick={() => setDeleteOpen(true)}
-                  className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-ctl border border-clay/40 bg-surface text-[13px] font-medium text-clay transition-colors hover:bg-clay/5"
-                >
-                  <Trash2 size={14} />
-                  Delete
-                </button>
+                {/* Exits go through Offboarding; records are never deleted. */}
+                {employee.status !== 'INACTIVE' && employee.status !== 'NOTICE' && (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteOpen(true)}
+                    className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-ctl border border-clay/40 bg-surface text-[13px] font-medium text-clay transition-colors hover:bg-clay/5"
+                  >
+                    <LogOut size={14} />
+                    Start exit
+                  </button>
+                )}
               </div>
             )}
 
             {/* Premium Navigation Tabs */}
-            <div className="flex border-b border-hairline overflow-x-auto scrollbar-none mb-4 -mx-6 px-6">
-              {[
-                { id: 'profile', label: 'Profile' },
-                { id: 'employment', label: 'Employment' },
-                { id: 'attendance', label: 'Attendance' },
-                { id: 'leave', label: 'Leave' },
-                { id: 'documents', label: 'Documents' },
-                { id: 'performance', label: 'Performance' },
-                ...(canViewPayroll ? [{ id: 'payroll', label: 'Payroll' }] : []),
-                { id: 'history', label: 'History' },
-              ].map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => setActiveTab(t.id as any)}
-                  className={`px-3.5 py-2 text-xs font-bold border-b-2 whitespace-nowrap -mb-px transition cursor-pointer ${
-                    activeTab === t.id
-                      ? 'border-emerald-600 text-emerald-700'
-                      : 'border-transparent text-muted hover:text-ink'
-                  }`}
-                >
-                  {t.label}
-                </button>
-              ))}
-            </div>
+            <Tabs<typeof activeTab>
+              aria-label="Employee sections"
+              value={activeTab}
+              onChange={setActiveTab}
+              className="mb-4 -mx-6 px-6"
+              tabs={[
+                { key: 'profile', label: 'Profile' },
+                { key: 'employment', label: 'Employment' },
+                { key: 'attendance', label: 'Attendance' },
+                { key: 'leave', label: 'Leave' },
+                { key: 'documents', label: 'Documents' },
+                { key: 'performance', label: 'Performance' },
+                ...(canViewPayroll ? [{ key: 'payroll' as const, label: 'Payroll' }] : []),
+                { key: 'history', label: 'History' },
+              ]}
+            />
 
             {/* Tab content rendering */}
             <section className="min-h-[220px]">
+              <TabPanel tabKey={activeTab}>
               {activeTab === 'profile' && (
                 <div className="space-y-5">
                   <h3 className="mb-3 text-[11px] font-semibold tracking-[0.12em] text-muted uppercase">Personal Profile</h3>
@@ -589,7 +586,7 @@ export default function EmployeeDrawer({
                     <div className="flex justify-center py-8"><Loader2 className="animate-spin text-muted" size={20} /></div>
                   ) : !payroll || payroll.length === 0 ? (
                     <div className="space-y-3">
-                      <div className="rounded-xl border border-hairline bg-surface p-4">
+                      <div className="rounded-xl bg-surface p-4">
                         <div className="flex items-center justify-between border-b border-hairline pb-2.5 mb-3">
                           <div>
                             <span className="text-[10px] font-bold text-pine uppercase tracking-wider bg-pine-tint px-2 py-0.5 rounded">Active Salary Structure</span>
@@ -686,115 +683,25 @@ export default function EmployeeDrawer({
                   )}
                 </div>
               )}
+              </TabPanel>
             </section>
           </div>
         )}
       </Drawer>
 
       {employee && (
-        <DeleteEmployeeDialog
+        <StartExitDialog
           open={deleteOpen}
           employee={employee}
           onClose={() => setDeleteOpen(false)}
-          onDeleted={() => {
+          onStarted={() => {
             setDeleteOpen(false)
             onChanged?.()
             onClose()
+            navigate('/dashboard/offboarding')
           }}
         />
       )}
     </>
-  )
-}
-
-function DeleteEmployeeDialog({
-  open,
-  employee,
-  onClose,
-  onDeleted,
-}: {
-  open: boolean
-  employee: Employee
-  onClose: () => void
-  onDeleted: () => void
-}) {
-  const [confirmText, setConfirmText] = useState('')
-  const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-
-  const phrase = `delete record for ${employee.name}`
-  const confirmed = confirmText.trim() === phrase
-
-  // Reset the typed phrase whenever the dialog opens for a (possibly different) person.
-  useEffect(() => {
-    if (open) {
-      setConfirmText('')
-      setError(null)
-    }
-  }, [open, employee.id])
-
-  const doDelete = async () => {
-    if (!confirmed) return
-    setDeleting(true)
-    setError(null)
-    try {
-      await employeeService.remove(employee.id)
-      onDeleted()
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'We could not delete that record.')
-      setDeleting(false)
-    }
-  }
-
-  return (
-    <Modal open={open} onClose={onClose} title="Delete employee record">
-      <div className="space-y-4">
-        <div className="flex gap-3 rounded-ctl border border-clay/30 bg-clay/5 p-3">
-          <TriangleAlert size={17} className="mt-px shrink-0 text-clay" aria-hidden="true" />
-          <p className="text-[13px] leading-relaxed text-clay">
-            This permanently deletes the HR record for <span className="font-semibold">{employee.name}</span>. This
-            cannot be undone. (Their portal login is managed separately in Team Members.)
-          </p>
-        </div>
-
-        <div>
-          <label htmlFor="delete-confirm" className="block text-[13px] font-medium">
-            To confirm, type <span className="font-semibold text-ink">{phrase}</span>
-          </label>
-          <input
-            id="delete-confirm"
-            type="text"
-            value={confirmText}
-            onChange={(e) => setConfirmText(e.target.value)}
-            autoComplete="off"
-            aria-invalid={confirmText.length > 0 && !confirmed}
-            className="mt-1.5 h-10 w-full rounded-ctl border border-hairline-strong bg-surface px-3 text-[14px] transition-colors placeholder:text-muted/60 hover:border-muted/50 focus:border-clay focus:outline-none"
-            placeholder={phrase}
-          />
-        </div>
-
-        {error && <p className="text-[12px] text-clay">{error}</p>}
-
-        <div className="flex items-center justify-end gap-2 pt-1">
-          <Button type="button" variant="secondary" onClick={onClose}>
-            Cancel
-          </Button>
-          <button
-            type="button"
-            onClick={() => void doDelete()}
-            disabled={!confirmed || deleting}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-ctl border border-clay bg-clay px-4 text-sm font-medium text-white transition-colors hover:bg-clay/90 disabled:opacity-50 disabled:pointer-events-none"
-          >
-            {deleting ? (
-              <>
-                <Loader2 size={16} className="animate-spin" /> Deleting…
-              </>
-            ) : (
-              'Delete record'
-            )}
-          </button>
-        </div>
-      </div>
-    </Modal>
   )
 }

@@ -65,6 +65,8 @@ export interface ComplianceTask {
   evidenceUrl?: string;
   commentsJson: string;
   createdAt: string;
+  /** Set by the backend: true when this task is assigned to the signed-in person. */
+  assignedToMe?: boolean;
 }
 
 export interface ComplianceViolation {
@@ -125,6 +127,12 @@ export interface MyCourse {
 export const complianceService = {
   async getDashboard(): Promise<ComplianceDashboardData> {
     const res = await apiClient.get<ComplianceDashboardData>('/compliance/dashboard');
+    return res.data;
+  },
+
+  /** Re-checks every employee against every requirement. Needs compliance.manage. */
+  async runScan(): Promise<ComplianceDashboardData> {
+    const res = await apiClient.post<ComplianceDashboardData>('/compliance/scan');
     return res.data;
   },
 

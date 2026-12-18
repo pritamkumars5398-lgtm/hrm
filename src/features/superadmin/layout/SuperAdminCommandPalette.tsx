@@ -159,12 +159,12 @@ export default function SuperAdminCommandPalette({
           initial={{ opacity: 0, scale: 0.96, y: -10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.96, y: -10 }}
-          className="w-full max-w-xl bg-white rounded-2xl border border-[#E7EAE6] shadow-2xl overflow-hidden"
+          className="w-full max-w-xl bg-white rounded-2xl border border-hairline shadow-2xl overflow-hidden"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Top Search Input */}
-          <div className="relative border-b border-[#E7EAE6] p-4 flex items-center gap-3">
-            <Search className="w-5 h-5 text-[#6B7770]" />
+          <div className="relative border-b border-hairline p-4 flex items-center gap-3">
+            <Search className="w-5 h-5 text-muted" />
             <input
               ref={inputRef}
               type="text"
@@ -172,12 +172,12 @@ export default function SuperAdminCommandPalette({
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder="Search platform console pages, commands (e.g. Subscriptions, Add Company)..."
-              className="w-full bg-transparent text-sm text-[#14201C] placeholder:text-[#6B7770]/60 focus:outline-none"
+              className="w-full bg-transparent text-sm text-ink placeholder:text-muted/60 focus:outline-none"
             />
             <button
               type="button"
               onClick={onClose}
-              className="p-1 text-[#6B7770] hover:text-[#14201C] rounded-lg"
+              className="p-1 text-muted hover:text-ink rounded-lg"
             >
               <X className="w-4 h-4" />
             </button>
@@ -188,7 +188,7 @@ export default function SuperAdminCommandPalette({
             {/* Matching Companies from Database */}
             {matchingCompanies.length > 0 && (
               <div className="mb-2">
-                <div className="px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-[#3A8A55]">
+                <div className="px-3.5 py-1 text-[10px] font-bold uppercase tracking-wider text-pine">
                   Customer Companies ({matchingCompanies.length})
                 </div>
                 {matchingCompanies.map((comp) => (
@@ -198,7 +198,7 @@ export default function SuperAdminCommandPalette({
                       navigate(`/superadmin/companies/${comp.id}`);
                       onClose();
                     }}
-                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-colors cursor-pointer hover:bg-emerald-50/70 text-[#14201C]"
+                    className="flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-colors cursor-pointer hover:bg-emerald-50/70 text-ink"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 flex items-center justify-center font-bold text-xs">
@@ -206,12 +206,12 @@ export default function SuperAdminCommandPalette({
                       </div>
                       <div>
                         <div className="text-sm font-semibold">{comp.name}</div>
-                        <div className="text-[11px] text-[#6B7770]">
+                        <div className="text-[11px] text-muted">
                           /{comp.slug} • {comp.adminEmail}
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-1.5 text-[#3A8A55] text-xs font-semibold">
+                    <div className="flex items-center gap-1.5 text-pine text-xs font-semibold">
                       <span>View</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </div>
@@ -221,7 +221,7 @@ export default function SuperAdminCommandPalette({
             )}
 
             {filteredCommands.length === 0 && matchingCompanies.length === 0 ? (
-              <div className="py-8 text-center text-xs text-[#6B7770]">
+              <div className="py-8 text-center text-xs text-muted">
                 {isSearchingCompanies ? 'Searching platform...' : `No results found matching "${query}"`}
               </div>
             ) : (
@@ -236,31 +236,31 @@ export default function SuperAdminCommandPalette({
                     onMouseEnter={() => setSelectedIndex(idx)}
                     className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs transition-colors cursor-pointer ${
                       isSelected
-                        ? 'bg-emerald-50 text-[#3A8A55] font-semibold'
-                        : 'text-[#14201C] hover:bg-[#F8F9F7]'
+                        ? 'bg-emerald-50 text-pine font-semibold'
+                        : 'text-ink hover:bg-paper'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div
                         className={`w-7 h-7 rounded-lg flex items-center justify-center ${
                           isSelected
-                            ? 'bg-[#3A8A55] text-white'
-                            : 'bg-[#F8F9F7] text-[#6B7770] border border-[#E7EAE6]'
+                            ? 'bg-pine text-white'
+                            : 'bg-paper text-muted border border-hairline'
                         }`}
                       >
                         <Icon className="w-4 h-4" />
                       </div>
                       <div>
                         <div className="text-sm font-medium">{cmd.title}</div>
-                        <div className="text-[11px] text-[#6B7770] font-normal">{cmd.category}</div>
+                        <div className="text-[11px] text-muted font-normal">{cmd.category}</div>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <span className="text-[10px] text-[#6B7770] font-mono opacity-60">
+                      <span className="text-[10px] text-muted font-mono opacity-60">
                         {cmd.path}
                       </span>
-                      {isSelected && <ArrowRight className="w-3.5 h-3.5 text-[#3A8A55]" />}
+                      {isSelected && <ArrowRight className="w-3.5 h-3.5 text-pine" />}
                     </div>
                   </div>
                 );
@@ -269,16 +269,16 @@ export default function SuperAdminCommandPalette({
           </div>
 
           {/* Footer Navigation Hints */}
-          <div className="px-4 py-2.5 bg-[#F8F9F7] border-t border-[#E7EAE6] flex items-center justify-between text-[11px] text-[#6B7770]">
+          <div className="px-4 py-2.5 bg-paper border-t border-hairline flex items-center justify-between text-[11px] text-muted">
             <div className="flex items-center gap-3">
               <span>
-                <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E7EAE6] text-[10px] font-mono shadow-xs">↑↓</kbd> navigate
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-hairline text-[10px] font-mono">↑↓</kbd> navigate
               </span>
               <span>
-                <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E7EAE6] text-[10px] font-mono shadow-xs">↵</kbd> select
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-hairline text-[10px] font-mono">↵</kbd> select
               </span>
               <span>
-                <kbd className="px-1.5 py-0.5 rounded bg-white border border-[#E7EAE6] text-[10px] font-mono shadow-xs">esc</kbd> close
+                <kbd className="px-1.5 py-0.5 rounded bg-white border border-hairline text-[10px] font-mono">esc</kbd> close
               </span>
             </div>
             <span className="font-semibold text-emerald-800">⌘K Quick Jump</span>

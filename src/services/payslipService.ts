@@ -6,7 +6,7 @@ import { salaryService } from './salaryService'
 
 export class PayslipError extends Error {}
 
-export type PayslipStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'FINALIZED'
+export type PayslipStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'FINALIZED' | 'PAID'
 
 export type Payslip = {
   id: string | null
@@ -25,7 +25,12 @@ export type Payslip = {
   hra: number
   otherAllowance: number
   daysInMonth: number
+  /** All unpaid calendar days, including days before joining or after leaving. */
   unpaidDays: number
+  /** The part of unpaidDays before joining or after the last working day. */
+  notEmployedDays?: number
+  /** Plain-English notes from the server, e.g. net pay was set to 0. */
+  warnings?: string[]
   bonus: number
   incentive: number
   reimbursement: number
@@ -39,6 +44,7 @@ export type Payslip = {
   notes: string | null
   finalizedAt: string | null
   finalizedBy: string | null
+  paidAt?: string | null
 }
 
 export type PayslipDraftPayload = {
@@ -179,10 +185,12 @@ export const payslipService = {
     return updated
   },
 
-  async submitApproval(employeeId: string, month: string): Promise<Payslip> {
+  async submitApproval(employeeId: string, month: string, options?: { allowEarly?: boolean }): Promise<Payslip> {
     if (hasBackend) {
       try {
-        const { data } = await apiClient.post<Payslip>(`/payroll/payslips/${employeeId}/submit-approval`, undefined, { params: { month } })
+        const { data } = await apiClient.post<Payslip>(`/payroll/payslips/${employeeId}/submit-approval`, undefined, {
+          params: { month, ...(options?.allowEarly ? { allowEarly: 'true' } : {}) },
+        })
         return data
       } catch (error) {
         throw new PayslipError(apiErrorMessage(error, 'We could not submit that payslip for approval.'))

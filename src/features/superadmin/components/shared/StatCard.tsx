@@ -21,7 +21,7 @@ export default function StatCard({
   label,
   value,
   icon: Icon,
-  iconColor = 'text-[#3A8A55]',
+  iconColor = 'text-pine',
   iconBg = 'bg-emerald-50 border-emerald-100',
   trend,
   pill,
@@ -31,8 +31,8 @@ export default function StatCard({
   return (
     <div
       onClick={onClick}
-      className={`rounded-2xl border border-[#E7EAE6] bg-white p-5 shadow-sm transition-all duration-200 ${
-        onClick ? 'cursor-pointer hover:shadow-md hover:border-[#3A8A55]/40' : ''
+      className={`rounded-2xl border border-hairline bg-white p-5 transition-all duration-200 ${
+        onClick ? 'cursor-pointer hover:border-pine/40' : ''
       }`}
     >
       <div className="flex items-center justify-between gap-3">
@@ -44,7 +44,7 @@ export default function StatCard({
               <Icon className="w-5 h-5" />
             </div>
           )}
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7770]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-muted">
             {label}
           </span>
         </div>
@@ -70,13 +70,13 @@ export default function StatCard({
       </div>
 
       <div className="mt-4 flex items-baseline justify-between gap-2">
-        <div className="font-display text-3xl font-extrabold text-[#14201C] tracking-tight">
+        <div className="font-display text-3xl font-extrabold text-ink tracking-tight">
           {value}
         </div>
       </div>
 
       {(trend?.label || subtitle) && (
-        <div className="text-xs text-[#6B7770] mt-1.5 flex items-center gap-1.5">
+        <div className="text-xs text-muted mt-1.5 flex items-center gap-1.5">
           <span>{trend?.label || subtitle}</span>
         </div>
       )}

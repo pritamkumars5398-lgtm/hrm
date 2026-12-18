@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Navigate, useLocation, useOutlet } from 'react-router-dom'
+import { EASE_OUT } from '@/shared/components/Tabs'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import type { Variants } from 'framer-motion'
 import { X, Crown, Users, Target, CheckCircle2, Sparkles, ShieldAlert } from 'lucide-react'
@@ -180,6 +181,9 @@ const itemVariants: Variants = {
 export default function DashboardLayout() {
   const user = useAuthStore((s) => s.user)
   const { pathname } = useLocation()
+  // Keep the leaving page on screen during its exit animation.
+  const outlet = useOutlet()
+  const pageKey = pathname
 
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
@@ -320,7 +324,7 @@ export default function DashboardLayout() {
               {/* Circular Avatar Profile Badge with Role overlay */}
               <motion.div
                 variants={itemVariants}
-                className="relative size-16 flex items-center justify-center rounded-full border border-hairline-strong bg-wash text-[20px] font-bold text-ink shadow-sm"
+                className="relative size-16 flex items-center justify-center rounded-full border border-hairline-strong bg-wash text-[20px] font-bold text-ink"
               >
                 {user.name.includes('Priya') ? (
                   <img
@@ -335,7 +339,7 @@ export default function DashboardLayout() {
                 {/* Small overlay circle indicating secure login role — driven by the
                     real per-role accent map, not a hardcoded 3-way ternary (that
                     version silently mislabeled Employees before it was fixed). */}
-                <div className={`absolute -bottom-0.5 -right-0.5 p-1 rounded-full text-white border border-surface shadow-sm z-10 ${accent.badgeBg}`}>
+                <div className={`absolute -bottom-0.5 -right-0.5 p-1 rounded-full text-white border border-surface z-10 ${accent.badgeBg}`}>
                   <RoleIcon size={11} />
                 </div>
               </motion.div>
@@ -410,7 +414,7 @@ export default function DashboardLayout() {
               whileHover={{ scale: 1.04, y: -0.5 }}
               whileTap={{ scale: 0.96 }}
               onClick={dismissWelcome}
-              className={`mt-4 px-7 py-2.5 rounded-full text-white text-[13px] font-bold shadow-md transition-all cursor-pointer border border-transparent bg-gradient-to-r ${accent.buttonGradient}`}
+              className={`mt-4 px-7 py-2.5 rounded-full text-white text-[13px] font-bold transition-all cursor-pointer border border-transparent bg-gradient-to-r ${accent.buttonGradient}`}
             >
               Enter Workspace Now
             </motion.button>
@@ -422,13 +426,39 @@ export default function DashboardLayout() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.35 }}
-          className="flex min-h-dvh"
+          className="flex min-h-dvh flex-col bg-wash"
         >
-          {/* Desktop rail */}
-          <aside className={`hidden shrink-0 lg:block transition-all duration-200 ${sidebarCollapsed ? 'w-16' : 'w-[210px]'}`}>
-            <div className={`fixed inset-y-0 left-0 z-20 transition-all duration-200 ${sidebarCollapsed ? 'w-16' : 'w-[210px]'} overflow-hidden`}>
-              <Sidebar permissions={user.permissions} role={user.role} organizationName={organizationName} collapsed={sidebarCollapsed} />
-            </div>
+          {impersonateInfo && (
+
+              <div className="bg-gold text-pine-deep px-4 py-2 text-xs font-semibold flex items-center justify-between border-b border-pine-deep/10">
+                <div className="flex items-center gap-2">
+                  <ShieldAlert className="w-4 h-4 text-pine-deep" />
+                  <span>
+                    You are viewing as Platform Owner (Read-Only)
+                    {impersonateInfo.companyName && (
+                      <span className="font-bold ml-1">• {impersonateInfo.companyName}</span>
+                    )}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExitImpersonation}
+                  className="bg-pine-deep text-white hover:bg-pine-deep px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer"
+                >
+                  Exit View
+                </button>
+              </div>
+            )}
+          <Topbar
+            user={user}
+            onOpenSidebar={() => setDrawerOpen(true)}
+            sidebarCollapsed={sidebarCollapsed}
+            onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
+          />
+          <div className="flex min-h-0 flex-1">
+          {/* Desktop sidebar, under the top bar */}
+          <aside className={`sticky top-12 hidden h-[calc(100dvh-3rem)] shrink-0 transition-all duration-200 lg:block ${sidebarCollapsed ? 'w-16' : 'w-[276px]'}`}>
+            <Sidebar permissions={user.permissions} role={user.role} organizationName={organizationName} collapsed={sidebarCollapsed} />
           </aside>
 
           {/* Mobile drawer */}
@@ -449,11 +479,11 @@ export default function DashboardLayout() {
                   role="dialog"
                   aria-modal="true"
                   aria-label="Navigation"
-                  initial={reduced ? false : { x: -260 }}
+                  initial={reduced ? false : { x: -280 }}
                   animate={{ x: 0 }}
-                  exit={reduced ? undefined : { x: -260 }}
+                  exit={reduced ? undefined : { x: -280 }}
                   transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                  className="relative h-full w-60"
+                  className="relative h-full w-[276px]"
                 >
                   <Sidebar
                     permissions={user.permissions}
@@ -476,39 +506,25 @@ export default function DashboardLayout() {
           </AnimatePresence>
 
           <div className="flex min-w-0 flex-1 flex-col">
-            {impersonateInfo && (
-              <div className="sticky top-0 z-40 bg-[#C9A24B] text-[#0F2D2A] px-4 py-2 text-xs font-semibold flex items-center justify-between shadow-md border-b border-[#0F2D2A]/10">
-                <div className="flex items-center gap-2">
-                  <ShieldAlert className="w-4 h-4 text-[#0F2D2A]" />
-                  <span>
-                    You are viewing as Platform Owner (Read-Only)
-                    {impersonateInfo.companyName && (
-                      <span className="font-bold ml-1">• {impersonateInfo.companyName}</span>
-                    )}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={handleExitImpersonation}
-                  className="bg-[#0F2D2A] text-white hover:bg-[#16403A] px-3 py-1 rounded-lg text-xs font-bold transition-all shadow-xs cursor-pointer"
-                >
-                  Exit View
-                </button>
-              </div>
-            )}
-            <Topbar
-              user={user}
-              onOpenSidebar={() => setDrawerOpen(true)}
-              sidebarCollapsed={sidebarCollapsed}
-              onToggleSidebar={() => setSidebarCollapsed(!sidebarCollapsed)}
-            />
 
-            <main className="flex-1 bg-wash">
-              <div className="p-4 sm:p-6">
+
+            <main className="min-w-0 flex-1">
+              <div className="p-3 sm:p-5">
                 <SubscriptionBanner />
-                <Outlet />
+                {/* Each page fades and rises in; the old page leaves quickly. */}
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div
+                    key={pageKey}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0, transition: { duration: 0.28, ease: EASE_OUT } }}
+                    exit={{ opacity: 0, y: -4, transition: { duration: 0.12, ease: 'easeIn' } }}
+                  >
+                    {outlet}
+                  </motion.div>
+                </AnimatePresence>
               </div>
             </main>
+          </div>
           </div>
           <CopilotSidebarDrawer />
         </motion.div>

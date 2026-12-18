@@ -1,263 +1,337 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import {
   Briefcase,
   Plus,
   Users,
   Search,
-  Filter,
-  Sparkles,
-  Calendar,
   FileCheck,
-  CheckCircle2,
-  XCircle,
-  TrendingUp,
-  Download,
-  Building,
   UserCheck,
-  Trash2,
+  UserPlus,
+  ArrowRight,
+  XCircle,
+  Send,
+  X,
 } from 'lucide-react'
-import { recruitmentService } from '@/services/recruitmentService'
+import { Tabs, TabPanel } from '@/shared/components/Tabs'
+import {
+  recruitmentService,
+  CANDIDATE_STAGES,
+  type Candidate,
+  type CandidateStage,
+  type JobPosting,
+} from '@/services/recruitmentService'
+import { employeeService, type Employee } from '@/services/employeeService'
+import { apiErrorMessage } from '@/services/apiClient'
+import { useAuthStore } from '@/features/auth/store/authStore'
+import { hasPermission } from '@/shared/config/navigation'
 
-type Job = {
-  id: string
-  title: string
-  department: string
-  location: string
-  headcount: number
-  applicantsCount: number
-  status: 'OPEN' | 'DRAFT' | 'CLOSED'
-  type: string
+const COLUMNS: CandidateStage[] = [...CANDIDATE_STAGES, 'REJECTED']
+
+const STAGE_LABEL: Record<CandidateStage, string> = {
+  APPLIED: 'Applied',
+  SCREENED: 'Screening',
+  INTERVIEW: 'Interview',
+  OFFERED: 'Offer',
+  HIRED: 'Hired',
+  REJECTED: 'Rejected',
 }
 
-type Candidate = {
-  id: string
-  name: string
-  email: string
-  jobTitle: string
-  stage: 'APPLIED' | 'SCREENED' | 'INTERVIEW' | 'OFFERED' | 'HIRED' | 'REJECTED'
-  aiScore: number
-  experience: string
-  appliedDate: string
+/** The only forward move the backend allows from this stage, if any. */
+function nextStage(stage: CandidateStage): CandidateStage | null {
+  const idx = (CANDIDATE_STAGES as readonly string[]).indexOf(stage)
+  if (idx === -1 || idx >= CANDIDATE_STAGES.length - 1) return null
+  return CANDIDATE_STAGES[idx + 1]!
 }
+
+const JOB_STATUS_CLASS: Record<string, string> = {
+  OPEN: 'bg-emerald-100 text-emerald-800',
+  PENDING: 'bg-amber-100 text-amber-800',
+  DRAFT: 'bg-slate-100 text-slate-700',
+  CLOSED: 'bg-rose-100 text-rose-800',
+}
+
+const inputClass =
+  'w-full px-3 py-2 rounded-lg border border-hairline focus:border-emerald-500 focus:outline-none'
 
 export default function RecruitmentPage() {
-  const [activeTab, setActiveTab] = useState<'pipeline' | 'jobs' | 'ai-match'>('pipeline')
+  const user = useAuthStore((s) => s.user)
+  const canManage = hasPermission(user?.permissions, 'recruitment.manage')
+
+  const [activeTab, setActiveTab] = useState<'pipeline' | 'jobs'>('pipeline')
   const [search, setSearch] = useState('')
-  const [jobs, setJobs] = useState<Job[]>([])
+  const [jobs, setJobs] = useState<JobPosting[]>([])
   const [candidates, setCandidates] = useState<Candidate[]>([])
   const [loading, setLoading] = useState(false)
-  const [loadError, setLoadError] = useState<string | null>(null)
-  const [showNewJobModal, setShowNewJobModal] = useState(false)
-  const [newJobTitle, setNewJobTitle] = useState('')
-  const [newJobDept, setNewJobDept] = useState('Engineering')
-  const [newJobLocation, setNewJobLocation] = useState('Remote / Bengaluru')
-  const [newJobType, setNewJobType] = useState('Full-time')
-  const [newJobHeadcount, setNewJobHeadcount] = useState(1)
-  const [convertingId, setConvertingId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
+  const [busyId, setBusyId] = useState<string | null>(null)
 
-  const loadData = async () => {
+  // New job
+  const [showNewJobModal, setShowNewJobModal] = useState(false)
+  const [jobForm, setJobForm] = useState({
+    title: '',
+    department: 'Engineering',
+    location: '',
+    headcount: 1,
+    description: '',
+    draft: false,
+  })
+  const [jobSaving, setJobSaving] = useState(false)
+  const [jobError, setJobError] = useState<string | null>(null)
+
+  // New candidate
+  const [showCandidateModal, setShowCandidateModal] = useState(false)
+  const [candForm, setCandForm] = useState({ name: '', email: '', phone: '', resumeUrl: '', requisitionId: '' })
+  const [candSaving, setCandSaving] = useState(false)
+  const [candError, setCandError] = useState<string | null>(null)
+
+  // Hire dialog
+  const [hiring, setHiring] = useState<Candidate | null>(null)
+  const [buddyId, setBuddyId] = useState('')
+  const [employees, setEmployees] = useState<Employee[]>([])
+
+  const loadData = useCallback(async () => {
     try {
       setLoading(true)
-      setLoadError(null)
-      const [fetchedJobs, fetchedApplications] = await Promise.all([
+      setError(null)
+      const [fetchedJobs, fetchedCandidates] = await Promise.all([
         recruitmentService.getJobs(),
-        recruitmentService.getApplications(),
+        recruitmentService.listCandidates(),
       ])
-
-      setJobs(
-          (fetchedJobs ?? []).map((j: any) => ({
-            id: j.id,
-            title: j.title,
-            department: j.department,
-            location: j.location,
-            headcount: j.headcount ?? 1,
-            applicantsCount: j.applicantCount ?? j.applicantsCount ?? 0,
-            status: (j.status as 'OPEN' | 'DRAFT' | 'CLOSED') || 'OPEN',
-            type: j.type ?? 'Full-time',
-          })),
-        )
-
-      setCandidates(
-          (fetchedApplications ?? []).map((a: any) => ({
-            id: a.id,
-            name: a.candidateName || a.name,
-            email: a.email,
-            jobTitle: a.jobTitle || 'Role',
-            stage: (a.stage || a.status) as Candidate['stage'],
-            aiScore: a.aiScore ?? 85,
-            experience: a.experience || `${a.experienceYears ?? 0} yrs`,
-            appliedDate: String(a.appliedDate || a.appliedAt || '').slice(0, 10),
-          })),
-        )
+      setJobs(fetchedJobs ?? [])
+      setCandidates(fetchedCandidates ?? [])
     } catch (err) {
-      console.error('Recruitment fetch failed', err)
-      setLoadError('Could not load jobs and candidates. Check that the backend is running.')
+      setError(apiErrorMessage(err, 'Could not load jobs and candidates.'))
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
 
   useEffect(() => {
-    loadData()
-  }, [])
+    void loadData()
+  }, [loadData])
+
+  const jobTitle = useMemo(() => {
+    const map = new Map(jobs.map((j) => [j.id, j.title]))
+    return (id: string) => map.get(id) ?? 'Unknown job'
+  }, [jobs])
+
+  const openJobs = jobs.filter((j) => j.status === 'OPEN')
+
+  const flash = (text: string) => {
+    setNotice(text)
+    setTimeout(() => setNotice(null), 5000)
+  }
 
   const handleAddJob = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!newJobTitle.trim()) return
-
+    if (!jobForm.title.trim() || !jobForm.location.trim()) return
+    setJobSaving(true)
+    setJobError(null)
     try {
       const created = await recruitmentService.createJob({
-        title: newJobTitle.trim(),
-        department: newJobDept,
-        location: newJobLocation,
-        type: newJobType,
-        headcount: Number(newJobHeadcount),
-        status: 'OPEN',
+        title: jobForm.title.trim(),
+        department: jobForm.department,
+        location: jobForm.location.trim(),
+        headcount: Math.max(1, Number(jobForm.headcount) || 1),
+        description: jobForm.description.trim() || undefined,
+        ...(jobForm.draft ? { status: 'DRAFT' as const } : {}),
       })
-
-      const newJ: Job = {
-        id: created.id,
-        title: created.title,
-        department: created.department,
-        location: created.location,
-        headcount: created.headcount ?? 1,
-        applicantsCount: 0,
-        status: (created.status as 'OPEN' | 'DRAFT' | 'CLOSED') || 'OPEN',
-        type: created.type ?? 'Full-time',
-      }
-      setJobs([newJ, ...jobs])
-      setNewJobTitle('')
+      setJobs((prev) => [created, ...prev])
       setShowNewJobModal(false)
-    } catch (err) {
-      console.error('Failed to create job', err)
-      alert('Could not create the job requisition.')
-    }
-  }
-
-  const handleDeleteJob = async (id: string, title: string) => {
-    if (!window.confirm(`Delete requisition "${title}"?`)) return
-    try {
-      await recruitmentService.deleteJob(id)
-      setJobs((prev) => prev.filter((j) => j.id !== id))
-    } catch (err) {
-      console.error('Failed to delete job', err)
-    }
-  }
-
-  const handleStageChange = async (candId: string, newStage: Candidate['stage']) => {
-    setCandidates((prev) => prev.map((c) => (c.id === candId ? { ...c, stage: newStage } : c)))
-    try {
-      await recruitmentService.updateApplication(candId, { status: newStage })
-    } catch (err) {
-      console.error('Failed to update stage in backend', err)
-      alert('Could not update the candidate stage.')
-      void loadData()
-    }
-  }
-
-  const handleConvertToEmployee = async (candId: string, candName: string) => {
-    if (!window.confirm(`Convert "${candName}" into an active employee in Employee Directory?`)) return
-    try {
-      setConvertingId(candId)
-      await recruitmentService.convertToEmployee(candId)
-      setCandidates((prev) =>
-        prev.map((c) => (c.id === candId ? { ...c, stage: 'HIRED' } : c)),
+      setJobForm({ title: '', department: 'Engineering', location: '', headcount: 1, description: '', draft: false })
+      flash(
+        created.status === 'DRAFT'
+          ? 'Saved as a draft.'
+          : 'Sent for approval. The job opens once it is approved.',
       )
-      alert(`🎉 ${candName} was hired and added to the employee directory!`)
     } catch (err) {
-      console.error('Failed to convert candidate', err)
-      alert('Could not convert candidate to employee.')
+      setJobError(apiErrorMessage(err, 'Could not create the job.'))
     } finally {
-      setConvertingId(null)
+      setJobSaving(false)
     }
   }
 
-  const filteredCandidates = candidates.filter(
-    c => c.name.toLowerCase().includes(search.toLowerCase()) || c.jobTitle.toLowerCase().includes(search.toLowerCase())
-  )
+  const handleSubmitJob = async (job: JobPosting) => {
+    setBusyId(job.id)
+    setError(null)
+    try {
+      const updated = await recruitmentService.submitJob(job.id)
+      setJobs((prev) => prev.map((j) => (j.id === job.id ? { ...j, ...updated } : j)))
+      flash('Sent for approval.')
+    } catch (err) {
+      setError(apiErrorMessage(err, 'Could not send the job for approval.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
 
-  const stages: Candidate['stage'][] = ['APPLIED', 'SCREENED', 'INTERVIEW', 'OFFERED', 'HIRED', 'REJECTED']
+  const handleAddCandidate = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!candForm.name.trim() || !candForm.email.trim() || !candForm.requisitionId) return
+    setCandSaving(true)
+    setCandError(null)
+    try {
+      const created = await recruitmentService.createCandidate({
+        name: candForm.name.trim(),
+        email: candForm.email.trim(),
+        phone: candForm.phone.trim() || undefined,
+        resumeUrl: candForm.resumeUrl.trim() || undefined,
+        requisitionId: candForm.requisitionId,
+      })
+      setCandidates((prev) => [created, ...prev])
+      setShowCandidateModal(false)
+      setCandForm({ name: '', email: '', phone: '', resumeUrl: '', requisitionId: '' })
+    } catch (err) {
+      setCandError(apiErrorMessage(err, 'Could not add the candidate.'))
+    } finally {
+      setCandSaving(false)
+    }
+  }
+
+  /** Optimistic stage move; rolls back and shows the error if the server refuses. */
+  const moveCandidate = async (cand: Candidate, stage: CandidateStage, buddy?: string) => {
+    setBusyId(cand.id)
+    setError(null)
+    setCandidates((prev) => prev.map((c) => (c.id === cand.id ? { ...c, stage } : c)))
+    try {
+      await recruitmentService.updateCandidateStage(cand.id, stage, buddy)
+      if (stage === 'HIRED') {
+        flash(`${cand.name} is hired. We emailed them an invite and started their onboarding checklist.`)
+      }
+    } catch (err) {
+      setCandidates((prev) => prev.map((c) => (c.id === cand.id ? { ...c, stage: cand.stage } : c)))
+      setError(apiErrorMessage(err, 'Could not move the candidate.'))
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const onAdvance = (cand: Candidate) => {
+    const next = nextStage(cand.stage)
+    if (!next) return
+    if (next === 'HIRED') {
+      setBuddyId('')
+      setHiring(cand)
+      if (employees.length === 0) {
+        employeeService
+          .getAll({ pageSize: 1000 }, 'ACTIVE')
+          .then((page) => setEmployees(page.rows))
+          .catch(() => setEmployees([]))
+      }
+      return
+    }
+    void moveCandidate(cand, next)
+  }
+
+  const onReject = (cand: Candidate) => {
+    if (!window.confirm(`Reject ${cand.name}? This cannot be undone.`)) return
+    void moveCandidate(cand, 'REJECTED')
+  }
+
+  const confirmHire = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!hiring) return
+    const cand = hiring
+    setHiring(null)
+    await moveCandidate(cand, 'HIRED', buddyId || undefined)
+  }
+
+  const q = search.toLowerCase()
+  const filteredCandidates = candidates.filter(
+    (c) => c.name.toLowerCase().includes(q) || jobTitle(c.requisitionId).toLowerCase().includes(q),
+  )
+  const filteredJobs = jobs.filter(
+    (j) => j.title.toLowerCase().includes(q) || j.department.toLowerCase().includes(q),
+  )
 
   return (
     <div className="space-y-6">
-      {/* Top Banner Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-900 text-white p-6 rounded-2xl border border-emerald-500/20 shadow-xl relative overflow-hidden">
-        <div className="relative z-10">
+      {/* Banner */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between bg-gradient-to-r from-emerald-950 via-slate-900 to-emerald-900 text-white p-6 rounded-2xl border border-emerald-500/20 shadow-xl">
+        <div>
           <div className="flex items-center gap-2 text-emerald-400 font-semibold text-xs uppercase tracking-wider mb-1">
-            <Sparkles size={14} /> AI-Powered ATS & Talent Engine
+            <Briefcase size={14} /> Hiring
           </div>
-          <h1 className="text-2xl font-bold font-display">Recruitment & Applicant Tracking</h1>
-          <p className="text-emerald-100/70 text-sm mt-1">Manage requisitions, AI resume match scores, candidate pipelines, and automated offers.</p>
+          <h1 className="text-2xl font-bold font-display">Recruitment</h1>
+          <p className="text-emerald-100/70 text-sm mt-1">
+            Open jobs, move candidates through the pipeline, and hire.
+          </p>
         </div>
-        <div className="relative z-10 flex items-center gap-3">
-          <button
-            onClick={() => setShowNewJobModal(true)}
-            className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl transition shadow-lg cursor-pointer text-xs"
-          >
-            <Plus size={16} /> Create Job Requisition
-          </button>
-        </div>
+        {canManage && (
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => {
+                setCandError(null)
+                setCandForm((f) => ({ ...f, requisitionId: f.requisitionId || openJobs[0]?.id || '' }))
+                setShowCandidateModal(true)
+              }}
+              className="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white font-semibold px-4 py-2.5 rounded-xl transition border border-white/10 cursor-pointer text-xs"
+            >
+              <UserPlus size={16} /> Add candidate
+            </button>
+            <button
+              onClick={() => {
+                setJobError(null)
+                setShowNewJobModal(true)
+              }}
+              className="flex items-center gap-2 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl transition shadow-lg cursor-pointer text-xs"
+            >
+              <Plus size={16} /> New job
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* Metrics Row */}
+      {/* Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <div className="flex items-center justify-between text-muted text-xs font-medium">
-            <span>Active Openings</span>
+            <span>Open jobs</span>
             <Briefcase size={16} className="text-emerald-600" />
           </div>
-          <p className="text-2xl font-bold text-ink mt-2">{jobs.filter(j => j.status === 'OPEN').length}</p>
-          <span className="text-[11px] text-emerald-600 font-semibold mt-1 inline-block">↑ 2 new this month</span>
+          <p className="text-2xl font-bold text-ink mt-2">{openJobs.length}</p>
+          <span className="text-[11px] text-muted mt-1 inline-block">
+            {jobs.filter((j) => j.status === 'PENDING').length} waiting for approval
+          </span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <div className="flex items-center justify-between text-muted text-xs font-medium">
-            <span>Total Candidates</span>
+            <span>Candidates</span>
             <Users size={16} className="text-blue-600" />
           </div>
           <p className="text-2xl font-bold text-ink mt-2">{candidates.length}</p>
-          <span className="text-[11px] text-muted mt-1 inline-block">Across all stages</span>
+          <span className="text-[11px] text-muted mt-1 inline-block">All stages</span>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <div className="flex items-center justify-between text-muted text-xs font-medium">
-            <span>Offers Extended</span>
+            <span>Offers out</span>
             <FileCheck size={16} className="text-purple-600" />
           </div>
-          <p className="text-2xl font-bold text-ink mt-2">{candidates.filter(c => c.stage === 'OFFERED').length}</p>
-          <span className="text-[11px] text-purple-600 font-semibold mt-1 inline-block">Pending acceptance</span>
+          <p className="text-2xl font-bold text-ink mt-2">{candidates.filter((c) => c.stage === 'OFFERED').length}</p>
         </div>
-        <div className="bg-white p-4 rounded-xl border border-hairline shadow-sm">
+        <div className="bg-white p-4 rounded-xl">
           <div className="flex items-center justify-between text-muted text-xs font-medium">
-            <span>Avg AI Match Score</span>
-            <Sparkles size={16} className="text-amber-500" />
+            <span>Hired</span>
+            <UserCheck size={16} className="text-emerald-600" />
           </div>
-          <p className="text-2xl font-bold text-ink mt-2">
-            {Math.round(candidates.reduce((acc, c) => acc + c.aiScore, 0) / candidates.length)}%
-          </p>
-          <span className="text-[11px] text-amber-600 font-semibold mt-1 inline-block">Top 10% talent pool</span>
+          <p className="text-2xl font-bold text-ink mt-2">{candidates.filter((c) => c.stage === 'HIRED').length}</p>
         </div>
       </div>
 
-      {/* Tabs & Controls */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-3 rounded-xl border border-hairline">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => setActiveTab('pipeline')}
-            className={`px-4 py-2 rounded-lg font-semibold text-xs transition cursor-pointer ${
-              activeTab === 'pipeline' ? 'bg-slate-900 text-white shadow-sm' : 'text-muted hover:bg-wash'
-            }`}
-          >
-            Kanban Pipeline
-          </button>
-          <button
-            onClick={() => setActiveTab('jobs')}
-            className={`px-4 py-2 rounded-lg font-semibold text-xs transition cursor-pointer ${
-              activeTab === 'jobs' ? 'bg-slate-900 text-white shadow-sm' : 'text-muted hover:bg-wash'
-            }`}
-          >
-            Job Requisitions ({jobs.length})
-          </button>
-        </div>
+      {/* Tabs & search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-3 rounded-xl">
+        <Tabs
+          variant="pill"
+          aria-label="Recruitment view"
+          tabs={[
+            { key: 'pipeline', label: 'Pipeline' },
+            { key: 'jobs', label: 'Jobs', count: jobs.length },
+          ]}
+          value={activeTab}
+          onChange={setActiveTab}
+        />
 
         <div className="relative w-full sm:w-64">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
@@ -271,72 +345,89 @@ export default function RecruitmentPage() {
         </div>
       </div>
 
-      {loadError && (
+      {error && (
         <div role="alert" className="rounded-xl border border-clay/30 bg-clay/5 p-3 text-[13px] text-clay">
-          {loadError}
+          {error}
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-[13px] text-emerald-800">
+          {notice}
         </div>
       )}
       {loading && <p className="text-[13px] text-muted">Loading recruitment data…</p>}
 
-      {/* Tab 1: Kanban Pipeline */}
+      <TabPanel tabKey={activeTab}>
+      {/* Pipeline */}
       {activeTab === 'pipeline' && (
         <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-3 overflow-x-auto pb-4">
-          {stages.map((stg) => {
-            const stageCandidates = filteredCandidates.filter(c => c.stage === stg)
+          {COLUMNS.map((stg) => {
+            const stageCandidates = filteredCandidates.filter((c) => c.stage === stg)
             return (
-              <div key={stg} className="bg-wash/50 p-3 rounded-xl border border-hairline min-w-[200px]">
+              <div key={stg} className="bg-wash/50 p-3 rounded-xl min-w-[200px]">
                 <div className="flex items-center justify-between mb-3 px-1">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-deep">{stg}</span>
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-muted-deep">
+                    {STAGE_LABEL[stg]}
+                  </span>
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-ink border border-hairline">
                     {stageCandidates.length}
                   </span>
                 </div>
 
                 <div className="space-y-2">
-                  {stageCandidates.map((cand) => (
-                    <motion.div
-                      key={cand.id}
-                      layout
-                      className="bg-white p-3 rounded-xl border border-hairline shadow-sm hover:border-emerald-400 transition"
-                    >
-                      <div className="flex items-start justify-between">
-                        <h4 className="font-bold text-xs text-ink">{cand.name}</h4>
-                        <span className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold border border-emerald-200">
-                          {cand.aiScore}% Match
-                        </span>
-                      </div>
-                      <p className="text-[11px] text-muted mt-1">{cand.jobTitle}</p>
-                      <div className="flex items-center gap-2 text-[10px] text-muted mt-2">
-                        <span>{cand.experience} exp</span>
-                        <span>•</span>
-                        <span>{cand.appliedDate}</span>
-                      </div>
-
-                      {/* Action selector */}
-                      <select
-                        value={cand.stage}
-                        onChange={(e) => handleStageChange(cand.id, e.target.value as Candidate['stage'])}
-                        className="mt-3 w-full text-[10px] font-semibold bg-wash border border-hairline rounded px-2 py-1 focus:outline-none"
+                  {stageCandidates.map((cand) => {
+                    const next = nextStage(cand.stage)
+                    const open = cand.stage !== 'HIRED' && cand.stage !== 'REJECTED'
+                    const busy = busyId === cand.id
+                    return (
+                      <motion.div
+                        key={cand.id}
+                        layout
+                        className="bg-white p-3 rounded-xl hover:border-emerald-400 transition"
                       >
-                        {stages.map(s => (
-                          <option key={s} value={s}>Move to {s}</option>
-                        ))}
-                      </select>
+                        <h4 className="font-bold text-xs text-ink">{cand.name}</h4>
+                        <p className="text-[11px] text-muted mt-1">{jobTitle(cand.requisitionId)}</p>
+                        <p className="text-[10px] text-muted mt-1 truncate" title={cand.email}>
+                          {cand.email}
+                        </p>
+                        {cand.resumeUrl && (
+                          <a
+                            href={cand.resumeUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[10px] text-emerald-700 font-semibold hover:underline"
+                          >
+                            Resume
+                          </a>
+                        )}
 
-                      {/* Convert to Employee Button when HIRED or OFFERED */}
-                      {(cand.stage === 'HIRED' || cand.stage === 'OFFERED') && (
-                        <button
-                          type="button"
-                          disabled={convertingId === cand.id}
-                          onClick={() => handleConvertToEmployee(cand.id, cand.name)}
-                          className="mt-2 w-full flex items-center justify-center gap-1.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-[10px] py-1 px-2 rounded transition cursor-pointer shadow-xs"
-                        >
-                          <UserCheck size={12} />
-                          {convertingId === cand.id ? 'Converting...' : 'Convert to Employee'}
-                        </button>
-                      )}
-                    </motion.div>
-                  ))}
+                        {canManage && open && (
+                          <div className="mt-3 flex items-center gap-1.5">
+                            {next && (
+                              <button
+                                type="button"
+                                disabled={busy}
+                                onClick={() => onAdvance(cand)}
+                                className="flex-1 flex items-center justify-center gap-1 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold text-[10px] py-1 px-2 rounded transition cursor-pointer"
+                              >
+                                {next === 'HIRED' ? <UserCheck size={11} /> : <ArrowRight size={11} />}
+                                {next === 'HIRED' ? 'Hire' : STAGE_LABEL[next]}
+                              </button>
+                            )}
+                            <button
+                              type="button"
+                              disabled={busy}
+                              onClick={() => onReject(cand)}
+                              title="Reject"
+                              className="p-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 disabled:opacity-50 cursor-pointer"
+                            >
+                              <XCircle size={12} />
+                            </button>
+                          </div>
+                        )}
+                      </motion.div>
+                    )
+                  })}
                   {stageCandidates.length === 0 && (
                     <div className="p-4 text-center text-muted text-[11px] border border-dashed border-hairline rounded-xl">
                       No candidates
@@ -349,120 +440,151 @@ export default function RecruitmentPage() {
         </div>
       )}
 
-      {/* Tab 2: Job Requisitions */}
+      {/* Jobs */}
       {activeTab === 'jobs' && (
-        <div className="bg-white rounded-xl border border-hairline shadow-sm overflow-hidden">
+        <div className="bg-white rounded-xl overflow-hidden">
           <table className="w-full text-left text-xs">
             <thead className="bg-wash border-b border-hairline text-muted font-semibold uppercase text-[10px]">
               <tr>
-                <th className="p-3">Job Title</th>
+                <th className="p-3">Job</th>
                 <th className="p-3">Department</th>
                 <th className="p-3">Location</th>
-                <th className="p-3">Headcount</th>
-                <th className="p-3">Applicants</th>
+                <th className="p-3">Openings</th>
+                <th className="p-3">Candidates</th>
                 <th className="p-3">Status</th>
-                <th className="p-3 text-right">Actions</th>
+                {canManage && <th className="p-3 text-right">Actions</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-hairline">
-              {jobs.map((job) => (
+              {filteredJobs.length === 0 && (
+                <tr>
+                  <td colSpan={7} className="p-6 text-center text-muted">
+                    No jobs yet.
+                  </td>
+                </tr>
+              )}
+              {filteredJobs.map((job) => (
                 <tr key={job.id} className="hover:bg-wash/30 transition">
                   <td className="p-3 font-semibold text-ink">{job.title}</td>
                   <td className="p-3 text-muted">{job.department}</td>
                   <td className="p-3 text-muted">{job.location}</td>
-                  <td className="p-3 font-semibold text-ink">{job.headcount} position(s)</td>
-                  <td className="p-3 text-emerald-600 font-bold">{job.applicantsCount} candidates</td>
+                  <td className="p-3 font-semibold text-ink">{job.headcount ?? 1}</td>
+                  <td className="p-3 text-emerald-600 font-bold">
+                    {candidates.filter((c) => c.requisitionId === job.id).length}
+                  </td>
                   <td className="p-3">
-                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                      job.status === 'OPEN' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
-                    }`}>
-                      {job.status}
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                        JOB_STATUS_CLASS[job.status] ?? 'bg-slate-100 text-slate-700'
+                      }`}
+                    >
+                      {job.status === 'PENDING' ? 'WAITING FOR APPROVAL' : job.status}
                     </span>
                   </td>
-                  <td className="p-3 text-right">
-                    <button
-                      onClick={() => handleDeleteJob(job.id, job.title)}
-                      className="p-1.5 text-slate-400 hover:text-rose-600 transition cursor-pointer"
-                      title="Delete Requisition"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </td>
+                  {canManage && (
+                    <td className="p-3 text-right">
+                      {job.status === 'DRAFT' && (
+                        <button
+                          disabled={busyId === job.id}
+                          onClick={() => void handleSubmitJob(job)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded border border-emerald-200 text-emerald-700 hover:bg-emerald-50 font-semibold text-[11px] cursor-pointer disabled:opacity-50"
+                        >
+                          <Send size={11} /> Send for approval
+                        </button>
+                      )}
+                    </td>
+                  )}
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      </TabPanel>
 
-      {/* New Job Modal */}
+      {/* New job */}
       {showNewJobModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-xs p-4">
           <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl border border-hairline">
-            <h3 className="text-lg font-bold text-ink mb-4">Create Job Requisition</h3>
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-ink">New job</h3>
+              <button onClick={() => setShowNewJobModal(false)} className="p-1 text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
             <form onSubmit={handleAddJob} className="space-y-4 text-xs">
+              {jobError && (
+                <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                  {jobError}
+                </div>
+              )}
               <div>
-                <label className="block text-muted font-semibold mb-1">Job Title</label>
+                <label className="block text-muted font-semibold mb-1">Job title *</label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Senior Frontend Engineer"
-                  value={newJobTitle}
-                  onChange={e => setNewJobTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-emerald-500 focus:outline-none"
+                  value={jobForm.title}
+                  onChange={(e) => setJobForm({ ...jobForm, title: e.target.value })}
+                  className={inputClass}
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-muted font-semibold mb-1">Department</label>
                   <select
-                    value={newJobDept}
-                    onChange={e => setNewJobDept(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-emerald-500 focus:outline-none"
+                    value={jobForm.department}
+                    onChange={(e) => setJobForm({ ...jobForm, department: e.target.value })}
+                    className={inputClass}
                   >
                     <option value="Engineering">Engineering</option>
                     <option value="Human Resources">Human Resources</option>
                     <option value="Product">Product</option>
                     <option value="Sales">Sales</option>
                     <option value="Marketing">Marketing</option>
+                    <option value="Finance">Finance</option>
+                    <option value="Operations">Operations</option>
                   </select>
                 </div>
                 <div>
-                  <label className="block text-muted font-semibold mb-1">Headcount</label>
+                  <label className="block text-muted font-semibold mb-1">Openings</label>
                   <input
                     type="number"
                     min="1"
-                    value={newJobHeadcount}
-                    onChange={e => setNewJobHeadcount(Number(e.target.value))}
-                    className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-emerald-500 focus:outline-none"
+                    value={jobForm.headcount}
+                    onChange={(e) => setJobForm({ ...jobForm, headcount: Number(e.target.value) })}
+                    className={inputClass}
                   />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-muted font-semibold mb-1">Location</label>
-                  <input
-                    type="text"
-                    value={newJobLocation}
-                    onChange={e => setNewJobLocation(e.target.value)}
-                    placeholder="e.g. Remote / Bengaluru"
-                    className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-emerald-500 focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-muted font-semibold mb-1">Employment Type</label>
-                  <select
-                    value={newJobType}
-                    onChange={e => setNewJobType(e.target.value)}
-                    className="w-full px-3 py-2 rounded-lg border border-hairline focus:border-emerald-500 focus:outline-none"
-                  >
-                    <option value="Full-time">Full-time</option>
-                    <option value="Part-time">Part-time</option>
-                    <option value="Contract">Contract</option>
-                    <option value="Internship">Internship</option>
-                  </select>
-                </div>
+              <div>
+                <label className="block text-muted font-semibold mb-1">Location *</label>
+                <input
+                  type="text"
+                  required
+                  placeholder="e.g. Bengaluru or Remote"
+                  value={jobForm.location}
+                  onChange={(e) => setJobForm({ ...jobForm, location: e.target.value })}
+                  className={inputClass}
+                />
               </div>
+              <div>
+                <label className="block text-muted font-semibold mb-1">Description</label>
+                <textarea
+                  rows={3}
+                  value={jobForm.description}
+                  onChange={(e) => setJobForm({ ...jobForm, description: e.target.value })}
+                  className={`${inputClass} resize-none`}
+                />
+              </div>
+              <label className="flex items-center gap-2 text-muted">
+                <input
+                  type="checkbox"
+                  checked={jobForm.draft}
+                  onChange={(e) => setJobForm({ ...jobForm, draft: e.target.checked })}
+                />
+                Save as draft (don't send for approval yet)
+              </label>
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
@@ -473,9 +595,149 @@ export default function RecruitmentPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 shadow-sm"
+                  disabled={jobSaving}
+                  className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-50"
                 >
-                  Post Job
+                  {jobSaving ? 'Saving…' : jobForm.draft ? 'Save draft' : 'Send for approval'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* New candidate */}
+      {showCandidateModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-xs p-4">
+          <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl border border-hairline">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-lg font-bold text-ink">Add candidate</h3>
+              <button onClick={() => setShowCandidateModal(false)} className="p-1 text-slate-400 hover:text-slate-600">
+                <X size={18} />
+              </button>
+            </div>
+            {openJobs.length === 0 ? (
+              <p className="text-xs text-muted">
+                There is no open job yet. A job opens once its approval is granted.
+              </p>
+            ) : (
+              <form onSubmit={handleAddCandidate} className="space-y-4 text-xs">
+                {candError && (
+                  <div role="alert" className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800">
+                    {candError}
+                  </div>
+                )}
+                <div>
+                  <label className="block text-muted font-semibold mb-1">Job *</label>
+                  <select
+                    required
+                    value={candForm.requisitionId}
+                    onChange={(e) => setCandForm({ ...candForm, requisitionId: e.target.value })}
+                    className={inputClass}
+                  >
+                    {openJobs.map((j) => (
+                      <option key={j.id} value={j.id}>
+                        {j.title} · {j.department}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-muted font-semibold mb-1">Full name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={candForm.name}
+                    onChange={(e) => setCandForm({ ...candForm, name: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-muted font-semibold mb-1">Email *</label>
+                    <input
+                      type="email"
+                      required
+                      value={candForm.email}
+                      onChange={(e) => setCandForm({ ...candForm, email: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-muted font-semibold mb-1">Phone</label>
+                    <input
+                      type="tel"
+                      value={candForm.phone}
+                      onChange={(e) => setCandForm({ ...candForm, phone: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-muted font-semibold mb-1">Resume link</label>
+                  <input
+                    type="url"
+                    placeholder="https://…"
+                    value={candForm.resumeUrl}
+                    onChange={(e) => setCandForm({ ...candForm, resumeUrl: e.target.value })}
+                    className={inputClass}
+                  />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setShowCandidateModal(false)}
+                    className="px-4 py-2 rounded-lg border border-hairline text-muted hover:bg-wash font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={candSaving}
+                    className="px-4 py-2 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 disabled:opacity-50"
+                  >
+                    {candSaving ? 'Adding…' : 'Add candidate'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Hire */}
+      {hiring && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/40 backdrop-blur-xs p-4">
+          <div className="bg-white w-full max-w-md p-6 rounded-2xl shadow-xl border border-hairline">
+            <h3 className="text-base font-bold text-ink mb-1">Hire {hiring.name}?</h3>
+            <p className="text-xs text-muted mb-4">
+              They get an email invite to join the workspace, an employee record is created, and
+              their onboarding checklist starts.
+            </p>
+            <form onSubmit={confirmHire} className="space-y-3 text-xs">
+              <label className="block text-muted font-semibold">Onboarding buddy (optional)</label>
+              <select value={buddyId} onChange={(e) => setBuddyId(e.target.value)} className={inputClass}>
+                <option value="">No buddy</option>
+                {employees.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.department ? ` · ${p.department}` : ''}
+                  </option>
+                ))}
+              </select>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setHiring(null)}
+                  className="px-4 py-2 rounded-lg border border-hairline text-muted hover:bg-wash font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold"
+                >
+                  Hire
                 </button>
               </div>
             </form>

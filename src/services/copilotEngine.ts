@@ -13,6 +13,16 @@ import { payslipService, type Payslip } from './payslipService'
 import { performanceService, type PerformanceRecord } from './performanceService'
 import { recruitmentService } from './recruitmentService'
 import { salaryService } from './salaryService'
+import { teamService, TeamError } from './teamService'
+import {
+  emptyDraft,
+  memoryPreview,
+  readDraft,
+  readPreviousConversation,
+  readTranscript,
+  saveDraft,
+  type AddEmployeeDraft,
+} from './copilotMemory'
 import type { AiMetrics } from './aiService'
 
 type CopilotAnswer = {
@@ -26,6 +36,11 @@ type CopilotContext = {
   viewerName: string
   roleLabel: string
   orgName: string
+}
+
+/** "1 employee" / "2 employees" — keeps copilot text grammatical. */
+function plural(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`
 }
 
 const MONTH_NAMES = [
@@ -144,12 +159,12 @@ export async function computeCopilotMetrics(): Promise<AiMetrics> {
 
   return {
     payrollAudit: {
-      status: missingSalary === 0 ? 'Clean · Verified' : `${missingSalary} Missing Structure`,
+      status: missingSalary === 0 ? 'Clean · Verified' : `${plural(missingSalary, 'missing salary structure')}`,
       scannedCount,
       details:
         missingSalary === 0
           ? `${scannedCount} active payslips verified for ${label} · Gross ${formatMoney(totalGross)}`
-          : `${missingSalary} active employees lack a salary structure for ${label}`,
+          : `${plural(missingSalary, 'active employee')} ${missingSalary === 1 ? 'lacks' : 'lack'} a salary structure for ${label}`,
     },
     attritionRisk: {
       flaggedCount: flagged.length,
@@ -185,40 +200,39 @@ async function answerGreeting(ctx: CopilotContext): Promise<CopilotAnswer> {
     safeFetch(() => performanceService.get(ctx.permissions, ctx.viewerName)),
   ])
 
+  const jobTitle = ctx.user?.jobTitle?.trim()
   const lines: string[] = [
-    `Hi ${firstName}! I'm your Keystone HR AI Copilot for ${ctx.orgName} (${ctx.roleLabel}).`,
+    `Hi ${firstName}${jobTitle ? `, ${jobTitle} at ${ctx.orgName}` : ''}. I'm your HR Copilot${jobTitle ? '' : ` for ${ctx.orgName}`}.`,
     '',
-    'Here is your live workspace snapshot:',
+    'Your workspace today:',
   ]
 
   if (empPage) {
     const active = empPage.rows.filter((e) => e.status !== 'INACTIVE').length
     const onNotice = empPage.rows.filter((e) => e.status === 'NOTICE').length
-    lines.push(`• Workforce: ${active} active employees (${empPage.rows.length} total records, ${onNotice} on notice)`)
+    lines.push(`• Workforce: ${plural(active, 'active employee')} (${plural(empPage.rows.length, 'record')} in total, ${onNotice} on notice)`)
   }
   if (leaveData) {
     const annual = leaveData.balances.find((b) => b.type === 'ANNUAL')
     if (hasPermission(ctx.permissions, 'leave.approve')) {
-      lines.push(`• Leave Queue: ${leaveData.pendingApprovals.length} request(s) awaiting approval`)
+      lines.push(`• Leave queue: ${plural(leaveData.pendingApprovals.length, 'request')} awaiting approval`)
     } else if (annual) {
-      lines.push(`• Annual Leave: ${Math.max(0, annual.total - annual.used - annual.pending)} of ${annual.total} days remaining`)
+      lines.push(`• Annual leave: ${Math.max(0, annual.total - annual.used - annual.pending)} of ${annual.total} days remaining`)
     }
   }
   if (perfData) {
     lines.push(
-      `• Performance (${perfData.cycle}): ${perfData.summary.avgGoalProgress}% average goal completion across ${perfData.records.length} record(s)`,
+      `• Performance (${perfData.cycle}): ${perfData.summary.avgGoalProgress}% average goal completion across ${plural(perfData.records.length, 'record')}`,
     )
   }
 
   lines.push(
     '',
-    'Ask me anything — for example:',
-    '• "Who is the best employee of the year?" (top performers & recognition ideas)',
-    '• "Show me my progress" (goals, ratings, leave & attendance)',
-    '• "Who has the best attendance / longest tenure?"',
-    '• "Who has the highest attrition risk?"',
+    'Try asking:',
+    '• "Who is the best employee of the year?"',
+    '• "Show me my progress"',
     '• "Summarize payroll audit and deductions"',
-    '• "Draft a surprise appreciation message or HR email"',
+    '• "Draft an appreciation message or HR email"',
   )
 
   return { response: lines.join('\n'), category: 'greeting' }
@@ -596,7 +610,7 @@ async function answerPayroll(ctx: CopilotContext, query: string): Promise<Copilo
   return {
     response: [
       `Payroll Audit & Statutory Summary — ${label}`,
-      `• Headcount Covered: ${list.length} active employees (${missingStructures === 0 ? '100% salary structures mapped' : `${missingStructures} missing salary structure`})`,
+      `• Headcount Covered: ${plural(list.length, 'active employee')} (${missingStructures === 0 ? '100% salary structures mapped' : plural(missingStructures, 'missing salary structure')})`,
       `• Payslip Batch Status: ${[...statuses].join(', ') || 'READY'} · Pay Cycle: ${cycleDesc}`,
       `• Total Gross Earnings: ${formatMoney(totalGross)}`,
       `• Total Deductions: ${formatMoney(totalDed)} (Income Tax / TDS: ${formatMoney(totalTax)}, Other Deductions: ${formatMoney(totalOtherDed)})`,
@@ -1571,6 +1585,350 @@ function answerCompliance(ctx: CopilotContext): CopilotAnswer {
   }
 }
 
+const ADD_EMPLOYEE_RE =
+  /\b(add|create|invite|onboard|register|hire)\b.{0,60}\b(employees?|staff|teammates?)\b/i
+
+const NOT_A_NAME = new Set([
+  'add', 'create', 'invite', 'onboard', 'register', 'hire', 'employee', 'employees',
+  'staff', 'asks', 'ask', 'asking', 'name', 'names', 'detail', 'details', 'for', 'a',
+  'an', 'the', 'please', 'me', 'to', 'about', 'how', 'what', 'should', 'remember',
+  'conversation', 'info', 'information', 'someone', 'person', 'new', 'with',
+])
+
+const REQUIRED_FIELDS: Array<{ key: keyof AddEmployeeDraft; label: string }> = [
+  { key: 'firstName', label: 'first name' },
+  { key: 'lastName', label: 'last name' },
+  { key: 'email', label: 'work email' },
+  { key: 'jobTitle', label: 'job title' },
+  { key: 'department', label: 'department' },
+]
+
+/** True when the user is asking the copilot to add someone, not to list the directory. */
+export function isAddEmployeeQuery(query: string): boolean {
+  return ADD_EMPLOYEE_RE.test(query.trim())
+}
+
+export function isMemoryQuery(query: string): boolean {
+  return /\b(last|previous|old|earlier|past)\s+(conversation|chat|convo|talk)\b|\bwhat did we (just\s+)?(talk|discuss|say)\b|\bdo you remember\b|\bremember (our|the|my|last|old)\b|\b(long|short)[-\s]?term(\s+memory)?\b|\b(ltm|stm)\b|\bconversation history\b/i.test(
+    query.trim(),
+  )
+}
+
+function assistantJustAskedForDetails(history: Array<{ sender: string; text: string }>): boolean {
+  const lastAi = [...history].reverse().find((message) => message.sender === 'ai')?.text ?? ''
+  return /Still need|confirm these details|I'll add this employee|Reply yes to add|Reply cancel/i.test(lastAi)
+}
+
+/** Add-employee intake and memory questions stay on the local engine so they can use saved turns. */
+export function shouldAnswerLocally(
+  query: string,
+  history: Array<{ sender: string; text: string }>,
+): boolean {
+  if (/^(thanks|thank\s+you|thx|ty|hi|hey|hello)\b/i.test(query.trim())) return false
+  if (isAddEmployeeQuery(query) || isMemoryQuery(query)) return true
+  if (!readDraft()) return false
+  if (/^(yes|yep|yeah|confirm|confirmed|go ahead|add them|do it|ok|okay|sure|cancel|stop|never mind|nevermind)\b/i.test(query.trim())) {
+    return true
+  }
+  if (!assistantJustAskedForDetails(history)) return false
+  if (/\b(payroll|attendance|leave|directory|headcount|who is)\b/i.test(query) && !/@/.test(query)) return false
+  return true
+}
+
+function titleWord(word: string): string {
+  return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()
+}
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function normalizeDate(raw: string): string {
+  const value = raw.trim().toLowerCase().replace(/\.$/, '')
+  if (value === 'today' || value === 'now') return todayIso()
+  if (value === 'tomorrow') {
+    const next = new Date()
+    next.setDate(next.getDate() + 1)
+    return next.toISOString().slice(0, 10)
+  }
+  if (/^20\d{2}-\d{2}-\d{2}$/.test(value)) return value
+  const dmy = value.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/)
+  if (!dmy) return ''
+  return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`
+}
+
+function nameFromAddCommand(query: string): { first: string; last: string } | null {
+  const match = query.match(/\b(?:add|create|invite|onboard|register|hire)\b.{0,40}\b(?:employees?|staff|teammates?)\b\s+(.+)$/i)
+  if (!match?.[1]) return null
+  const rest = match[1]
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, ' ')
+    .split(/\b(email|mail|job|title|department|dept|phone|mobile|start)\b/i)[0]
+  const words = rest
+    .replace(/[^a-zA-Z\s'-]/g, ' ')
+    .split(/\s+/)
+    .filter((word) => word.length > 1 && !NOT_A_NAME.has(word.toLowerCase()))
+  if (words.length === 0 || words.length > 3) return null
+  return { first: titleWord(words[0]), last: words.slice(1).map(titleWord).join(' ') }
+}
+
+function labeledValue(query: string, labels: string): string {
+  const match = query.match(new RegExp(`(?:^|\\n|,)\\s*(?:${labels})\\s*(?:is|:|-)\\s*([^\\n,]+)`, 'i'))
+  return match?.[1]?.trim().replace(/\.$/, '') ?? ''
+}
+
+function knownDepartments(employees: Employee[]): string[] {
+  return [...new Set(employees.map((employee) => employee.department).filter(Boolean))]
+}
+
+function applyEmployeeDetails(draft: AddEmployeeDraft, query: string, employees: Employee[]): AddEmployeeDraft {
+  const next: AddEmployeeDraft = { ...draft, awaitingConfirm: false }
+  const email = query.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0]?.toLowerCase()
+  if (email) next.email = email
+
+  const first = labeledValue(query, 'first\\s*name|given\\s*name')
+  const last = labeledValue(query, 'last\\s*name|surname|family\\s*name')
+  const job = labeledValue(query, 'job\\s*title|designation|title|position')
+  const department = labeledValue(query, 'department|dept')
+  const employeeId = labeledValue(query, 'employee\\s*id|emp(?:loyee)?\\s*id|staff\\s*id')
+  const phone = labeledValue(query, 'phone|mobile|contact(?:\\s*number)?')
+  const start = labeledValue(query, 'start\\s*date|joining\\s*date|join\\s*date|doj')
+  const fullName =
+    labeledValue(query, 'full\\s*name') ||
+    (query.match(/(?:^|\n|,)\s*name\s*(?:is|:|-)\s*([^\n,]+)/i)?.[1]?.trim() ?? '')
+
+  if (first) next.firstName = titleWord(first)
+  if (last) next.lastName = titleWord(last)
+  if (job) next.jobTitle = job
+  if (department) next.department = department
+  if (employeeId && !/^skip$/i.test(employeeId)) next.employeeId = employeeId.replace(/\s+/g, '')
+  if (phone) next.phone = phone
+  if (start) next.startDate = normalizeDate(start)
+
+  if (fullName && !first) {
+    const parts = fullName.split(/\s+/).filter((part) => !NOT_A_NAME.has(part.toLowerCase()))
+    if (parts[0]) next.firstName = titleWord(parts[0])
+    if (parts.length > 1) next.lastName = parts.slice(1).map(titleWord).join(' ')
+  }
+
+  if (!next.firstName) {
+    const named = nameFromAddCommand(query)
+    if (named) {
+      next.firstName = named.first
+      if (named.last && !next.lastName) next.lastName = named.last
+    }
+  }
+
+  for (const dept of knownDepartments(employees)) {
+    const escaped = dept.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    if (dept.length > 2 && new RegExp(`\\b${escaped}\\b`, 'i').test(query)) next.department = dept
+  }
+
+  const bare = query.trim()
+  const singleLine = !bare.includes('\n') && bare.length < 80 && !isAddEmployeeQuery(bare)
+  if (singleLine) {
+    if (!next.email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(bare)) next.email = bare.toLowerCase()
+    else if (/^skip$/i.test(bare)) {
+      // Optional fields stay blank until confirmation fills them.
+    } else if (!next.firstName && !next.lastName && /^[A-Za-z][A-Za-z'-]+\s+[A-Za-z][A-Za-z'-]+$/.test(bare)) {
+      const [given, family] = bare.split(/\s+/)
+      next.firstName = titleWord(given)
+      next.lastName = titleWord(family)
+    } else if (!next.firstName && /^[A-Za-z][A-Za-z'-]{1,30}$/.test(bare) && !NOT_A_NAME.has(bare.toLowerCase())) {
+      next.firstName = titleWord(bare)
+    } else if (next.firstName && !next.lastName && /^[A-Za-z][A-Za-z'-]{1,30}$/.test(bare) && !NOT_A_NAME.has(bare.toLowerCase())) {
+      next.lastName = titleWord(bare)
+    } else if (next.firstName && next.lastName && next.email && !next.jobTitle && !/@/.test(bare) && !next.department) {
+      next.jobTitle = bare
+    } else if (next.firstName && next.lastName && next.email && next.jobTitle && !next.department && !/@/.test(bare)) {
+      next.department = bare
+    }
+  }
+
+  if (/\btoday\b/i.test(query) && /date|join|start/i.test(query)) next.startDate = todayIso()
+  return next
+}
+
+function missingLabels(draft: AddEmployeeDraft): string[] {
+  return REQUIRED_FIELDS.filter((field) => !String(draft[field.key]).trim()).map((field) => field.label)
+}
+
+function detailLines(draft: AddEmployeeDraft, employees: Employee[]): string[] {
+  const departments = knownDepartments(employees)
+  return [
+    'I need these details before I add anyone. Send them in one message or a few. I will remember what you already sent.',
+    '',
+    `• First name: ${draft.firstName || '—'}`,
+    `• Last name: ${draft.lastName || '—'}`,
+    `• Work email: ${draft.email || '—'}`,
+    `• Job title: ${draft.jobTitle || '—'}`,
+    `• Department: ${draft.department || '—'}`,
+    `• Employee ID: ${draft.employeeId || 'optional'}`,
+    `• Phone: ${draft.phone || 'optional'}`,
+    `• Start date: ${draft.startDate || 'optional, today if you skip it'}`,
+    '',
+    missingLabels(draft).length > 0
+      ? `Still need: ${missingLabels(draft).join(', ')}.`
+      : 'Reply yes to add them.',
+    departments.length > 0 ? `Departments already used: ${departments.join(', ')}.` : '',
+    'Reply cancel to stop.',
+  ].filter(Boolean)
+}
+
+function confirmLines(draft: AddEmployeeDraft): string[] {
+  return [
+    'Confirm these details before I add them:',
+    '',
+    `• Name: ${draft.firstName} ${draft.lastName}`.trim(),
+    `• Work email: ${draft.email}`,
+    `• Job title: ${draft.jobTitle}`,
+    `• Department: ${draft.department}`,
+    `• Employee ID: ${draft.employeeId}`,
+    `• Phone: ${draft.phone || '—'}`,
+    `• Start date: ${draft.startDate}`,
+    '',
+    'Reply yes to add them, or send any field you want to change.',
+  ]
+}
+
+function isConfirm(query: string): boolean {
+  return /^(yes|yep|yeah|confirm|confirmed|go ahead|add them|do it|ok|okay|sure)\b/i.test(query.trim())
+}
+
+function isCancel(query: string): boolean {
+  return /^(cancel|stop|never mind|nevermind|abort|don't add|dont add)\b/i.test(query.trim())
+}
+
+function answerMemory(): CopilotAnswer {
+  const recent = memoryPreview(readTranscript(), 6)
+  const earlier = memoryPreview(readPreviousConversation(), 6)
+  const lines = [
+    'I keep two memories.',
+    '',
+    'Short-term memory is this conversation. It stays while the chat is open and after a refresh.',
+  ]
+  if (recent.length > 0) lines.push(...recent.map((line) => `• ${line}`))
+  else lines.push('• Nothing is saved in this chat yet.')
+
+  lines.push('', 'Long-term memory is the last conversation, kept after you clear the chat or come back later.')
+  if (earlier.length > 0) lines.push(...earlier.map((line) => `• ${line}`))
+  else lines.push('• No earlier conversation is archived yet. Clearing this chat saves it there.')
+
+  const draft = readDraft()
+  if (draft && (draft.firstName || draft.email || draft.jobTitle)) {
+    lines.push('', `An add-employee form is still open for ${draft.firstName || 'a new employee'}.`)
+  }
+  return { response: lines.join('\n'), category: 'general' }
+}
+
+async function createDraftEmployee(
+  ctx: CopilotContext,
+  draft: AddEmployeeDraft,
+  employees: Employee[],
+): Promise<CopilotAnswer> {
+  const fullName = `${draft.firstName} ${draft.lastName}`.trim()
+  const location = employees.find((employee) => employee.status !== 'INACTIVE')?.location || 'Office'
+  try {
+    const result = await teamService.invite({
+      email: draft.email,
+      role: 'EMPLOYEE',
+      source: 'employee-management',
+      firstName: draft.firstName,
+      lastName: draft.lastName,
+      employeeId: draft.employeeId || undefined,
+      contactNumber: draft.phone || undefined,
+      jobTitle: draft.jobTitle,
+      department: draft.department,
+      startDate: draft.startDate || todayIso(),
+      employmentType: 'Full-time',
+      workLocation: location,
+    })
+    saveDraft(null)
+    const refreshed = await safeFetch(() => employeeService.getAll({ pageSize: 500 }))
+    const total = refreshed?.rows.length ?? employees.length + 1
+    return {
+      response: [
+        `Added ${fullName} to ${ctx.orgName}.`,
+        `• Email: ${draft.email}`,
+        result.tempPassword
+          ? `• Temporary password: ${result.tempPassword}`
+          : '• They already had a Keystone account, so no temporary password was created.',
+        `• ${draft.jobTitle} · ${draft.department} · ${draft.employeeId || 'ID assigned by the workspace'}`,
+        `• Directory now has ${total} record${total === 1 ? '' : 's'}.`,
+      ].join('\n'),
+      category: 'employees',
+    }
+  } catch (err) {
+    const message = err instanceof TeamError ? err.message : 'Could not add that employee.'
+    return {
+      response: [`I could not add ${fullName}.`, `• ${message}`, 'The details are still saved. Change them, or reply yes to try again.'].join('\n'),
+      category: 'employees',
+    }
+  }
+}
+
+async function answerAddEmployee(
+  ctx: CopilotContext,
+  query: string,
+  employees: Employee[],
+): Promise<CopilotAnswer> {
+  const canAdd =
+    ctx.user?.role === 'OWNER' ||
+    ctx.user?.role === 'HR' ||
+    hasPermission(ctx.permissions, 'team.invite') ||
+    hasPermission(ctx.permissions, 'employees.manage')
+
+  if (!canAdd) {
+    return {
+      response: 'Adding an employee needs Owner or HR access. Ask a workspace owner to add them from Employees → Add Employee.',
+      category: 'employees',
+    }
+  }
+
+  if (isCancel(query)) {
+    saveDraft(null)
+    return { response: 'Cancelled. Nobody was added.', category: 'employees' }
+  }
+
+  let draft = readDraft() ?? emptyDraft()
+  const named = nameFromAddCommand(query)
+  if (
+    isAddEmployeeQuery(query) &&
+    named &&
+    draft.firstName &&
+    named.first.toLowerCase() !== draft.firstName.toLowerCase()
+  ) {
+    draft = emptyDraft()
+  }
+
+  if (!isConfirm(query)) {
+    draft = applyEmployeeDetails(draft, query, employees)
+  }
+
+  const missing = missingLabels(draft)
+  if (missing.length > 0) {
+    saveDraft(draft)
+    return { response: detailLines(draft, employees).join('\n'), category: 'employees' }
+  }
+
+  if (!draft.email.includes('@') || !draft.email.includes('.')) {
+    draft.email = ''
+    draft.awaitingConfirm = false
+    saveDraft(draft)
+    return { response: detailLines(draft, employees).join('\n'), category: 'employees' }
+  }
+
+  if (!draft.employeeId) draft.employeeId = `EMP-${Math.floor(1000 + Math.random() * 9000)}`
+  if (!draft.startDate) draft.startDate = todayIso()
+
+  if (!draft.awaitingConfirm || !isConfirm(query)) {
+    draft.awaitingConfirm = true
+    saveDraft(draft)
+    return { response: confirmLines(draft).join('\n'), category: 'employees' }
+  }
+
+  return createDraftEmployee(ctx, draft, employees)
+}
+
 /** Routes a natural-language Copilot query to live site data and returns an accurate answer. */
 export async function routeCopilotQuery(rawQuery: string): Promise<CopilotAnswer> {
   const query = rawQuery.trim()
@@ -1581,6 +1939,16 @@ export async function routeCopilotQuery(rawQuery: string): Promise<CopilotAnswer
   const employees = empPage?.rows ?? []
   const matchedEmp = findMentionedEmployee(query, employees)
   const matchedDept = findMentionedDepartment(query, employees)
+
+  if (isMemoryQuery(query)) {
+    return answerMemory()
+  }
+
+  // Intake has to run before the directory matcher, and follow-ups like
+  // "Rohit Sharma" or "yes" do not contain the words "add employee".
+  if (shouldAnswerLocally(query, readTranscript())) {
+    return answerAddEmployee(ctx, query, employees)
+  }
 
   if (/^(thanks|thank\s+you|thx|ty)\b/i.test(lower)) {
     return {

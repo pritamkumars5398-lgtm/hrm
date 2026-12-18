@@ -376,30 +376,30 @@ export default function PlansPage() {
       />
 
       {/* BILLING CYCLE SELECTOR & METRICS HEADER */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-[#E7EAE6] shadow-xs">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-white border border-hairline">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#52B183]/10 text-[#3F9468] flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-pine/10 text-pine flex items-center justify-center shrink-0">
             <CreditCard className="w-5 h-5" />
           </div>
           <div>
-            <div className="text-xs font-bold text-[#14201C] uppercase tracking-wider">
+            <div className="text-xs font-bold text-ink uppercase tracking-wider">
               Billing Duration Mode
             </div>
-            <div className="text-[11px] text-[#6B7770]">
+            <div className="text-[11px] text-muted">
               Toggle views between monthly fees and annual discounted billing.
             </div>
           </div>
         </div>
 
         {/* Toggle Switch */}
-        <div className="inline-flex items-center bg-[#F8F9F7] p-1 rounded-xl border border-[#E7EAE6]">
+        <div className="inline-flex items-center bg-paper p-1 rounded-xl border border-hairline">
           <button
             type="button"
             onClick={() => setBillingCycle('monthly')}
             className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
               billingCycle === 'monthly'
-                ? 'bg-white text-[#0F2D2A] shadow-xs'
-                : 'text-[#6B7770] hover:text-[#14201C]'
+                ? 'bg-white text-pine-deep'
+                : 'text-muted hover:text-ink'
             }`}
           >
             Monthly
@@ -409,12 +409,12 @@ export default function PlansPage() {
             onClick={() => setBillingCycle('yearly')}
             className={`px-4 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all ${
               billingCycle === 'yearly'
-                ? 'bg-[#0F2D2A] text-white shadow-xs'
-                : 'text-[#6B7770] hover:text-[#14201C]'
+                ? 'bg-pine-deep text-white'
+                : 'text-muted hover:text-ink'
             }`}
           >
             <span>Annual</span>
-            <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-[#C9A24B] text-[#0F2D2A]">
+            <span className="text-[10px] font-extrabold px-1.5 py-0.2 rounded-full bg-gold text-pine-deep">
               Save 17%
             </span>
           </button>
@@ -430,7 +430,7 @@ export default function PlansPage() {
             return (
               <div
                 key={key}
-                className="rounded-3xl border border-[#E7EAE6] bg-white p-6 shadow-xs animate-pulse h-96 flex flex-col justify-between"
+                className="rounded-3xl border border-hairline bg-white p-6 animate-pulse h-96 flex flex-col justify-between"
               >
                 <div className="space-y-4">
                   <div className="h-6 w-24 bg-gray-200 rounded-lg" />
@@ -458,29 +458,29 @@ export default function PlansPage() {
               key={key}
               className={`rounded-3xl relative flex flex-col justify-between transition-all duration-300 p-6 md:p-7 ${
                 isGold
-                  ? 'bg-gradient-to-b from-[#FFFDF8] via-white to-[#FDF8EE] border-2 border-[#C9A24B] shadow-xl ring-2 ring-[#C9A24B]/20 hover:shadow-2xl'
+                  ? 'bg-gradient-to-b from-[#FFFDF8] via-white to-[#FDF8EE] border-2 border-gold shadow-xl ring-2 ring-gold/20 hover:shadow-2xl'
                   : isPlatinum
-                    ? 'bg-gradient-to-b from-[#0F2D2A] via-[#143B35] to-[#0A1F1C] text-white border-2 border-[#2E6B60] shadow-xl hover:shadow-2xl'
-                    : 'bg-white border border-[#E7EAE6] shadow-sm hover:border-emerald-300 hover:shadow-md'
+                    ? 'bg-gradient-to-b from-pine-deep via-[#143B35] to-[#0A1F1C] text-white border-2 border-[#2E6B60] shadow-xl hover:shadow-2xl'
+                    : 'bg-white border border-hairline hover:border-emerald-300'
               }`}
             >
               {/* Featured Badge */}
               {isGold && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-[#C9A24B] to-[#B38526] text-white text-[10px] font-extrabold uppercase tracking-widest py-1 px-4 rounded-full shadow-md flex items-center gap-1.5 border border-white/30">
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-gold to-[#B38526] text-white text-[10px] font-extrabold uppercase tracking-widest py-1 px-4 rounded-full flex items-center gap-1.5 border border-white/30">
                   <Sparkles className="w-3.5 h-3.5 fill-white text-white" />
                   Most Popular • Scaled
                 </div>
               )}
 
               {isPlatinum && (
-                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-600 to-teal-700 text-white text-[10px] font-extrabold uppercase tracking-widest py-1 px-4 rounded-full shadow-md flex items-center gap-1.5 border border-emerald-300/30">
-                  <Crown className="w-3.5 h-3.5 text-[#C9A24B] fill-[#C9A24B]" />
+                <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 bg-gradient-to-r from-emerald-600 to-teal-700 text-white text-[10px] font-extrabold uppercase tracking-widest py-1 px-4 rounded-full flex items-center gap-1.5 border border-emerald-300/30">
+                  <Crown className="w-3.5 h-3.5 text-gold fill-gold" />
                   Enterprise Tier
                 </div>
               )}
 
               {isSilver && (
-                <div className="absolute -top-3 left-6 bg-[#F8F9F7] text-[#6B7770] text-[10px] font-bold uppercase tracking-wider py-0.5 px-2.5 rounded-full border border-[#E7EAE6]">
+                <div className="absolute -top-3 left-6 bg-paper text-muted text-[10px] font-bold uppercase tracking-wider py-0.5 px-2.5 rounded-full border border-hairline">
                   Starter Fleet
                 </div>
               )}
@@ -491,14 +491,14 @@ export default function PlansPage() {
                   <div>
                     <h3
                       className={`text-2xl font-serif font-black tracking-tight ${
-                        isPlatinum ? 'text-white' : 'text-[#14201C]'
+                        isPlatinum ? 'text-white' : 'text-ink'
                       }`}
                     >
                       {plan.name}
                     </h3>
                     <p
                       className={`text-xs mt-0.5 ${
-                        isPlatinum ? 'text-white/70' : 'text-[#6B7770]'
+                        isPlatinum ? 'text-white/70' : 'text-muted'
                       }`}
                     >
                       {isSilver && 'Essential core for lean startups'}
@@ -512,7 +512,7 @@ export default function PlansPage() {
                       isPlatinum
                         ? 'bg-white/10 text-emerald-300 border-white/15'
                         : isGold
-                          ? 'bg-[#C9A24B]/15 text-[#916E1B] border-[#C9A24B]/30'
+                          ? 'bg-gold/15 text-[#916E1B] border-gold/30'
                           : 'bg-emerald-50 text-emerald-700 border-emerald-200'
                     }`}
                   >
@@ -526,14 +526,14 @@ export default function PlansPage() {
                   <div className="flex items-baseline gap-1.5">
                     <span
                       className={`text-4xl font-serif font-black tracking-tight ${
-                        isPlatinum ? 'text-white' : 'text-[#14201C]'
+                        isPlatinum ? 'text-white' : 'text-ink'
                       }`}
                     >
                       ₹{displayPrice.toLocaleString('en-IN')}
                     </span>
                     <span
                       className={`text-xs font-semibold ${
-                        isPlatinum ? 'text-white/60' : 'text-[#6B7770]'
+                        isPlatinum ? 'text-white/60' : 'text-muted'
                       }`}
                     >
                       /{billingCycle === 'monthly' ? 'month' : 'year'}
@@ -543,7 +543,7 @@ export default function PlansPage() {
                   {billingCycle === 'yearly' && (
                     <div
                       className={`text-xs mt-1 font-medium flex items-center gap-1.5 ${
-                        isPlatinum ? 'text-emerald-300' : 'text-[#3A8A55]'
+                        isPlatinum ? 'text-emerald-300' : 'text-pine'
                       }`}
                     >
                       <Zap className="w-3.5 h-3.5" />
@@ -555,24 +555,24 @@ export default function PlansPage() {
                 {/* Quotas & Capacity Chips */}
                 <div
                   className={`space-y-2.5 py-4 border-y text-xs ${
-                    isPlatinum ? 'border-white/10' : 'border-[#E7EAE6]'
+                    isPlatinum ? 'border-white/10' : 'border-hairline'
                   }`}
                 >
                   {/* Employees */}
                   <div className="flex items-center justify-between">
                     <span
                       className={`flex items-center gap-2 ${
-                        isPlatinum ? 'text-white/80' : 'text-[#6B7770]'
+                        isPlatinum ? 'text-white/80' : 'text-muted'
                       }`}
                     >
-                      <Users className="w-4 h-4 text-[#52B183]" />
+                      <Users className="w-4 h-4 text-pine" />
                       Max Employees:
                     </span>
                     <span
                       className={`font-bold px-2 py-0.5 rounded-lg ${
                         isPlatinum
                           ? 'bg-white/10 text-white'
-                          : 'bg-[#F8F9F7] text-[#14201C]'
+                          : 'bg-paper text-ink'
                       }`}
                     >
                       {plan.employeeLimit === -1
@@ -585,17 +585,17 @@ export default function PlansPage() {
                   <div className="flex items-center justify-between">
                     <span
                       className={`flex items-center gap-2 ${
-                        isPlatinum ? 'text-white/80' : 'text-[#6B7770]'
+                        isPlatinum ? 'text-white/80' : 'text-muted'
                       }`}
                     >
-                      <Shield className="w-4 h-4 text-[#52B183]" />
+                      <Shield className="w-4 h-4 text-pine" />
                       Admin Seats:
                     </span>
                     <span
                       className={`font-bold px-2 py-0.5 rounded-lg ${
                         isPlatinum
                           ? 'bg-white/10 text-white'
-                          : 'bg-[#F8F9F7] text-[#14201C]'
+                          : 'bg-paper text-ink'
                       }`}
                     >
                       {plan.adminSeats === -1
@@ -608,17 +608,17 @@ export default function PlansPage() {
                   <div className="flex items-center justify-between">
                     <span
                       className={`flex items-center gap-2 ${
-                        isPlatinum ? 'text-white/80' : 'text-[#6B7770]'
+                        isPlatinum ? 'text-white/80' : 'text-muted'
                       }`}
                     >
-                      <HardDrive className="w-4 h-4 text-[#52B183]" />
+                      <HardDrive className="w-4 h-4 text-pine" />
                       Storage Quota:
                     </span>
                     <span
                       className={`font-bold px-2 py-0.5 rounded-lg ${
                         isPlatinum
                           ? 'bg-white/10 text-white'
-                          : 'bg-[#F8F9F7] text-[#14201C]'
+                          : 'bg-paper text-ink'
                       }`}
                     >
                       {plan.storageGB} GB Cloud
@@ -629,17 +629,17 @@ export default function PlansPage() {
                   <div className="flex items-center justify-between">
                     <span
                       className={`flex items-center gap-2 ${
-                        isPlatinum ? 'text-white/80' : 'text-[#6B7770]'
+                        isPlatinum ? 'text-white/80' : 'text-muted'
                       }`}
                     >
-                      <Clock className="w-4 h-4 text-[#52B183]" />
+                      <Clock className="w-4 h-4 text-pine" />
                       Trial Duration:
                     </span>
                     <span
                       className={`font-bold px-2 py-0.5 rounded-lg ${
                         isPlatinum
                           ? 'bg-white/10 text-white'
-                          : 'bg-[#F8F9F7] text-[#14201C]'
+                          : 'bg-paper text-ink'
                       }`}
                     >
                       {plan.trialDays} Days
@@ -651,7 +651,7 @@ export default function PlansPage() {
                 <div className="space-y-2 pt-1">
                   <div
                     className={`text-[11px] font-bold uppercase tracking-wider ${
-                      isPlatinum ? 'text-[#C9A24B]' : 'text-[#6B7770]'
+                      isPlatinum ? 'text-gold' : 'text-muted'
                     }`}
                   >
                     Included Capabilities
@@ -660,19 +660,19 @@ export default function PlansPage() {
                   <div className="space-y-1.5 text-xs">
                     {isSilver && (
                       <>
-                        <div className="flex items-center gap-2 text-[#14201C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#3A8A55] shrink-0" />
+                        <div className="flex items-center gap-2 text-ink">
+                          <CheckCircle2 className="w-4 h-4 text-pine shrink-0" />
                           <span>Core HR, Attendance & Leave</span>
                         </div>
-                        <div className="flex items-center gap-2 text-[#14201C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#3A8A55] shrink-0" />
+                        <div className="flex items-center gap-2 text-ink">
+                          <CheckCircle2 className="w-4 h-4 text-pine shrink-0" />
                           <span>Basic Payroll & Payslips</span>
                         </div>
-                        <div className="flex items-center gap-2 text-[#14201C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#3A8A55] shrink-0" />
+                        <div className="flex items-center gap-2 text-ink">
+                          <CheckCircle2 className="w-4 h-4 text-pine shrink-0" />
                           <span>Flutter Mobile Employee App</span>
                         </div>
-                        <div className="flex items-center gap-2 text-[#6B7770]">
+                        <div className="flex items-center gap-2 text-muted">
                           <Lock className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                           <span>AI Copilot & WhatsApp Bot</span>
                         </div>
@@ -681,20 +681,20 @@ export default function PlansPage() {
 
                     {isGold && (
                       <>
-                        <div className="flex items-center gap-2 text-[#14201C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#C9A24B] shrink-0" />
+                        <div className="flex items-center gap-2 text-ink">
+                          <CheckCircle2 className="w-4 h-4 text-gold shrink-0" />
                           <span className="font-semibold">Full Statutory Payroll Engine</span>
                         </div>
-                        <div className="flex items-center gap-2 text-[#14201C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#C9A24B] shrink-0" />
+                        <div className="flex items-center gap-2 text-ink">
+                          <CheckCircle2 className="w-4 h-4 text-gold shrink-0" />
                           <span>Performance Appraisals & OKRs</span>
                         </div>
-                        <div className="flex items-center gap-2 text-[#14201C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#C9A24B] shrink-0" />
+                        <div className="flex items-center gap-2 text-ink">
+                          <CheckCircle2 className="w-4 h-4 text-gold shrink-0" />
                           <span>Recruitment ATS & Expenses</span>
                         </div>
-                        <div className="flex items-center gap-2 text-[#14201C]">
-                          <CheckCircle2 className="w-4 h-4 text-[#C9A24B] shrink-0" />
+                        <div className="flex items-center gap-2 text-ink">
+                          <CheckCircle2 className="w-4 h-4 text-gold shrink-0" />
                           <span>AI Copilot & WhatsApp (Limited)</span>
                         </div>
                       </>
@@ -729,12 +729,12 @@ export default function PlansPage() {
                 <button
                   type="button"
                   onClick={() => handlePreSave(key)}
-                  className={`w-full py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer ${
+                  className={`w-full py-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2 transition-all cursor-pointer ${
                     isPlatinum
-                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-[#0F2D2A] hover:brightness-110 font-extrabold'
+                      ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-pine-deep hover:brightness-110 font-extrabold'
                       : isGold
-                        ? 'bg-gradient-to-r from-[#C9A24B] to-[#B38526] text-white hover:brightness-105'
-                        : 'bg-[#0F2D2A] text-white hover:bg-[#16403A]'
+                        ? 'bg-gradient-to-r from-gold to-[#B38526] text-white hover:brightness-105'
+                        : 'bg-pine-deep text-white hover:bg-pine-deep'
                   }`}
                 >
                   <Save className="w-4 h-4" />
@@ -747,22 +747,22 @@ export default function PlansPage() {
       </div>
 
       {/* CASCADE POLICY TOGGLE BANNER */}
-      <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent rounded-2xl border border-amber-200/80 p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-gradient-to-r from-amber-500/10 via-amber-500/5 to-transparent rounded-2xl border border-amber-200/80 p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <label className="flex items-start gap-3.5 cursor-pointer flex-1">
           <input
             type="checkbox"
             checked={applyToExisting}
             onChange={(e) => setApplyToExisting(e.target.checked)}
-            className="w-4 h-4 mt-0.5 rounded text-[#3A8A55] focus:ring-[#3A8A55] cursor-pointer"
+            className="w-4 h-4 mt-0.5 rounded text-pine focus:ring-pine cursor-pointer"
           />
           <div>
-            <div className="text-xs font-bold text-[#14201C] flex items-center gap-2">
+            <div className="text-xs font-bold text-ink flex items-center gap-2">
               <span>Cascade saved tier changes to all active companies on this plan</span>
               <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
                 Live Policy Sync
               </span>
             </div>
-            <p className="text-[11px] text-[#6B7770] mt-0.5 leading-relaxed">
+            <p className="text-[11px] text-muted mt-0.5 leading-relaxed">
               When checked, saving a tier immediately overrides module permissions and quota limits for all companies actively enrolled in that plan.
             </p>
           </div>
@@ -770,30 +770,30 @@ export default function PlansPage() {
       </div>
 
       {/* GRANULAR FEATURE MATRIX SECTION */}
-      <div className="bg-white rounded-3xl border border-[#E7EAE6] shadow-sm overflow-hidden space-y-4">
+      <div className="bg-white rounded-3xl border border-hairline overflow-hidden space-y-4">
         {/* Matrix Header */}
-        <div className="p-6 md:p-8 border-b border-[#E7EAE6] flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-[#F8F9F7] via-white to-[#F8F9F7]">
+        <div className="p-6 md:p-8 border-b border-hairline flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-paper via-white to-paper">
           <div>
-            <h3 className="text-xl font-serif font-black text-[#14201C] flex items-center gap-2">
+            <h3 className="text-xl font-serif font-black text-ink flex items-center gap-2">
               <span>Granular Feature & Module Matrix</span>
-              <span className="text-xs font-bold font-sans px-2.5 py-0.5 rounded-full bg-[#52B183]/15 text-[#3F9468] border border-[#52B183]/30">
+              <span className="text-xs font-bold font-sans px-2.5 py-0.5 rounded-full bg-pine/15 text-pine border border-pine/30">
                 23 Platform Modules
               </span>
             </h3>
-            <p className="text-xs text-[#6B7770] mt-1">
+            <p className="text-xs text-muted mt-1">
               Toggle live access flags and configure multi-tiered capability options per subscription tier.
             </p>
           </div>
 
           {/* Search Box */}
           <div className="relative w-full md:w-72">
-            <Search className="w-4 h-4 text-[#6B7770] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-muted absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter modules by name or key..."
-              className="w-full text-xs rounded-xl border border-[#E7EAE6] bg-white pl-10 pr-4 py-2.5 text-[#14201C] focus:outline-none focus:ring-2 focus:ring-[#3A8A55]/30 focus:border-[#3A8A55]"
+              className="w-full text-xs rounded-xl border border-hairline bg-white pl-10 pr-4 py-2.5 text-ink focus:outline-none focus:ring-2 focus:ring-pine/30 focus:border-pine"
             />
           </div>
         </div>
@@ -810,11 +810,11 @@ export default function PlansPage() {
                 onClick={() => setActiveCategory(cat.key)}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold whitespace-nowrap flex items-center gap-2 transition-all cursor-pointer ${
                   isActive
-                    ? 'bg-[#0F2D2A] text-white shadow-xs'
-                    : 'bg-[#F8F9F7] text-[#6B7770] hover:bg-[#E7EAE6] hover:text-[#14201C]'
+                    ? 'bg-pine-deep text-white'
+                    : 'bg-paper text-muted hover:bg-hairline hover:text-ink'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#C9A24B]' : cat.color}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-gold' : cat.color}`} />
                 <span>{cat.label}</span>
               </button>
             );
@@ -825,29 +825,29 @@ export default function PlansPage() {
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
-              <tr className="border-y border-[#E7EAE6] text-[11px] font-bold text-[#6B7770] uppercase tracking-wider bg-[#F8F9F7]/70">
+              <tr className="border-y border-hairline text-[11px] font-bold text-muted uppercase tracking-wider bg-paper/70">
                 <th className="py-4 px-6 md:px-8 w-[40%]">Feature / Capability Module</th>
                 <th className="py-4 px-6 text-center w-[20%]">Silver Tier</th>
-                <th className="py-4 px-6 text-center w-[20%] bg-[#C9A24B]/5 border-x border-[#C9A24B]/20">
+                <th className="py-4 px-6 text-center w-[20%] bg-gold/5 border-x border-gold/20">
                   <div className="flex items-center justify-center gap-1.5 text-[#916E1B]">
                     <Sparkles className="w-3.5 h-3.5" />
                     <span>Gold Tier</span>
                   </div>
                 </th>
-                <th className="py-4 px-6 text-center w-[20%] bg-[#0F2D2A]/5">
-                  <div className="flex items-center justify-center gap-1.5 text-[#0F2D2A]">
-                    <Crown className="w-3.5 h-3.5 text-[#C9A24B]" />
+                <th className="py-4 px-6 text-center w-[20%] bg-pine-deep/5">
+                  <div className="flex items-center justify-center gap-1.5 text-pine-deep">
+                    <Crown className="w-3.5 h-3.5 text-gold" />
                     <span>Platinum Tier</span>
                   </div>
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E7EAE6]">
+            <tbody className="divide-y divide-hairline">
               {filteredFeatures.map((feat) => (
-                <tr key={feat.key} className="hover:bg-[#F8F9F7]/80 transition-colors">
+                <tr key={feat.key} className="hover:bg-paper/80 transition-colors">
                   <td className="py-4 px-6 md:px-8">
-                    <div className="font-bold text-[#14201C] text-[13px]">{feat.label}</div>
-                    <div className="text-[11px] text-[#6B7770] mt-0.5 leading-relaxed">
+                    <div className="font-bold text-ink text-[13px]">{feat.label}</div>
+                    <div className="text-[11px] text-muted mt-0.5 leading-relaxed">
                       {feat.description}
                     </div>
                     <div className="mt-1 font-mono text-[10px] text-zinc-400">
@@ -868,9 +868,9 @@ export default function PlansPage() {
                         key={pKey}
                         className={`py-4 px-6 text-center ${
                           isGold
-                            ? 'bg-[#C9A24B]/5 border-x border-[#C9A24B]/15'
+                            ? 'bg-gold/5 border-x border-gold/15'
                             : isPlatinum
-                              ? 'bg-[#0F2D2A]/5'
+                              ? 'bg-pine-deep/5'
                               : ''
                         }`}
                       >
@@ -881,7 +881,7 @@ export default function PlansPage() {
                               onChange={(e) =>
                                 handleTieredChange(pKey, feat.key, e.target.value)
                               }
-                              className={`text-xs font-bold rounded-xl border px-3 py-1.5 uppercase transition-all shadow-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#3A8A55] ${
+                              className={`text-xs font-bold rounded-xl border px-3 py-1.5 uppercase transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-pine ${
                                 val === 'full' || val === 'custom'
                                   ? 'bg-purple-50 text-purple-800 border-purple-200'
                                   : val === 'advanced'
@@ -902,7 +902,7 @@ export default function PlansPage() {
                           <button
                             type="button"
                             onClick={() => handleFeatureToggle(pKey, feat.key)}
-                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shadow-xs cursor-pointer ${
+                            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
                               val
                                 ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 hover:scale-105'
                                 : 'bg-zinc-100 text-zinc-400 border border-zinc-200 hover:bg-zinc-200 hover:text-zinc-600'

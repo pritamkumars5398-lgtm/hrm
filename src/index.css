@@ -2,8 +2,8 @@
 
 /*
   Keystone design tokens — see CLAUDE.md §7.
-  Base: graphite neutrals. Accent: a single muted deep pine.
-  Surfaces are separated by 1px hairlines and background steps — never by shadow.
+  Base: graphite neutrals. Brand: emerald #047857 + gold #D4AF37.
+  White cards sit on the grey page with no outline and no shadow; borders only where they carry meaning (inputs, table rules).
 */
 @theme {
   /* Neutrals — page, section step, card, hairline */
@@ -17,10 +17,16 @@
   --color-ink: #1c1d1a;
   --color-muted: #6b6d66;
 
-  /* Accent — used sparingly: primary actions and data highlights only */
-  --color-pine: #1f4d3f;
-  --color-pine-deep: #163a2f;
-  --color-pine-tint: #e8efeb;
+  /* Brand: emerald #047857 with a gold #D4AF37 accent.
+     Emerald for primary actions and active states; gold sparingly for
+     highlights (trial, new, upgrade, AI). */
+  --color-pine: #047857;
+  --color-pine-deep: #065f46;
+  --color-pine-tint: #ecfdf5;
+
+  --color-gold: #d4af37;
+  --color-gold-deep: #7c6415;
+  --color-gold-tint: #fbf6e6;
 
   /* Supporting status hues (badges/charts only, never decoration).
      Each has a tint (background) and a deep (text on that tint) so a badge
@@ -33,10 +39,17 @@
   --color-ochre-tint: #f6eedc;
   --color-ochre-deep: #7a5712;
 
+  /* Dark panel — used ONLY by the HR Copilot drawer and chat area. */
+  --color-night: #0f1412;
+  --color-night-raised: #1a201d;
+  --color-night-line: #2a312d;
+  --color-night-ink: #f2f4f3;
+  --color-night-muted: #9aa39e;
+
   /* The ONLY shadow in the system. §7.2 forbids shadow-for-elevation; this is the
      narrow exception for floating overlays (menus, popovers, modals) where a
      border alone does not read as "above" the page. Never use it on a card. */
-  --shadow-overlay: 0 1px 3px rgba(28, 29, 26, 0.08);
+  --shadow-overlay: 0 4px 16px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06);
 
   --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -47,6 +60,19 @@
 
   /* Premium animations */
   --animate-shine: shine 3s ease-in-out infinite;
+
+  --animate-enter: enter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 
   @keyframes shine {
     0% {
@@ -94,6 +120,28 @@
     border-radius: 2px;
   }
 
+  /* Quiet, consistent motion on controls across the app. Uses the separate
+     scale property so Tailwind translate/rotate classes are never touched. */
+  button,
+  [role='button'],
+  a {
+    transition-property: color, background-color, border-color, box-shadow, opacity, scale;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  button:not(:disabled):active,
+  [role='button']:active {
+    scale: 0.97;
+  }
+  input,
+  select,
+  textarea {
+    transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  tbody tr {
+    transition: background-color 120ms ease;
+  }
+
   ::selection {
     background-color: var(--color-pine-tint);
     color: var(--color-pine-deep);
@@ -109,4 +157,21 @@
 @utility tnum {
   font-variant-numeric: tabular-nums;
   font-feature-settings: 'tnum';
+}
+
+/* Thin dark scrollbars inside the HR Copilot dark panel. */
+.copilot-night-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-night-line) transparent;
+}
+.copilot-night-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.copilot-night-scroll::-webkit-scrollbar-thumb {
+  background: var(--color-night-line);
+  border-radius: 9999px;
+}
+.copilot-night-scroll::-webkit-scrollbar-track {
+  background: transparent;
 }

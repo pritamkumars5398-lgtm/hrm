@@ -11,7 +11,6 @@ import {
   TrendingDown,
   Search,
   Loader2,
-  MoreVertical,
 } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
 import Card from '@/shared/components/Card'
@@ -76,22 +75,18 @@ function StatCard({
     reviewed: {
       bg: 'bg-emerald-50 text-emerald-600 border border-emerald-100/50',
       glow: 'hover:shadow-[0_4px_20px_rgba(16,185,129,0.08)] hover:border-emerald-500/20',
-      sparkline: 'emerald',
     },
     pending: {
       bg: 'bg-clay-tint text-clay border border-clay/20',
       glow: 'hover:shadow-[0_0_20px_rgba(156,66,33,0.1)] hover:border-clay/30',
-      sparkline: 'orange',
     },
     rating: {
       bg: 'bg-ochre-tint text-ochre-deep border border-ochre/20',
       glow: 'hover:shadow-[0_0_20px_rgba(169,121,28,0.1)] hover:border-ochre/30',
-      sparkline: 'purple',
     },
     goals: {
       bg: 'bg-teal-50/80 text-teal-600 border border-teal-100/50',
       glow: 'hover:shadow-[0_0_20px_rgba(13,148,136,0.1)] hover:border-teal-500/30',
-      sparkline: 'teal',
     },
   }[type]
 
@@ -99,14 +94,11 @@ function StatCard({
     <motion.div
       whileHover={{ y: -4, transition: { duration: 0.2 } }}
     >
-      <Card className={`relative p-4 h-[155px] flex flex-col justify-between transition-all duration-300 border border-hairline overflow-hidden hover:shadow-lg ${configs.glow}`}>
+      <Card className={`relative p-4 h-[120px] flex flex-col justify-between transition-all duration-300 border border-hairline overflow-hidden hover:shadow-lg ${configs.glow}`}>
         <div className="flex items-start justify-between w-full">
           <div className={`p-2.5 rounded-full shrink-0 flex items-center justify-center ${configs.bg}`}>
             <Icon size={16} aria-hidden="true" />
           </div>
-          <button type="button" className="text-muted hover:text-ink transition-colors p-1 rounded-ctl hover:bg-wash cursor-pointer">
-            <MoreVertical size={16} />
-          </button>
         </div>
         
         <div className="min-w-0 flex-1 mt-3">
@@ -123,61 +115,6 @@ function StatCard({
           </div>
         </div>
 
-        {/* Sparkline Graph */}
-        <div className="absolute bottom-0 inset-x-0 h-10 overflow-hidden pointer-events-none rounded-b-card">
-          {configs.sparkline === 'teal' && (
-            <svg viewBox="0 0 100 30" className="w-full h-full" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="spark-teal" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#0d9488" stopOpacity="0.15" />
-                  <stop offset="100%" stopColor="#0d9488" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M 0,26 C 15,28 30,14 45,16 C 60,18 75,6 90,8 C 95,9 98,4 100,3" fill="none" stroke="#0d9488" strokeWidth="2" strokeLinecap="round" />
-              <path d="M 0,26 C 15,28 30,14 45,16 C 60,18 75,6 90,8 C 95,9 98,4 100,3 L 100,30 L 0,30 Z" fill="url(#spark-teal)" />
-              <circle cx="100" cy="3" r="1.5" fill="#0d9488" />
-            </svg>
-          )}
-          {configs.sparkline === 'emerald' && (
-            <svg viewBox="0 0 100 30" className="w-full h-full" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="spark-emerald" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity="0.15" />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M 0,16 C 10,8 20,24 30,16 C 40,8 50,24 60,16 C 70,8 80,24 90,16 C 95,12 98,16 100,12" fill="none" stroke="#10b981" strokeWidth="2" strokeLinecap="round" />
-              <path d="M 0,16 C 10,8 20,24 30,16 C 40,8 50,24 60,16 C 70,8 80,24 90,16 C 95,12 98,16 100,12 L 100,30 L 0,30 Z" fill="url(#spark-emerald)" />
-              <circle cx="100" cy="12" r="1.5" fill="#10b981" />
-            </svg>
-          )}
-          {configs.sparkline === 'orange' && (
-            <svg viewBox="0 0 100 30" className="w-full h-full" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="spark-orange" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#f97316" stopOpacity="0.15" />
-                  <stop offset="100%" stopColor="#f97316" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M 0,28 C 15,28 30,28 45,12 C 55,4 65,22 80,24 C 90,25 97,27 100,28" fill="none" stroke="#f97316" strokeWidth="2" strokeLinecap="round" />
-              <path d="M 0,28 C 15,28 30,28 45,12 C 55,4 65,22 80,24 C 90,25 97,27 100,28 L 100,30 L 0,30 Z" fill="url(#spark-orange)" />
-              <circle cx="100" cy="28" r="1.5" fill="#f97316" />
-            </svg>
-          )}
-          {configs.sparkline === 'purple' && (
-            <svg viewBox="0 0 100 30" className="w-full h-full" preserveAspectRatio="none">
-              <defs>
-                <linearGradient id="spark-purple" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#8b5cf6" stopOpacity="0.15" />
-                  <stop offset="100%" stopColor="#8b5cf6" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M 0,14 C 15,12 30,22 45,18 C 60,10 75,8 90,6 C 95,5 98,6 100,5" fill="none" stroke="#8b5cf6" strokeWidth="2" strokeLinecap="round" />
-              <path d="M 0,14 C 15,12 30,22 45,18 C 60,10 75,8 90,6 C 95,5 98,6 100,5 L 100,30 L 0,30 Z" fill="url(#spark-purple)" />
-              <circle cx="100" cy="5" r="1.5" fill="#8b5cf6" />
-            </svg>
-          )}
-        </div>
       </Card>
     </motion.div>
   )
@@ -302,7 +239,7 @@ function ReviewDrawer({
           className="space-y-6"
         >
           {/* Rating overview card */}
-          <div className="flex items-center justify-between rounded-card border border-hairline bg-surface p-4">
+          <div className="flex items-center justify-between rounded-card bg-surface p-4">
             <div>
               <p className="text-[11px] uppercase tracking-wider font-semibold text-muted">Current rating</p>
               <div className="mt-2">
@@ -478,7 +415,7 @@ function ReviewDrawer({
                     type="submit"
                     size="sm"
                     disabled={submitting}
-                    className="font-bold shadow-sm"
+                    className="font-bold"
                   >
                     {submitting ? (
                       <>
@@ -510,7 +447,7 @@ function ReviewDrawer({
                 {record.reviews.map((review) => {
                   const reviewerTheme = getAvatarTheme(review.reviewer)
                   return (
-                    <li key={review.id} className="rounded-card border border-hairline bg-surface p-4 space-y-3">
+                    <li key={review.id} className="rounded-card bg-surface p-4 space-y-3">
                       <div className="flex items-center justify-between border-b border-hairline pb-2">
                         <p className="text-[13.5px] font-bold text-ink">{review.cycle}</p>
                         <RatingStars rating={review.rating} />
@@ -701,7 +638,7 @@ export default function PerformancePage() {
                             onClick={() => setFilterStatus(filter)}
                             className={`px-2.5 py-1 text-[11.5px] font-semibold rounded-ctl transition-all cursor-pointer ${
                               isActive
-                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-100/50 font-bold shadow-sm'
+                                ? 'bg-emerald-50 text-emerald-800 border border-emerald-100/50 font-bold'
                                 : 'text-muted hover:text-ink hover:bg-wash border border-transparent'
                             }`}
                           >

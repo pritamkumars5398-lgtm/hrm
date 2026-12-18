@@ -1,4 +1,5 @@
 import { hasBackend } from '@/config/env'
+import { isAxiosError } from 'axios'
 import { apiClient, apiErrorMessage } from './apiClient'
 import { hasPermission } from '@/shared/config/navigation'
 import {
@@ -21,6 +22,8 @@ export type { LeaveBalance, LeaveRequest, LeaveStatus, LeaveType }
 export { LEAVE_TYPES, LEAVE_ENTITLEMENT, daysBetween }
 
 export class LeaveError extends Error {}
+
+export type Holiday = { id: string; date: string; name: string; location?: string | null }
 
 const LATENCY_MS = 550
 const delay = () => new Promise((r) => setTimeout(r, LATENCY_MS))
@@ -306,6 +309,37 @@ export const leaveService = {
     requests = requests.map((r) => (r.id === id ? cancelled : r))
     saveRequests(requests)
     return cancelled
+  },
+
+  /** Company holidays for one year. A 404 (older backend) means "none yet". */
+  async listHolidays(year: number): Promise<Holiday[]> {
+    if (!hasBackend) return []
+    try {
+      const { data } = await apiClient.get<Holiday[]>('/leave/holidays', { params: { year } })
+      return Array.isArray(data) ? data : []
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) return []
+      throw new LeaveError(apiErrorMessage(error, 'We could not load the holiday calendar.'))
+    }
+  },
+
+  async createHoliday(payload: { date: string; name: string; location?: string }): Promise<Holiday> {
+    if (!hasBackend) throw new LeaveError('Holidays can only be saved when the app is connected to the server.')
+    try {
+      const { data } = await apiClient.post<Holiday>('/leave/holidays', payload)
+      return data
+    } catch (error) {
+      throw new LeaveError(apiErrorMessage(error, 'We could not add that holiday.'))
+    }
+  },
+
+  async deleteHoliday(id: string): Promise<void> {
+    if (!hasBackend) throw new LeaveError('Holidays can only be changed when the app is connected to the server.')
+    try {
+      await apiClient.delete(`/leave/holidays/${encodeURIComponent(id)}`)
+    } catch (error) {
+      throw new LeaveError(apiErrorMessage(error, 'We could not remove that holiday.'))
+    }
   },
 
   getPendingCount(): number {
