@@ -72,7 +72,7 @@ export default function GoogleSignInDialog({
           return
         }
         onClose()
-        navigate('/register')
+        navigate('/request-access')
         return
       }
       const user = await authService.loginWithGoogle(account)

@@ -35,14 +35,14 @@ export default function CTA() {
 
             <div className="flex flex-wrap items-center gap-4 shrink-0">
               <Button 
-                to="/register" 
+                to="/request-access" 
                 variant="inverse" 
                 size="lg"
                 className="group relative overflow-hidden font-bold"
               >
                 <div className="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/10 to-transparent -skew-x-12 -left-full group-hover:animate-shine pointer-events-none" />
                 <span className="relative z-10 flex items-center gap-2">
-                  Start your workspace
+                  Request access
                   <ArrowRight size={16} className="transition-transform duration-300 group-hover:translate-x-0.5" />
                 </span>
               </Button>

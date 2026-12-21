@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import LandingPage from '@/features/landing/LandingPage'
 import LoginPage from '@/features/auth/LoginPage'
-import RegisterPage from '@/pages/Register/RegisterPage'
+import RequestAccessPage from '@/features/auth/RequestAccessPage'
 import ForgotPasswordPage from '@/features/auth/ForgotPasswordPage'
 import ResetPasswordPage from '@/features/auth/ResetPasswordPage'
 import RequireAuth from '@/features/auth/components/RequireAuth'
@@ -115,8 +115,9 @@ export default function App() {
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
-      <Route path="/register" element={<RegisterPage />} />
-      <Route path="/signup" element={<Navigate to="/register" replace />} />
+      <Route path="/request-access" element={<RequestAccessPage />} />
+      <Route path="/register" element={<Navigate to="/request-access" replace />} />
+      <Route path="/signup" element={<Navigate to="/request-access" replace />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       {/* Public, no login: one company's open jobs and apply form. */}
       <Route path="/careers/:orgSlug" element={<CareersPage />} />

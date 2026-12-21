@@ -92,7 +92,7 @@ export default function Pricing() {
                 {/* CTA Action Area */}
                 <div className="p-6 pt-0 bg-white">
                   <Button
-                    to={`/register?plan=${
+                    to={`/request-access?plan=${
                       tier.id === 'p-growth'
                         ? 'gold'
                         : tier.id === 'p-enterprise'

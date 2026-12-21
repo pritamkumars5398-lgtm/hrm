@@ -107,8 +107,8 @@ export default function Nav() {
                 New
               </span>
               <span>Keystone v2.0 is live! Automated payroll, compliant leave tracking & instant calculators.</span>
-              <Link to="/register" className="text-white font-bold underline hover:text-gold transition-colors inline-flex items-center gap-0.5">
-                Get started free <Sparkles size={11} className="inline animate-pulse" />
+              <Link to="/request-access" className="text-white font-bold underline hover:text-gold transition-colors inline-flex items-center gap-0.5">
+                Request access <Sparkles size={11} className="inline animate-pulse" />
               </Link>
             </div>
 
@@ -537,14 +537,14 @@ export default function Nav() {
             </Button>
             
             <Button 
-              to="/register" 
+              to="/request-access" 
               variant="premium" 
               size="sm" 
               className="group relative overflow-hidden font-bold"
             >
               <div className="absolute inset-0 w-1/2 h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 -left-full group-hover:animate-shine pointer-events-none" />
               <span className="relative z-10 flex items-center gap-1">
-                Get started
+                Request access
                 <ArrowRight size={13} className="transition-transform duration-300 group-hover:translate-x-0.5" />
               </span>
             </Button>

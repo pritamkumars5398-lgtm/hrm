@@ -134,9 +134,9 @@ export default function LoginPage() {
       subtitle="Sign in to your Keystone workspace and pick up where you left off."
       footer={
         <>
-          New to Keystone?{' '}
-          <Link to="/register" className="font-semibold text-pine hover:underline">
-            Start your workspace &rarr;
+          Need a company workspace?{' '}
+          <Link to="/request-access" className="font-semibold text-pine hover:underline">
+            Request access &rarr;
           </Link>
         </>
       }
